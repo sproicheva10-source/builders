@@ -42,8 +42,15 @@ if (EnsureDemoLoginAccounts(data))
     dataChanged = true;
 if (EnsureProfessionalListings(data))
     dataChanged = true;
+if (EnsureDemoPortfolioProjects(data))
+    dataChanged = true;
+List<Review> demoReviewsAdded = app.Environment.IsDevelopment()
+    ? EnsureDemoClientReviews(data)
+    : [];
 if (dataChanged)
     SaveData(dbFactory, data);
+else if (demoReviewsAdded.Count > 0)
+    SaveDemoReviews(dbFactory, demoReviewsAdded);
 var activeTokens = new Dictionary<string, string>();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
@@ -86,11 +93,7 @@ app.MapPost("/api/auth/register", (RegisterRequest request) =>
              (request.ProfessionalLink?.Trim().Length ?? 0) > 500 ||
              (!string.IsNullOrWhiteSpace(request.ProfessionalLink) &&
               (!Uri.TryCreate(request.ProfessionalLink, UriKind.Absolute, out var professionalUri) ||
-               professionalUri.Scheme is not ("http" or "https"))) ||
-             request.PortfolioPhotos is { Count: > 5 } ||
-             (request.PortfolioPhotos?.Any(photo => string.IsNullOrEmpty(photo) ||
-                 !IsValidImageDataUrl(photo, 3 * 1024 * 1024)) ?? false) ||
-             (request.PortfolioPhotos?.Sum(photo => (long)(photo?.Length ?? 0)) ?? 0) > 14 * 1024 * 1024))
+               professionalUri.Scheme is not ("http" or "https")))))
         )
         return Results.BadRequest(new { message = "Попълнете всички задължителни полета с валидни данни." });
 
@@ -117,7 +120,6 @@ app.MapPost("/api/auth/register", (RegisterRequest request) =>
             WorkPreference = request.WorkPreference?.Trim() ?? "",
             ProfessionalLink = request.ProfessionalLink?.Trim() ?? "",
             ProfilePhoto = request.ProfilePhoto ?? "",
-            PortfolioPhotos = request.PortfolioPhotos ?? [],
             TermsAcceptedAt = request.TermsAccepted ? DateTimeOffset.UtcNow : null,
             PrivacyAcceptedAt = request.PrivacyAccepted ? DateTimeOffset.UtcNow : null,
             ProfileDescription = request.ProfileDescription?.Trim() ?? "",
@@ -141,7 +143,7 @@ app.MapPost("/api/auth/register", (RegisterRequest request) =>
         SaveData(dbFactory, data);
         var token = CreateToken();
         activeTokens[token] = user.Id;
-        return Results.Ok(new { token, user = new { user.Name, user.Email, user.Role, user.Phone, user.City, user.ProfilePhoto } });
+        return Results.Ok(new { token, user = new { user.Id, user.Name, user.Email, user.Role, user.Phone, user.City, user.ProfilePhoto } });
     }
 });
 
@@ -262,7 +264,7 @@ app.MapGet("/api/account/portfolio", (HttpRequest httpRequest) =>
     lock (dataLock)
         return Results.Ok(data.PortfolioProjects.Where(project => project.UserId == userId)
             .OrderByDescending(project => project.CreatedAt)
-            .Select(project => new { project.Id, project.Title, project.Category, project.Description, project.CreatedAt })
+            .Select(project => new { project.Id, project.Title, project.Category, ServiceCategory = GetServiceCategories(project.Category).FirstOrDefault(), project.Description, project.Budget, project.DurationDays, project.Image, project.CreatedAt })
             .ToList());
 });
 
@@ -270,15 +272,16 @@ app.MapPost("/api/account/portfolio", (HttpRequest httpRequest, PortfolioRequest
 {
     var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
     if (userId is null) return Results.Unauthorized();
-    if (string.IsNullOrWhiteSpace(request.Title) || request.Title.Trim().Length > 100 ||
-        string.IsNullOrWhiteSpace(request.Category) || request.Category.Trim().Length > 100 ||
-        string.IsNullOrWhiteSpace(request.Description) || request.Description.Trim().Length > 1000)
-        return Results.BadRequest(new { message = "Попълни заглавие, категория и описание на проекта." });
+    if (!IsValidPortfolioRequest(request))
+        return Results.BadRequest(new { message = "Попълни заглавие, услуга, кратко описание, бюджет и продължителност в дни. Изображението трябва да е JPG, PNG или WebP до 2 MB." });
     lock (dataLock)
     {
         var user = data.Users.FirstOrDefault(candidate => candidate.Id == userId);
         if (user is null) return Results.NotFound(new { message = "Профилът не е намерен." });
         if (user.Role is not ("professional" or "company")) return Results.Forbid();
+        if (!data.Listings.Any(listing => listing.UserId == userId &&
+            string.Equals(listing.Service, request.Category.Trim(), StringComparison.Ordinal)))
+            return Results.BadRequest(new { message = "Избери услуга, която вече си добавил." });
         var project = new PortfolioProject
         {
             Id = Guid.NewGuid().ToString("N"),
@@ -286,11 +289,41 @@ app.MapPost("/api/account/portfolio", (HttpRequest httpRequest, PortfolioRequest
             Title = request.Title.Trim(),
             Category = request.Category.Trim(),
             Description = request.Description.Trim(),
+            Budget = request.Budget,
+            DurationDays = request.DurationDays!.Value,
+            Image = request.Image,
             CreatedAt = DateTimeOffset.UtcNow
         };
         data.PortfolioProjects.Add(project);
         SaveData(dbFactory, data);
-        return Results.Ok(new { project.Id, project.Title, project.Category, project.Description, project.CreatedAt });
+        return Results.Ok(new { project.Id, project.Title, project.Category, project.Description, project.Budget, project.DurationDays, project.Image, project.CreatedAt });
+    }
+});
+
+app.MapPut("/api/account/portfolio/{projectId}", (HttpRequest httpRequest, string projectId, PortfolioRequest request) =>
+{
+    var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
+    if (userId is null) return Results.Unauthorized();
+    if (!IsValidPortfolioRequest(request))
+        return Results.BadRequest(new { message = "Попълни заглавие, услуга, кратко описание, бюджет и продължителност в дни. Изображението трябва да е JPG, PNG или WebP до 2 MB." });
+    lock (dataLock)
+    {
+        var project = data.PortfolioProjects.FirstOrDefault(candidate => candidate.Id == projectId && candidate.UserId == userId);
+        if (project is null) return Results.NotFound(new { message = "Проектът не е намерен." });
+        var category = request.Category.Trim();
+        var isAvailableService = data.Listings.Any(listing => listing.UserId == userId &&
+            string.Equals(listing.Service, category, StringComparison.Ordinal));
+        if (!isAvailableService && !string.Equals(project.Category, category, StringComparison.Ordinal))
+            return Results.BadRequest(new { message = "Избери услуга, която вече си добавил." });
+        project.Title = request.Title.Trim();
+        project.Category = category;
+        project.Description = request.Description.Trim();
+        project.Budget = request.Budget;
+        project.DurationDays = request.DurationDays!.Value;
+        if (!string.IsNullOrEmpty(request.Image))
+            project.Image = request.Image;
+        SaveData(dbFactory, data);
+        return Results.Ok(new { project.Id, project.Title, project.Category, project.Description, project.Budget, project.DurationDays, project.Image, project.CreatedAt });
     }
 });
 
@@ -321,104 +354,8 @@ app.MapPost("/api/auth/login", (LoginRequest request) =>
 
         var token = CreateToken();
         activeTokens[token] = user.Id;
-        return Results.Ok(new { token, user = new { user.Name, user.Email, user.Role, user.Phone, user.City, user.ProfilePhoto } });
+        return Results.Ok(new { token, user = new { user.Id, user.Name, user.Email, user.Role, user.Phone, user.City, user.ProfilePhoto } });
     }
-});
-
-app.MapPost("/api/auth/forgot-password", async (PasswordResetRequest request, IConfiguration configuration) =>
-{
-    if (!IsValidEmail(request.Email))
-        return Results.BadRequest(new { message = "Въведи валиден имейл адрес." });
-
-    var smtpHost = configuration["STROIHUB_SMTP_HOST"];
-    var smtpFrom = configuration["STROIHUB_SMTP_FROM"];
-    var resetBaseUrl = configuration["STROIHUB_PUBLIC_URL"];
-    var port = int.TryParse(configuration["STROIHUB_SMTP_PORT"], out var configuredPort) ? configuredPort : 587;
-    if (string.IsNullOrWhiteSpace(smtpHost) || string.IsNullOrWhiteSpace(smtpFrom) ||
-        port is < 1 or > 65535 ||
-        !System.Net.Mail.MailAddress.TryCreate(smtpFrom, out _) ||
-        !Uri.TryCreate(resetBaseUrl, UriKind.Absolute, out var publicUri) ||
-        (publicUri.Scheme != Uri.UriSchemeHttps && !publicUri.IsLoopback))
-        return Results.Problem("Изпращането на имейли не е конфигурирано на сървъра.", statusCode: StatusCodes.Status503ServiceUnavailable);
-
-    User? user;
-    string rawToken;
-    string tokenHash;
-    lock (dataLock)
-    {
-        var email = request.Email.Trim().ToLowerInvariant();
-        user = data.Users.FirstOrDefault(candidate => candidate.Email == email);
-        if (user is null) return Results.Ok(new { message = "Ако адресът е свързан с профил, ще получиш инструкции за възстановяване." });
-        rawToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-        tokenHash = HashResetToken(rawToken);
-        user.PasswordResetTokenHash = tokenHash;
-        user.PasswordResetExpiresAt = DateTimeOffset.UtcNow.AddHours(1);
-        SaveData(dbFactory, data);
-    }
-
-    var resetLink = $"{publicUri.ToString().TrimEnd('/')}/reset-password.html?token={Uri.EscapeDataString(rawToken)}";
-    var message = new System.Net.Mail.MailMessage(smtpFrom, user.Email)
-    {
-        Subject = "Възстановяване на паролата за StroiHub",
-        Body = $"За да зададеш нова парола, отвори този адрес в рамките на един час:\n\n{resetLink}\n\nАко не си поискал възстановяване, игнорирай това съобщение.",
-        BodyEncoding = System.Text.Encoding.UTF8,
-        SubjectEncoding = System.Text.Encoding.UTF8
-    };
-
-    try
-    {
-        using var smtp = new System.Net.Mail.SmtpClient(smtpHost, port) { EnableSsl = true };
-        var smtpUser = configuration["STROIHUB_SMTP_USER"];
-        var smtpPassword = configuration["STROIHUB_SMTP_PASSWORD"];
-        if (!string.IsNullOrWhiteSpace(smtpUser))
-            smtp.Credentials = new System.Net.NetworkCredential(smtpUser, smtpPassword);
-        await smtp.SendMailAsync(message);
-    }
-    catch (System.Net.Mail.SmtpException exception)
-    {
-        lock (dataLock)
-        {
-            if (user.PasswordResetTokenHash == tokenHash)
-            {
-                user.PasswordResetTokenHash = "";
-                user.PasswordResetExpiresAt = null;
-                SaveData(dbFactory, data);
-            }
-        }
-        app.Logger.LogError(exception, "Password reset email could not be sent.");
-        return Results.Problem("Не успяхме да изпратим инструкции. Опитай отново по-късно.", statusCode: StatusCodes.Status503ServiceUnavailable);
-    }
-    finally
-    {
-        message.Dispose();
-    }
-
-    return Results.Ok(new { message = "Ако адресът е свързан с профил, ще получиш инструкции за възстановяване." });
-});
-
-app.MapPost("/api/auth/reset-password", (PasswordResetCompletionRequest request) =>
-{
-    if (string.IsNullOrWhiteSpace(request.Token))
-        return Results.BadRequest(new { message = "Линкът е невалиден или е изтекъл. Поискай нов." });
-    if (request.Password is null || !IsValidPassword(request.Password))
-        return Results.BadRequest(new { message = "Паролата трябва да е 8–128 символа и да съдържа главна и малка буква и поне една цифра." });
-
-    var tokenHash = HashResetToken(request.Token);
-    lock (dataLock)
-    {
-        var user = data.Users.FirstOrDefault(candidate =>
-            candidate.PasswordResetTokenHash == tokenHash &&
-            candidate.PasswordResetExpiresAt.HasValue &&
-            candidate.PasswordResetExpiresAt.Value > DateTimeOffset.UtcNow);
-        if (user is null) return Results.BadRequest(new { message = "Линкът е невалиден или е изтекъл. Поискай нов." });
-        user.Password = HashPassword(request.Password);
-        user.PasswordResetTokenHash = "";
-        user.PasswordResetExpiresAt = null;
-        foreach (var token in activeTokens.Where(entry => entry.Value == user.Id).Select(entry => entry.Key).ToList())
-            activeTokens.Remove(token);
-        SaveData(dbFactory, data);
-    }
-    return Results.Ok(new { message = "Паролата е променена. Влез с новата парола." });
 });
 
 app.MapPost("/api/auth/logout", (HttpRequest httpRequest) =>
@@ -433,6 +370,18 @@ app.MapPost("/api/auth/logout", (HttpRequest httpRequest) =>
         activeTokens.Remove(token);
     }
     return Results.Ok();
+});
+
+app.MapGet("/api/account", (HttpRequest httpRequest) =>
+{
+    var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
+    if (userId is null) return Results.Unauthorized();
+    lock (dataLock)
+    {
+        var user = data.Users.FirstOrDefault(candidate => candidate.Id == userId);
+        if (user is null) return Results.NotFound(new { message = "Профилът не е намерен." });
+        return Results.Ok(new { user = new { user.Id, user.Name, user.Email, user.Role, user.Phone, user.City, user.ProfilePhoto, user.ProfileDescription, user.Experience } });
+    }
 });
 
 app.MapPut("/api/account", (HttpRequest httpRequest, AccountUpdateRequest request) =>
@@ -466,7 +415,7 @@ app.MapPut("/api/account", (HttpRequest httpRequest, AccountUpdateRequest reques
         if (request.ProfileDescription is not null) user.ProfileDescription = request.ProfileDescription.Trim();
         if (request.Experience is not null) user.Experience = request.Experience.Value;
         SaveData(dbFactory, data);
-        return Results.Ok(new { user = new { user.Name, user.Email, user.Role, user.Phone, user.City, user.ProfilePhoto, user.ProfileDescription, user.Experience } });
+        return Results.Ok(new { user = new { user.Id, user.Name, user.Email, user.Role, user.Phone, user.City, user.ProfilePhoto, user.ProfileDescription, user.Experience } });
     }
 });
 
@@ -520,11 +469,11 @@ app.MapGet("/api/professionals/{userId}", (string userId) =>
         if (user is null) return Results.NotFound(new { message = "Профилът не е намерен." });
         var professionalListings = data.Listings.Where(listing => listing.UserId == userId).ToList();
         var listings = professionalListings
-            .Select(listing => new { listing.Service, listing.Title, listing.City, listing.Description, listing.CreatedAt })
+            .Select(listing => new { listing.Service, ServiceCategory = GetServiceCategories(listing.Service).FirstOrDefault(), listing.Title, listing.City, listing.Description, listing.CreatedAt })
             .ToList();
         var portfolio = data.PortfolioProjects.Where(project => project.UserId == userId)
             .OrderByDescending(project => project.CreatedAt)
-            .Select(project => new { project.Title, project.Category, project.Description, project.CreatedAt })
+            .Select(project => new { project.Title, project.Category, ServiceCategory = GetServiceCategories(project.Category).FirstOrDefault(), project.Description, project.Budget, project.DurationDays, project.Image, project.CreatedAt })
             .ToList();
         return Results.Ok(new { id = user.Id, name = user.Name, role = user.Role, isDemo = IsDemoProfessional(user), city = user.City, cities = GetProfessionalCities(user, professionalListings), busyDates = GetProfessionalBusyDates(data, user).Select(date => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ToList(), region = user.Region, additionalCities = user.AdditionalCities, description = user.ProfileDescription, experience = user.Experience, primaryCategory = user.PrimaryCategory, categories = user.Categories, services = user.Services, workPreference = user.WorkPreference, professionalLink = user.ProfessionalLink, profilePhoto = user.ProfilePhoto, portfolioPhotos = user.PortfolioPhotos, reviews = GetProfileReviews(data, user), listings, portfolio });
     }
@@ -612,8 +561,9 @@ app.MapGet("/api/account/reviews", (HttpRequest httpRequest) =>
         if (user is null) return Results.NotFound(new { message = "Профилът не е намерен." });
         if (user.Role is not ("professional" or "company")) return Results.Forbid();
         var reviews = GetPublishedReviews(data, userId);
-        var average = reviews.Length == 0 ? (double?)null : reviews.Average(review => review.Rating);
-        return Results.Ok(new { reviews, average });
+        var clientReviews = reviews.Where(review => !review.IsDemo).ToArray();
+        var average = clientReviews.Length == 0 ? (double?)null : clientReviews.Average(review => review.Rating);
+        return Results.Ok(new { reviews, average, realCount = clientReviews.Length, demoCount = reviews.Length - clientReviews.Length });
     }
 });
 
@@ -699,7 +649,7 @@ app.MapGet("/api/account/listings", (HttpRequest httpRequest) =>
     {
         var listings = data.Listings.Where(listing => listing.UserId == userId)
             .OrderByDescending(listing => listing.CreatedAt)
-            .Select(listing => new { listing.Id, listing.Service, listing.Title, listing.City, listing.Description, listing.CreatedAt })
+            .Select(listing => new { listing.Id, listing.Service, ServiceCategory = GetServiceCategories(listing.Service).FirstOrDefault(), listing.Title, listing.City, listing.Description, listing.CreatedAt })
             .ToList();
         return Results.Ok(listings);
     }
@@ -709,11 +659,7 @@ app.MapPost("/api/account/listings", (HttpRequest httpRequest, ListingRequest re
 {
     var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
     if (userId is null) return Results.Unauthorized();
-    if (string.IsNullOrWhiteSpace(request.Service) || request.Service.Trim().Length > 100 ||
-        string.IsNullOrWhiteSpace(request.City) ||
-        request.City.Trim().Length > 100 ||
-        string.IsNullOrWhiteSpace(request.Description) || request.Description.Trim().Length > 2000 ||
-        (request.Title?.Trim().Length ?? 0) > 100)
+    if (!IsValidListingRequest(request))
         return Results.BadRequest(new { message = "Попълнете услугата, населеното място и описанието." });
 
     lock (dataLock)
@@ -734,6 +680,39 @@ app.MapPost("/api/account/listings", (HttpRequest httpRequest, ListingRequest re
             CreatedAt = DateTimeOffset.UtcNow
         };
         data.Listings.Add(listing);
+        SyncProfessionalServices(data, userId);
+        SaveData(dbFactory, data);
+        return Results.Ok(new { listing.Id, listing.Service, listing.Title, listing.City, listing.Description, listing.CreatedAt });
+    }
+});
+
+app.MapPut("/api/account/listings/{listingId}", (HttpRequest httpRequest, string listingId, ListingRequest request) =>
+{
+    var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
+    if (userId is null) return Results.Unauthorized();
+    if (!IsValidListingRequest(request))
+        return Results.BadRequest(new { message = "Попълнете услугата, населеното място и описанието." });
+
+    lock (dataLock)
+    {
+        var user = data.Users.FirstOrDefault(candidate => candidate.Id == userId);
+        if (user is null) return Results.NotFound(new { message = "Профилът не е намерен." });
+        if (user.Role is not ("professional" or "company"))
+            return Results.Forbid();
+        var listing = data.Listings.FirstOrDefault(candidate => candidate.Id == listingId && candidate.UserId == userId);
+        if (listing is null) return Results.NotFound(new { message = "Обявата не е намерена." });
+        var requestedService = request.Service.Trim();
+        var existingCategories = GetServiceCategories(listing.Service);
+        if (!listing.Service.Equals(requestedService, StringComparison.Ordinal) &&
+            (existingCategories.Length == 0 ||
+             !existingCategories.Any(category => IsServiceInCategory(category, requestedService))))
+            return Results.BadRequest(new { message = "При редактиране не може да се променя категорията на услугата." });
+
+        listing.Service = requestedService;
+        listing.Title = string.IsNullOrWhiteSpace(request.Title) ? listing.Service : request.Title.Trim();
+        listing.City = request.City.Trim();
+        listing.Description = request.Description.Trim();
+        SyncProfessionalServices(data, userId);
         SaveData(dbFactory, data);
         return Results.Ok(new { listing.Id, listing.Service, listing.Title, listing.City, listing.Description, listing.CreatedAt });
     }
@@ -748,6 +727,7 @@ app.MapDelete("/api/account/listings/{listingId}", (HttpRequest httpRequest, str
         var listing = data.Listings.FirstOrDefault(candidate => candidate.Id == listingId && candidate.UserId == userId);
         if (listing is null) return Results.NotFound(new { message = "Обявата не е намерена." });
         data.Listings.Remove(listing);
+        SyncProfessionalServices(data, userId);
         SaveData(dbFactory, data);
         return Results.Ok(new { message = "Обявата е премахната." });
     }
@@ -1138,63 +1118,6 @@ static bool EnsureDemoLoginAccounts(AppData data)
         }
     }
 
-    const string masterEmail = "master@stroihub.bg";
-    const string masterPassword = "Master123!";
-    var master = data.Users.FirstOrDefault(user => user.Email.Equals(masterEmail, StringComparison.OrdinalIgnoreCase));
-    if (master is null)
-    {
-        master = new User
-        {
-            Id = Guid.NewGuid().ToString("N"),
-            Name = "Георги Георгиев",
-            Email = "master@stroihub.bg",
-            Password = HashPassword(masterPassword),
-            Role = "professional",
-            Phone = "0888987654",
-            City = "София",
-            Region = "София-град",
-            PrimaryCategory = "Ремонти",
-            Categories = ["Ремонти"],
-            Services = ["Домашни ремонти"],
-            WorkPreference = "Самостоятелно",
-            ProfileDescription = "Предлагам надеждни домашни ремонти в София и съседните населени места.",
-            Experience = 10,
-            TermsAcceptedAt = DateTimeOffset.UtcNow,
-            PrivacyAcceptedAt = DateTimeOffset.UtcNow,
-            CreatedAt = DateTimeOffset.UtcNow
-        };
-        data.Users.Add(master);
-        changed = true;
-    }
-    else
-    {
-        var normalized = master.Role is "professional" or "company";
-        if (!normalized || master.Name != "Георги Георгиев" ||
-            !VerifyPassword(masterPassword, master.Password))
-        {
-            master.Role = "professional";
-            master.Name = "Георги Георгиев";
-            if (!VerifyPassword(masterPassword, master.Password))
-                master.Password = HashPassword(masterPassword);
-            changed = true;
-        }
-    }
-
-    if (!data.Listings.Any(listing => listing.UserId == master.Id))
-    {
-        data.Listings.Add(new Listing
-        {
-            Id = Guid.NewGuid().ToString("N"),
-            UserId = master.Id,
-            Service = "Домашни ремонти",
-            Title = "Домашни ремонти",
-            City = "София",
-            Description = "Поставяне на мебели, дребни поправки, монтажи и довършителни работи.",
-            CreatedAt = DateTimeOffset.UtcNow
-        });
-        changed = true;
-    }
-
     return changed;
 }
 
@@ -1235,19 +1158,105 @@ static PublishedReview[] GetPublishedReviews(AppData data, string professionalId
         .Select(review =>
         {
             var reviewer = data.Users.FirstOrDefault(user => user.Id == review.ReviewerId);
+            var project = data.Projects.FirstOrDefault(candidate => candidate.Id == review.ProjectId);
             return reviewer is null
                 ? null
-                : new PublishedReview(reviewer.Name, reviewer.ProfilePhoto, review.Rating, review.Comment, review.CreatedAt, false);
+                : new PublishedReview(
+                    reviewer.Name,
+                    reviewer.ProfilePhoto,
+                    review.Rating,
+                    review.Comment,
+                    review.CreatedAt,
+                    IsDemoReview(review),
+                    project?.Service ?? "",
+                    project?.City ?? "");
         })
         .Where(review => review is not null)
         .Select(review => review!)
         .ToArray();
 
-static PublishedReview[] GetProfileReviews(AppData data, User professional) =>
-    GetPublishedReviews(data, professional.Id)
-        .Concat(GetDemoReviews(professional))
-        .OrderByDescending(review => review.CreatedAt)
+static PublishedReview[] GetProfileReviews(AppData data, User professional)
+{
+    var reviews = GetPublishedReviews(data, professional.Id);
+    if (!reviews.Any(review => review.IsDemo))
+        reviews = reviews.Concat(GetDemoReviews(professional)).ToArray();
+    return reviews.OrderByDescending(review => review.CreatedAt).ToArray();
+}
+
+static bool IsDemoReview(Review review) =>
+    review.ProjectId.StartsWith("demo-", StringComparison.Ordinal);
+
+static List<Review> EnsureDemoClientReviews(AppData data)
+{
+    var existingDemoReviews = data.Reviews.Where(IsDemoReview).ToArray();
+    if (existingDemoReviews.Length == 72)
+        return [];
+    if (existingDemoReviews.Length > 0)
+        throw new InvalidOperationException($"Expected no existing demo reviews or exactly 72, found {existingDemoReviews.Length}.");
+
+    var professionals = data.Users
+        .Where(user => user.Role is "professional" or "company")
+        .OrderBy(user => user.Name, StringComparer.OrdinalIgnoreCase)
+        .ThenBy(user => user.Id, StringComparer.Ordinal)
         .ToArray();
+    var clients = data.Users
+        .Where(user => user.Role == "client")
+        .OrderBy(user => user.Name, StringComparer.OrdinalIgnoreCase)
+        .ThenBy(user => user.Id, StringComparer.Ordinal)
+        .ToArray();
+    if (professionals.Length != 24)
+        throw new InvalidOperationException($"Demo reviews require 24 professionals; found {professionals.Length}.");
+
+    var excludedClients = clients
+        .Where(client => string.Equals(client.Name.Trim(), "София Пройчева", StringComparison.OrdinalIgnoreCase))
+        .ToArray();
+    if (excludedClients.Length != 1)
+        throw new InvalidOperationException($"Expected exactly one client named София Пройчева; found {excludedClients.Length}.");
+
+    var reviewers = clients.Where(client => client.Id != excludedClients[0].Id).ToArray();
+    if (reviewers.Length != 5)
+        throw new InvalidOperationException($"Demo reviews require 5 clients after excluding София Пройчева; found {reviewers.Length}.");
+    var comments = new[]
+    {
+        "Демо мнение: комуникацията беше ясна, а работата — добре организирана.",
+        "Демо мнение: услугата беше изпълнена коректно и в уговорения срок.",
+        "Демо мнение: специалистът обясни предварително как ще протече работата.",
+        "Демо мнение: резултатът отговаря на очакванията ми.",
+        "Демо мнение: получих навременна информация и добро отношение.",
+        "Демо мнение: работата беше извършена внимателно и подредено."
+    };
+    var ratings = new[] { 5, 4, 5 };
+    var addedReviews = new List<Review>(72);
+
+    for (var professionalIndex = 0; professionalIndex < professionals.Length; professionalIndex++)
+    {
+        for (var reviewIndex = 0; reviewIndex < 3; reviewIndex++)
+        {
+            var reviewer = reviewers[(professionalIndex + reviewIndex) % reviewers.Length];
+            var sequence = professionalIndex * 3 + reviewIndex;
+            addedReviews.Add(new Review
+            {
+                Id = Guid.NewGuid().ToString("N"),
+                ProjectId = $"demo-{Guid.NewGuid():N}",
+                ProfessionalId = professionals[professionalIndex].Id,
+                ReviewerId = reviewer.Id,
+                Rating = ratings[reviewIndex],
+                Comment = comments[sequence % comments.Length],
+                CreatedAt = DateTimeOffset.UtcNow.AddDays(-(sequence % 90 + 1))
+            });
+        }
+    }
+
+    data.Reviews.AddRange(addedReviews);
+    return addedReviews;
+}
+
+static void SaveDemoReviews(IDbContextFactory<StroiHubDbContext> dbFactory, List<Review> reviews)
+{
+    using var db = dbFactory.CreateDbContext();
+    db.Reviews.AddRange(reviews);
+    db.SaveChanges();
+}
 
 static PublishedReview[] GetDemoReviews(User professional)
 {
@@ -1285,7 +1294,9 @@ static PublishedReview[] GetDemoReviews(User professional)
             review.Rating,
             review.Comment,
             new DateTimeOffset(2026, 11, review.Day, 12, 0, 0, TimeSpan.FromHours(2)),
-            true)
+            true,
+            professional.PrimaryCategory,
+            professional.City)
     ];
 }
 
@@ -1296,7 +1307,9 @@ static AppData LoadData(
     using var db = dbFactory.CreateDbContext();
     db.Database.EnsureCreated();
     EnsureProjectOfferColumns(db);
+    EnsurePortfolioDetailsColumns(db);
     EnsureReviewsTable(db);
+    db.Database.SetCommandTimeout(TimeSpan.FromMinutes(2));
     var data = new AppData
     {
         Users = db.Users.AsNoTracking().ToList(),
@@ -1340,6 +1353,48 @@ static void EnsureReviewsTable(StroiHubDbContext db)
         "IF OBJECT_ID(N'[Reviews]', N'U') IS NULL CREATE TABLE [Reviews] ([Id] nvarchar(32) NOT NULL CONSTRAINT [PK_Reviews] PRIMARY KEY, [ProjectId] nvarchar(64) NOT NULL, [ProfessionalId] nvarchar(64) NOT NULL, [ReviewerId] nvarchar(64) NOT NULL, [Rating] int NOT NULL, [Comment] nvarchar(1000) NOT NULL, [CreatedAt] datetimeoffset NOT NULL)");
     db.Database.ExecuteSqlRaw(
         "IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Reviews_ProjectId' AND object_id = OBJECT_ID(N'[Reviews]')) CREATE UNIQUE INDEX [IX_Reviews_ProjectId] ON [Reviews] ([ProjectId])");
+}
+
+static void EnsurePortfolioDetailsColumns(StroiHubDbContext db)
+{
+    if (db.Database.IsSqlite())
+    {
+        var connection = db.Database.GetDbConnection();
+        var closeConnection = connection.State != System.Data.ConnectionState.Open;
+        if (closeConnection) db.Database.OpenConnection();
+        var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = "PRAGMA table_info('PortfolioProjects')";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+                columns.Add(reader.GetString(1));
+        }
+        finally
+        {
+            if (closeConnection) db.Database.CloseConnection();
+        }
+
+        if (!columns.Contains(nameof(PortfolioProject.Budget)))
+            db.Database.ExecuteSqlRaw("ALTER TABLE \"PortfolioProjects\" ADD COLUMN \"Budget\" TEXT NULL");
+        if (!columns.Contains(nameof(PortfolioProject.CompletedPeriod)))
+            db.Database.ExecuteSqlRaw("ALTER TABLE \"PortfolioProjects\" ADD COLUMN \"CompletedPeriod\" TEXT NOT NULL DEFAULT ''");
+        if (!columns.Contains(nameof(PortfolioProject.DurationDays)))
+            db.Database.ExecuteSqlRaw("ALTER TABLE \"PortfolioProjects\" ADD COLUMN \"DurationDays\" INTEGER NULL");
+        if (!columns.Contains(nameof(PortfolioProject.Image)))
+            db.Database.ExecuteSqlRaw("ALTER TABLE \"PortfolioProjects\" ADD COLUMN \"Image\" TEXT NULL");
+        return;
+    }
+
+    db.Database.ExecuteSqlRaw(
+        "IF COL_LENGTH(N'dbo.PortfolioProjects', N'Budget') IS NULL ALTER TABLE [dbo].[PortfolioProjects] ADD [Budget] decimal(18,2) NULL");
+    db.Database.ExecuteSqlRaw(
+        "IF COL_LENGTH(N'dbo.PortfolioProjects', N'CompletedPeriod') IS NULL ALTER TABLE [dbo].[PortfolioProjects] ADD [CompletedPeriod] nvarchar(100) NOT NULL CONSTRAINT [DF_PortfolioProjects_CompletedPeriod] DEFAULT N''");
+    db.Database.ExecuteSqlRaw(
+        "IF COL_LENGTH(N'dbo.PortfolioProjects', N'DurationDays') IS NULL ALTER TABLE [dbo].[PortfolioProjects] ADD [DurationDays] int NULL");
+    db.Database.ExecuteSqlRaw(
+        "IF COL_LENGTH(N'dbo.PortfolioProjects', N'Image') IS NULL ALTER TABLE [dbo].[PortfolioProjects] ADD [Image] nvarchar(max) NULL");
 }
 
 static void EnsureProjectOfferColumns(StroiHubDbContext db)
@@ -1397,6 +1452,66 @@ static bool ConvertLegacyOfferPricesToEuro(AppData data)
     return changed;
 }
 
+static bool IsValidPortfolioRequest(PortfolioRequest request) =>
+    !string.IsNullOrWhiteSpace(request.Title) &&
+    request.Title.Trim().Length <= 100 &&
+    !string.IsNullOrWhiteSpace(request.Category) &&
+    request.Category.Trim().Length <= 100 &&
+    !string.IsNullOrWhiteSpace(request.Description) &&
+    request.Description.Trim().Length <= 240 &&
+    request.Budget is >= 0 and <= 9999999999999999.99m &&
+    request.DurationDays is > 0 &&
+    IsValidPortfolioImage(request.Image);
+
+static bool IsValidListingRequest(ListingRequest request) =>
+    !string.IsNullOrWhiteSpace(request.Service) &&
+    request.Service.Trim().Length <= 100 &&
+    !string.IsNullOrWhiteSpace(request.City) &&
+    request.City.Trim().Length <= 100 &&
+    !string.IsNullOrWhiteSpace(request.Description) &&
+    request.Description.Trim().Length <= 2000 &&
+    (request.Title?.Trim().Length ?? 0) <= 100;
+
+static void SyncProfessionalServices(AppData data, string userId)
+{
+    var user = data.Users.FirstOrDefault(candidate => candidate.Id == userId);
+    if (user is null) return;
+    user.Services = data.Listings
+        .Where(listing => listing.UserId == userId)
+        .Select(listing => listing.Service)
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToList();
+}
+
+static bool IsListingForCity(string listingCity, string city) =>
+    listingCity.Equals(city, StringComparison.OrdinalIgnoreCase) ||
+    listingCity.StartsWith(city + ",", StringComparison.OrdinalIgnoreCase) ||
+    listingCity.StartsWith(city + " · ", StringComparison.OrdinalIgnoreCase);
+
+static bool IsValidPortfolioImage(string? image)
+{
+    if (string.IsNullOrEmpty(image))
+        return true;
+
+    if (image.Length > 2_800_000)
+        return false;
+
+    var prefix = new[] { "data:image/jpeg;base64,", "data:image/png;base64,", "data:image/webp;base64," }
+        .FirstOrDefault(candidate => image.StartsWith(candidate, StringComparison.OrdinalIgnoreCase));
+    if (prefix is null)
+        return false;
+
+    try
+    {
+        var imageBytes = Convert.FromBase64String(image[prefix.Length..]);
+        return imageBytes.Length is > 0 and <= 2 * 1024 * 1024;
+    }
+    catch (FormatException)
+    {
+        return false;
+    }
+}
+
 static bool EnsureProfessionalListings(AppData data)
 {
     var changed = false;
@@ -1408,7 +1523,7 @@ static bool EnsureProfessionalListings(AppData data)
             if (data.Listings.Any(listing =>
                 listing.UserId == user.Id &&
                 listing.Service.Equals(normalizedService, StringComparison.OrdinalIgnoreCase) &&
-                listing.City.Equals(user.City, StringComparison.OrdinalIgnoreCase)))
+                IsListingForCity(listing.City, user.City)))
                 continue;
 
             data.Listings.Add(new Listing
@@ -1432,22 +1547,44 @@ static bool EnsureDemoProfessionals(AppData data, string contentRoot)
 {
     var demoProfiles = new[]
     {
-        (Name: "Иван Петров", City: "София", Region: "София-град", Service: "Боядисване", Experience: 8, Photo: "profile-12.png", Description: "Занимавам се с интериорно боядисване, подготовка на стени и фино шпакловане в София. Преди работа уточнявам обхвата, цветовете и защитата на помещенията, а накрая оставям работното място подредено."),
-        (Name: "Георги Димитров", City: "Пловдив", Region: "Пловдив", Service: "ВиК услуги", Experience: 11, Photo: "profile-13.png", Description: "Извършвам ВиК ремонти в Пловдив — смяна на смесители и сифони, монтаж на санитария и отстраняване на течове. След оглед обсъждам необходимите материали и обема на работата."),
-        (Name: "Николай Иванов", City: "Варна", Region: "Варна", Service: "Електро услуги", Experience: 7, Photo: "profile-11.png", Description: "Предлагам електро услуги във Варна, включително монтаж на осветителни тела, подмяна на контакти и диагностика на дребни неизправности. Уточнявам задачата предварително и проверявам изпълнението след монтажа."),
-        (Name: "Даниел Петров", City: "Бургас", Region: "Бургас", Service: "Ремонти", Experience: 9, Photo: "profile-05.png", Description: "Поемам малки домашни ремонти в Бургас — довършителни работи, поправки и монтажи. Уточнявам нужните материали и срок преди започване и поддържам работната зона чиста."),
-        (Name: "Александър Николов", City: "Русе", Region: "Русе", Service: "Монтажи", Experience: 6, Photo: "profile-08.png", Description: "Сглобявам мебели и монтирам шкафове, врати и кухненски модули в Русе. Работя по размерите на помещението и проверявам нивелацията, крепежите и плавното отваряне."),
-        (Name: "Мартин Георгиев", City: "Стара Загора", Region: "Стара Загора", Service: "Дограма и остъкляване", Experience: 12, Photo: "profile-03.png", Description: "Занимавам се с монтаж и обслужване на дограма в Стара Загора — регулиране на прозорци, смяна на уплътнения и дребни монтажни дейности. След оглед предлагам подходящ вариант според състоянието."),
-        (Name: "Христо Михайлов", City: "Плевен", Region: "Плевен", Service: "Почистване", Experience: 5, Photo: "profile-02.png", Description: "Предлагам почистване на жилища и помещения след ремонт в Плевен. Работя по предварително уточнен списък и обръщам внимание на праха по повърхностите и финалното почистване."),
-        (Name: "Петър Стоянов", City: "Велико Търново", Region: "Велико Търново", Service: "Строителство", Experience: 10, Photo: "profile-10.png", Description: "Изпълнявам строителни и зидарски дейности във Велико Търново за малки ремонтни проекти. Планирам работата по етапи и предварително уточнявам материалите и срока."),
-        (Name: "Димитър Колев", City: "Благоевград", Region: "Благоевград", Service: "Боядисване", Experience: 4, Photo: "profile-06.png", Description: "Извършвам боядисване и подготовка на стени в Благоевград, включително шпакловане и освежаване на интериори. Предварително обсъждам цветовете, подготовката и защитата на помещенията."),
-        (Name: "Стефан Василев", City: "Добрич", Region: "Добрич", Service: "ВиК услуги", Experience: 8, Photo: "profile-04.png", Description: "Предлагам ВиК услуги в Добрич — монтаж на санитарни аксесоари, подмяна на смесители и локални ремонти. След оглед описвам необходимите материали и съгласувам обхвата.")
+        (Name: "Иван Петров", City: "София", Region: "София-град", Category: "Боядисване", Service: "Боядисване на стени", Experience: 8, Photo: "profile-01.png", Description: "Извършвам професионално боядисване на стени, подготовка на повърхности и защита на помещенията."),
+        (Name: "Димитър Колев", City: "Благоевград", Region: "Благоевград", Category: "Боядисване", Service: "Шпакловка", Experience: 6, Photo: "profile-02.png", Description: "Извършвам шпакловка, изравняване и подготовка на стени преди боядисване."),
+        (Name: "Милен Стоянов", City: "Пловдив", Region: "Пловдив", Category: "Боядисване", Service: "Декоративни мазилки", Experience: 7, Photo: "profile-03.png", Description: "Предлагам нанасяне на декоративни мазилки и обработка на интериорни стени."),
+        (Name: "Николай Иванов", City: "Варна", Region: "Варна", Category: "Електро услуги", Service: "Ремонт на електроинсталации", Experience: 11, Photo: "profile-04.png", Description: "Ремонтирам и диагностицирам електроинсталации в жилища и офиси."),
+        (Name: "Росен Маринов", City: "Русе", Region: "Русе", Category: "Електро услуги", Service: "Монтаж на осветление", Experience: 9, Photo: "profile-05.jpg", Description: "Монтирам осветителни тела, ключове, аплици и външно осветление."),
+        (Name: "Калин Петров", City: "Бургас", Region: "Бургас", Category: "Електро услуги", Service: "Смяна на контакти", Experience: 5, Photo: "profile-06.png", Description: "Сменям и монтирам контакти, ключове и електрически модулни елементи."),
+        (Name: "Георги Димитров", City: "Пловдив", Region: "Пловдив", Category: "ВиК услуги", Service: "Смяна на тръби", Experience: 12, Photo: "profile-07.png", Description: "Сменям и ремонтирам водопроводни тръби и свързващи елементи."),
+        (Name: "Стефан Василев", City: "Добрич", Region: "Добрич", Category: "ВиК услуги", Service: "Монтаж на санитария", Experience: 8, Photo: "profile-08.png", Description: "Монтирам мивки, тоалетни, душ кабини, смесители и санитарни елементи."),
+        (Name: "Васил Николов", City: "Велико Търново", Region: "Велико Търново", Category: "ВиК услуги", Service: "Отпушване на канали", Experience: 10, Photo: "profile-09.jpg", Description: "Отпушвам канали и сифони и отстранявам локални ВиК запушвания."),
+        (Name: "Александър Николов", City: "Русе", Region: "Русе", Category: "Монтажи", Service: "Сглобяване на мебели", Experience: 7, Photo: "profile-10.png", Description: "Сглобявам шкафове, легла, бюра и различни видове мебели."),
+        (Name: "Йордан Георгиев", City: "Стара Загора", Region: "Стара Загора", Category: "Монтажи", Service: "Монтаж на врати", Experience: 9, Photo: "profile-11.jpg", Description: "Монтирам и регулирам интериорни и входни врати."),
+        (Name: "Борислав Иванов", City: "София", Region: "София-град", Category: "Монтажи", Service: "Монтаж на кухни", Experience: 13, Photo: "profile-12.png", Description: "Монтирам кухненски модули, плотове и вградени кухненски елементи."),
+        (Name: "Петър Стоянов", City: "Велико Търново", Region: "Велико Търново", Category: "Строителство", Service: "Зидария", Experience: 14, Photo: "profile-13.jpg", Description: "Извършвам зидария, прегради, малки конструкции и ремонтни строителни дейности."),
+        (Name: "Георги Тодоров", City: "Плевен", Region: "Плевен", Category: "Строителство", Service: "Изливане на бетон", Experience: 11, Photo: "profile-14.png", Description: "Изливам бетон за основи, подови замазки и малки строителни конструкции."),
+        (Name: "Атанас Великов", City: "Шумен", Region: "Шумен", Category: "Строителство", Service: "Изграждане на основи", Experience: 16, Photo: "profile-15.jpg", Description: "Изграждам леки и средни основи и извършвам подготовка на строителни площадки."),
+        (Name: "Даниел Петров", City: "Бургас", Region: "Бургас", Category: "Ремонти", Service: "Лепене на плочки", Experience: 10, Photo: "profile-16.jpg", Description: "Поставям стени и подови плочки с подготовка, рязане и фуговане."),
+        (Name: "Тодор Димитров", City: "Варна", Region: "Варна", Category: "Ремонти", Service: "Поставяне на ламинат", Experience: 8, Photo: "profile-17.jpg", Description: "Монтирам ламинат и подови первази, включително подготовка на основата."),
+        (Name: "Красимир Ангелов", City: "Стара Загора", Region: "Стара Загора", Category: "Ремонти", Service: "Монтаж на гипсокартон", Experience: 12, Photo: "profile-18.jpg", Description: "Монтирам гипсокартонени прегради, тавани и облицовки."),
+        (Name: "Мартин Георгиев", City: "Стара Загора", Region: "Стара Загора", Category: "Дограма и остъкляване", Service: "Монтаж на PVC дограма", Experience: 12, Photo: "profile-19.jpg", Description: "Монтирам PVC дограма, подпрозорци и елементи за изолация."),
+        (Name: "Стоян Христов", City: "Пловдив", Region: "Пловдив", Category: "Дограма и остъкляване", Service: "Остъкляване на тераси", Experience: 9, Photo: "profile-20.jpg", Description: "Остъклявам тераси и балкони с подходяща дограма и прозоречни системи."),
+        (Name: "Владимир Радев", City: "Плевен", Region: "Плевен", Category: "Дограма и остъкляване", Service: "Монтаж на комарници", Experience: 6, Photo: "profile-21.jpg", Description: "Монтирам външни и вътрешни комарници за прозорци и врати."),
+        (Name: "Христо Михайлов", City: "Плевен", Region: "Плевен", Category: "Почистване", Service: "Почистване след ремонт", Experience: 5, Photo: "profile-22.jpg", Description: "Извършвам професионално почистване и премахване на строителна прах и остатъци."),
+        (Name: "Елена Иванова", City: "София", Region: "София-град", Category: "Почистване", Service: "Основно почистване", Experience: 7, Photo: "profile-23.jpg", Description: "Предлагам основно почистване на жилища, кухни, баня и труднодостъпни повърхности."),
+        (Name: "Мария Георгиева", City: "Бургас", Region: "Бургас", Category: "Почистване", Service: "Почистване на прозорци", Experience: 6, Photo: "profile-24.jpg", Description: "Почиства прозорци, рамки и стъклени повърхности без следи.")
     };
     var changed = false;
+    var demoProfileNumbers = new HashSet<int>();
     for (var index = 0; index < demoProfiles.Length; index++)
     {
         var profile = demoProfiles[index];
-        var email = $"demo-pro-{index + 1:D2}@example.invalid";
+        const string photoPrefix = "profile-";
+        var photoName = Path.GetFileNameWithoutExtension(profile.Photo);
+        if (!photoName.StartsWith(photoPrefix, StringComparison.Ordinal) ||
+            !int.TryParse(photoName.AsSpan(photoPrefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out var profileNumber) ||
+            profileNumber is < 1 or > 24 ||
+            !demoProfileNumbers.Add(profileNumber))
+            throw new InvalidOperationException("Demo professional photos must map uniquely to profile-01 through profile-24.");
+        var email = $"demo-pro-{profileNumber:D2}@example.invalid";
         var user = data.Users.FirstOrDefault(candidate =>
             candidate.Email.Equals(email, StringComparison.OrdinalIgnoreCase));
         if (user is null)
@@ -1465,19 +1602,21 @@ static bool EnsureDemoProfessionals(AppData data, string contentRoot)
         }
 
         var photoPath = Path.Combine(contentRoot, "images", "professionals", profile.Photo);
-        var profilePhoto = File.Exists(photoPath) ? "/images/professionals/" + profile.Photo : "";
+        var profilePhoto = user.ProfilePhoto.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase)
+            ? user.ProfilePhoto
+            : File.Exists(photoPath) ? "/images/professionals/" + profile.Photo : "";
         var description = profile.Description;
         if (user.Name != profile.Name || user.City != profile.City || user.Region != profile.Region ||
-            user.PrimaryCategory != profile.Service || user.Experience != profile.Experience ||
+            user.PrimaryCategory != profile.Category || user.Experience != profile.Experience ||
             user.ProfileDescription != description || user.ProfilePhoto != profilePhoto ||
-            !user.Categories.SequenceEqual([profile.Service]) ||
+            !user.Categories.SequenceEqual([profile.Category]) ||
             !user.Services.SequenceEqual([profile.Service]))
         {
             user.Name = profile.Name;
             user.City = profile.City;
             user.Region = profile.Region;
-            user.PrimaryCategory = profile.Service;
-            user.Categories = [profile.Service];
+            user.PrimaryCategory = profile.Category;
+            user.Categories = [profile.Category];
             user.Services = [profile.Service];
             user.Experience = profile.Experience;
             user.ProfileDescription = description;
@@ -1498,12 +1637,87 @@ static bool EnsureDemoProfessionals(AppData data, string contentRoot)
         }
     }
 
+    if (demoProfileNumbers.Count != 24)
+        throw new InvalidOperationException("Demo professionals must include every photo mapping from profile-01 through profile-24.");
+
     return changed;
 }
 
 static bool IsDemoProfessional(User user) =>
     user.Email.StartsWith("demo-pro-", StringComparison.OrdinalIgnoreCase) &&
     user.Email.EndsWith("@example.invalid", StringComparison.OrdinalIgnoreCase);
+
+static bool EnsureDemoPortfolioProjects(AppData data)
+{
+    var projectSeeds = new[]
+    {
+        (Title:"Освежаване на дневна и коридор", Description:"Подготвих стените, защитих пода и нанесох два равномерни слоя интериорна боя.", Budget:680m, DurationDays:5),
+        (Title:"Изравняване на стени преди боядисване", Description:"Шпакловах и загладих стените в две стаи, след което подготвих повърхностите за боядисване.", Budget:920m, DurationDays:7),
+        (Title:"Декоративна мазилка в дневна", Description:"Нанесох декоративна мазилка върху акцентна стена и обработих краищата за равномерен завършек.", Budget:1250m, DurationDays:10),
+        (Title:"Ремонт на електроинсталация в жилище", Description:"Подмених износени участъци от инсталацията и проверих свързването на осветителните кръгове.", Budget:1850m, DurationDays:12),
+        (Title:"Монтаж на осветление в апартамент", Description:"Монтирах осветителни тела в дневната и спалнята и проверих работата на всеки ключ.", Budget:340m, DurationDays:2),
+        (Title:"Подмяна на контакти и ключове", Description:"Подмених старите контакти и ключове в три помещения и проверих стабилността на монтажа.", Budget:220m, DurationDays:1),
+        (Title:"Подмяна на водопроводни тръби", Description:"Подмених участък от водопроводната инсталация в баня и проверих връзките за течове.", Budget:1650m, DurationDays:8),
+        (Title:"Монтаж на санитария в баня", Description:"Монтирах мивка, смесител и санитарни елементи, след което проверих оттичането и връзките.", Budget:780m, DurationDays:3),
+        (Title:"Отпушване на канал и сифон", Description:"Почистих запушен канал и сифона в банята и проверих нормалното оттичане на водата.", Budget:160m, DurationDays:1),
+        (Title:"Сглобяване на мебели за спалня", Description:"Сглобих гардероб, легло и нощни шкафчета и нивелирах мебелите на място.", Budget:250m, DurationDays:2),
+        (Title:"Монтаж на интериорни врати", Description:"Монтирах две интериорни врати и регулирах пантите и заключващите механизми.", Budget:420m, DurationDays:2),
+        (Title:"Монтаж на кухненски модули", Description:"Сглобих и подредих кухненските модули, монтирах плота и регулирах вратите.", Budget:1200m, DurationDays:5),
+        (Title:"Зидария на вътрешна преграда", Description:"Изградих вътрешна преграда и подготвих повърхностите за последваща довършителна работа.", Budget:2300m, DurationDays:10),
+        (Title:"Бетонова площадка към къща", Description:"Подготвих основата и излях бетонова площадка с равна повърхност и оформен наклон.", Budget:1800m, DurationDays:4),
+        (Title:"Изграждане на основи за пристройка", Description:"Подготвих терена и изпълних основи според зададените размери на малка пристройка.", Budget:3600m, DurationDays:15),
+        (Title:"Полагане на плочки в баня", Description:"Подготвих основата и положих стенни и подови плочки с прецизно оформени фуги.", Budget:1450m, DurationDays:6),
+        (Title:"Поставяне на ламинат в две стаи", Description:"Подготвих пода, положих ламинат и монтирах первази в дневната и спалнята.", Budget:780m, DurationDays:3),
+        (Title:"Монтаж на гипсокартонен таван", Description:"Монтирах конструкция и гипсокартонен таван в коридор, след което обработих фугите.", Budget:1300m, DurationDays:5),
+        (Title:"Монтаж на PVC дограма", Description:"Демонтирах старата дограма и монтирах нови PVC прозорци с уплътняване на фугите.", Budget:2100m, DurationDays:7),
+        (Title:"Остъкляване на тераса", Description:"Монтирах остъкляване на тераса и проверих отварянето и затварянето на крилата.", Budget:3400m, DurationDays:10),
+        (Title:"Монтаж на комарници за прозорци", Description:"Измерих и монтирах комарници на прозорците в жилището и проверих прилепването им.", Budget:250m, DurationDays:1),
+        (Title:"Почистване след ремонт на апартамент", Description:"Почистих строителен прах и остатъци от ремонт от подове, повърхности и прозорци.", Budget:320m, DurationDays:2),
+        (Title:"Основно почистване на жилище", Description:"Извърших основно почистване на кухня, баня и жилищни помещения, включително труднодостъпни места.", Budget:180m, DurationDays:1),
+        (Title:"Почистване на прозорци и рамки", Description:"Почистих стъклените повърхности и рамките отвътре и отвън без следи.", Budget:120m, DurationDays:1)
+    };
+    var demoProfessionals = data.Users.Where(IsDemoProfessional).ToList();
+    if (demoProfessionals.Count != projectSeeds.Length)
+        throw new InvalidOperationException($"Expected {projectSeeds.Length} demo professionals, found {demoProfessionals.Count}.");
+
+    var changed = false;
+    foreach (var professional in demoProfessionals)
+    {
+        if (!int.TryParse(professional.Email.AsSpan("demo-pro-".Length, 2), NumberStyles.None, CultureInfo.InvariantCulture, out var profileNumber) ||
+            profileNumber is < 1 or > 24)
+            throw new InvalidOperationException($"Demo professional email '{professional.Email}' has an invalid profile number.");
+        var seed = projectSeeds[profileNumber - 1];
+        var existingProject = data.PortfolioProjects.FirstOrDefault(project => project.UserId == professional.Id);
+        if (existingProject is not null)
+        {
+            if (existingProject.Id == $"demo-portfolio-{profileNumber:D2}" && existingProject.DurationDays is null)
+            {
+                existingProject.DurationDays = seed.DurationDays;
+                changed = true;
+            }
+            continue;
+        }
+
+        var listing = data.Listings.FirstOrDefault(candidate => candidate.UserId == professional.Id);
+        if (listing is null)
+            throw new InvalidOperationException($"Demo professional '{professional.Email}' has no service listing.");
+
+        data.PortfolioProjects.Add(new PortfolioProject
+        {
+            Id = $"demo-portfolio-{profileNumber:D2}",
+            UserId = professional.Id,
+            Title = seed.Title,
+            Category = listing.Service,
+            Description = seed.Description,
+            Budget = seed.Budget,
+            DurationDays = seed.DurationDays,
+            CreatedAt = DateTimeOffset.UtcNow
+        });
+        changed = true;
+    }
+
+    return changed;
+}
 
 static bool HasData(AppData data) =>
     data.Users.Count > 0 ||
@@ -1772,8 +1986,6 @@ static bool VerifyPassword(string password, string stored)
 }
 
 static string CreateToken() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
-static string HashResetToken(string token) =>
-    Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(token)));
 
 record RegisterRequest(
     string Name,
@@ -1792,28 +2004,25 @@ record RegisterRequest(
     string? WorkPreference = null,
     string? ProfessionalLink = null,
     string? ProfilePhoto = null,
-    List<string>? PortfolioPhotos = null,
     bool TermsAccepted = false,
     bool PrivacyAccepted = false);
 record LoginRequest(string Email, string Password);
-record PasswordResetRequest(string Email);
-record PasswordResetCompletionRequest(string Token, string Password);
 record AccountUpdateRequest(string Name, string Email, string? Phone, string? City, string? ProfileDescription, int? Experience);
 record ProjectRequest(string Name, string Phone, string Description, string? Service, string? City, string? PreferredPeriod, string? ProfessionalId);
 record FavoritesRequest(List<string> ProfessionalIds);
 record RequestStatusUpdate(string Status);
 record IncomingRequestUpdate(string Status, string? ProposedPeriod = null, decimal? OfferedPrice = null);
 record ReviewRequest(string ProjectId, int Rating, string Comment);
-record PublishedReview(string Author, string AuthorPhoto, int Rating, string Comment, DateTimeOffset CreatedAt, bool IsDemo);
+record PublishedReview(string Author, string AuthorPhoto, int Rating, string Comment, DateTimeOffset CreatedAt, bool IsDemo, string Service, string City);
 record DemoReviewSeed(string Author, string Photo, int Rating, string Comment, int Day);
-record PortfolioRequest(string Title, string Category, string Description);
+record PortfolioRequest(string Title, string Category, string Description, decimal? Budget, int? DurationDays, string? Image = null);
 record ListingRequest(string Service, string City, string Description, string? Title);
 record ContactRequest(string Name, string Email, string Topic, string Message);
 class AppData { public List<User> Users { get; set; } = []; public List<Project> Projects { get; set; } = []; public List<Listing> Listings { get; set; } = []; public List<PortfolioProject> PortfolioProjects { get; set; } = []; public List<ContactMessage> Messages { get; set; } = []; public List<Favorite> Favorites { get; set; } = []; public List<Review> Reviews { get; set; } = []; }
 class User { public string Id { get; set; } = ""; public string Name { get; set; } = ""; public string Email { get; set; } = ""; public string Password { get; set; } = ""; public string Role { get; set; } = "client"; public string Phone { get; set; } = ""; public string City { get; set; } = ""; public string Region { get; set; } = ""; public string AdditionalCities { get; set; } = ""; public string PrimaryCategory { get; set; } = ""; public List<string> Categories { get; set; } = []; public List<string> Services { get; set; } = []; public string WorkPreference { get; set; } = ""; public string ProfessionalLink { get; set; } = ""; public string ProfilePhoto { get; set; } = ""; public List<string> PortfolioPhotos { get; set; } = []; public DateTimeOffset? TermsAcceptedAt { get; set; } public DateTimeOffset? PrivacyAcceptedAt { get; set; } public string ProfileDescription { get; set; } = ""; public int? Experience { get; set; } public string PasswordResetTokenHash { get; set; } = ""; public DateTimeOffset? PasswordResetExpiresAt { get; set; } public DateTimeOffset CreatedAt { get; set; } }
 class Project { public string Id { get; set; } = ""; public string UserId { get; set; } = ""; public string Name { get; set; } = ""; public string Phone { get; set; } = ""; public string Description { get; set; } = ""; public string Service { get; set; } = ""; public string City { get; set; } = ""; public string PreferredPeriod { get; set; } = ""; public string ProposedPeriod { get; set; } = ""; public decimal? OfferedPrice { get; set; } public string OfferedPriceCurrency { get; set; } = "EUR"; public string ProfessionalId { get; set; } = ""; public string Status { get; set; } = "Изпратено"; public DateTimeOffset CreatedAt { get; set; } }
 class Listing { public string Id { get; set; } = ""; public string UserId { get; set; } = ""; public string Service { get; set; } = ""; public string Title { get; set; } = ""; public string City { get; set; } = ""; public string Description { get; set; } = ""; public DateTimeOffset CreatedAt { get; set; } }
-class PortfolioProject { public string Id { get; set; } = ""; public string UserId { get; set; } = ""; public string Title { get; set; } = ""; public string Category { get; set; } = ""; public string Description { get; set; } = ""; public DateTimeOffset CreatedAt { get; set; } }
+class PortfolioProject { public string Id { get; set; } = ""; public string UserId { get; set; } = ""; public string Title { get; set; } = ""; public string Category { get; set; } = ""; public string Description { get; set; } = ""; public decimal? Budget { get; set; } public string CompletedPeriod { get; set; } = ""; public int? DurationDays { get; set; } public string? Image { get; set; } public DateTimeOffset CreatedAt { get; set; } }
 class Favorite { public string UserId { get; set; } = ""; public string ProfessionalId { get; set; } = ""; }
 class Review { public string Id { get; set; } = ""; public string ProjectId { get; set; } = ""; public string ProfessionalId { get; set; } = ""; public string ReviewerId { get; set; } = ""; public int Rating { get; set; } public string Comment { get; set; } = ""; public DateTimeOffset CreatedAt { get; set; } }
 class ContactMessage { public string Id { get; set; } = ""; public string Name { get; set; } = ""; public string Email { get; set; } = ""; public string Topic { get; set; } = ""; public string Message { get; set; } = ""; public DateTimeOffset CreatedAt { get; set; } }
@@ -1845,7 +2054,10 @@ class StroiHubDbContext(DbContextOptions<StroiHubDbContext> options) : DbContext
         projects.Property(project => project.OfferedPrice).HasPrecision(18, 2);
         projects.Property(project => project.OfferedPriceCurrency).HasMaxLength(3).HasDefaultValue("EUR");
         modelBuilder.Entity<Listing>().HasKey(listing => listing.Id);
-        modelBuilder.Entity<PortfolioProject>().HasKey(project => project.Id);
+        var portfolioProjects = modelBuilder.Entity<PortfolioProject>();
+        portfolioProjects.HasKey(project => project.Id);
+        portfolioProjects.Property(project => project.Budget).HasPrecision(18, 2);
+        portfolioProjects.Property(project => project.CompletedPeriod).HasMaxLength(100);
         var favorites = modelBuilder.Entity<Favorite>();
         favorites.HasKey(favorite => new { favorite.UserId, favorite.ProfessionalId });
         favorites.Property(favorite => favorite.UserId).HasMaxLength(64);

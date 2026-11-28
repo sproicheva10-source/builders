@@ -3,14 +3,14 @@ const isProfessionalDashboard = dashboardRole === "professional";
 const toast = document.querySelector("#dashboard-toast");
 const storagePrefix = `stroihub_${dashboardRole}_dashboard`;
 const serviceImages = {
-  "ВиК услуги": "images/plumbing_services.jpg",
-  "Електро услуги": "images/electrical_services.jpg",
-  "Боядисване": "images/painting.jpg",
-  "Строителство": "images/construction.jpg",
-  "Ремонти": "images/repairs.jpg",
-  "Монтажи": "images/montage.jpg",
-  "Дограма и остъкляване": "images/glazing.jpg",
-  "Почистване": "images/cleaning.jpg"
+  "ВиК услуги": "images/services/plumbing_services.jpg",
+  "Електро услуги": "images/services/electrical_services.jpg",
+  "Боядисване": "images/services/painting.jpg",
+  "Строителство": "images/services/construction.jpg",
+  "Ремонти": "images/services/repairs.jpg",
+  "Монтажи": "images/services/montage.jpg",
+  "Дограма и остъкляване": "images/services/glazing.jpg",
+  "Почистване": "images/services/cleaning.jpg"
 };
 let toastTimeout;
 let professionals = [];
@@ -118,6 +118,18 @@ function initializeProfile() {
     : {name:"", email:"", city:"", phone:""};
   const savedProfile = readStoredValue("profile", {});
   const user = getMatchingUser();
+  const publicProfileMenuLink = document.querySelector("#public-profile-menu-link");
+  if (publicProfileMenuLink) {
+    if (user?.id) publicProfileMenuLink.href = `professional-profile.html?id=${encodeURIComponent(user.id)}`;
+    else publicProfileMenuLink.href = "login.html";
+    if (dashboardToken && isProfessionalDashboard) {
+      void apiRequest("/api/account", {headers:apiHeaders()}).then((account) => {
+        if (account?.user?.id) {
+          publicProfileMenuLink.href = `professional-profile.html?id=${encodeURIComponent(account.user.id)}`;
+        }
+      }).catch(() => {});
+    }
+  }
   const profile = {
     ...demoProfile,
     ...(user?.name ? {name:user.name} : {}),
@@ -150,13 +162,6 @@ function initializeProfile() {
     updateProfessionalSummary(professionalForm);
   }
 
-  const settingsForm = document.querySelector("#professional-settings-form");
-  if (settingsForm) {
-    const savedSettings = readStoredValue("settings", {});
-    for (const input of settingsForm.querySelectorAll('input[type="checkbox"]')) {
-      if (savedSettings[input.name] !== undefined) input.checked = savedSettings[input.name];
-    }
-  }
 }
 
 function updateProfessionalSummary(form) {
@@ -236,7 +241,7 @@ function initializePreviewMode() {
     main.prepend(notice);
   }
 
-  document.querySelectorAll("#client-profile-form, #professional-profile-form, #professional-settings-form").forEach((form) => {
+  document.querySelectorAll("#client-profile-form, #professional-profile-form").forEach((form) => {
     form.hidden = true;
   });
   document.querySelectorAll("[data-open-dialog], [data-toggle-panel]").forEach((button) => {
@@ -273,7 +278,9 @@ function renderFavorites() {
   document.querySelectorAll("[data-favorite]").forEach((button) => {
     const selected = favoriteIds.includes(button.dataset.favorite);
     button.setAttribute("aria-pressed", String(selected));
-    button.textContent = selected ? "Премахни от любими" : "Добави в любими";
+    button.setAttribute("aria-label", selected ? "Премахни от любими" : "Добави в любими");
+    button.title = selected ? "Премахни от любими" : "Добави в любими";
+    button.textContent = selected ? "♥" : "♡";
   });
   if (!list) return;
   list.replaceChildren();
@@ -288,7 +295,7 @@ function renderFavorites() {
     const entry = document.createElement("article");
     entry.className = "favorite-entry";
     const image = document.createElement("img");
-    image.src = serviceImages[professional.service] || serviceImages["Строителство"];
+    image.src = serviceImages[professional.serviceCategories?.[0]] || serviceImages["Строителство"];
     image.alt = "";
     const copy = document.createElement("div");
     copy.append(createTextElement("strong", "", professional.name), createTextElement("small", "", `${professional.service} · ${professional.city}`));
@@ -353,19 +360,29 @@ function renderProfessionalCards(service = "", city = "") {
     card.className = "professional-card";
     const image = document.createElement("img");
     image.className = "professional-image";
-    image.src = professional.profilePhoto || serviceImages[professional.service] || serviceImages["Строителство"];
+    image.src = professional.profilePhoto || serviceImages[professional.serviceCategories?.[0]] || serviceImages["Строителство"];
     image.alt = professional.profilePhoto ? `Снимка на ${professional.name}` : professional.service;
     const content = document.createElement("div");
     content.className = "professional-card-body";
     content.append(createTextElement("span", "service-tag", professional.service));
     content.append(
-      createTextElement("h3", "", professional.name),
+      createTextElement("h3", "", professional.name)
+    );
+    const ratings = (Array.isArray(professional.reviews) ? professional.reviews : [])
+      .filter((review) => !review.isDemo)
+      .map((review) => Number(review.rating))
+      .filter((rating) => Number.isFinite(rating) && rating >= 1 && rating <= 5);
+    if (ratings.length) {
+      const average = ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length;
+      content.append(createTextElement("p", "rating-line", `★ ${average.toFixed(1)} · ${ratings.length} отзива`));
+    }
+    content.append(
       createTextElement("p", "", professional.city),
       createTextElement("p", "professional-description", professional.description)
     );
     const actions = document.createElement("div");
     actions.className = "card-actions";
-    const profileLink = createTextElement("a", "button button-primary button-small", "Разгледай профила");
+    const profileLink = createTextElement("a", "client-profile-link", "Виж профила");
     profileLink.href = `professional-profile.html?id=${encodeURIComponent(professional.id)}`;
     if (isPreviewMode) {
       const loginLink = createTextElement("a", "button button-outline button-small", "Вход за любими и запитвания");
@@ -376,9 +393,11 @@ function renderProfessionalCards(service = "", city = "") {
       favorite.type = "button";
       favorite.dataset.favorite = professional.id;
       favorite.setAttribute("aria-pressed", String(favoriteIds.includes(professional.id)));
-      favorite.textContent = favoriteIds.includes(professional.id) ? "Премахни от любими" : "Добави в любими";
+      favorite.setAttribute("aria-label", favoriteIds.includes(professional.id) ? "Премахни от любими" : "Добави в любими");
+      favorite.title = favoriteIds.includes(professional.id) ? "Премахни от любими" : "Добави в любими";
+      favorite.textContent = favoriteIds.includes(professional.id) ? "♥" : "♡";
       favorite.addEventListener("click", () => { void toggleFavorite(professional.id); });
-      const request = createTextElement("button", "button button-outline button-small", "Изпрати запитване");
+      const request = createTextElement("button", "button button-outline button-small", "Изпрати заявка");
       request.type = "button";
       request.addEventListener("click", () => openRequestDialog(professional));
       actions.append(profileLink, favorite, request);
@@ -783,20 +802,6 @@ function initializeProfessionalProfile() {
   });
 }
 
-function initializeProfessionalSettings() {
-  const form = document.querySelector("#professional-settings-form");
-  if (!form) return;
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const settings = Object.fromEntries(
-      [...form.querySelectorAll('input[type="checkbox"]')].map((input) => [input.name, input.checked])
-    );
-    if (!writeStoredValue("settings", settings)) return;
-    const feedback = document.querySelector("#professional-settings-feedback");
-    if (feedback) feedback.textContent = "Настройките са запазени в този браузър.";
-  });
-}
-
 function initializePanelToggles() {
   document.querySelectorAll("[data-toggle-panel]").forEach((button) => button.addEventListener("click", () => {
     const panel = document.getElementById(button.dataset.togglePanel);
@@ -820,17 +825,83 @@ function initializeServices() {
   const list = document.querySelector("#service-list");
   const form = document.querySelector("#service-form-wrap");
   if (!list || !form) return;
+  const serviceOptions = form.querySelector("#service-options");
+  const categorySelect = form.elements.category;
+  const regionSelect = form.elements.region;
+  const citySelect = form.elements.city;
+  const heading = form.querySelector("h3");
+  const submit = form.querySelector('button[type="submit"]');
+  const servicesByCategory = {
+    "Боядисване":["Боядисване на стени","Шпакловка","Декоративни мазилки"],
+    "Електро услуги":["Ремонт на електроинсталации","Монтаж на осветление","Смяна на контакти"],
+    "ВиК услуги":["Смяна на тръби","Монтаж на санитария","Отпушване на канали"],
+    "Монтажи":["Сглобяване на мебели","Монтаж на врати","Монтаж на кухни"],
+    "Строителство":["Зидария","Изливане на бетон","Изграждане на основи"],
+    "Ремонти":["Лепене на плочки","Поставяне на ламинат","Монтаж на гипсокартон"],
+    "Дограма и остъкляване":["Монтаж на PVC дограма","Остъкляване на тераси","Монтаж на комарници"],
+    "Почистване":["Почистване след ремонт","Основно почистване","Почистване на прозорци"]
+  };
+  let citiesByRegion = {};
+  let serviceListings = [];
+  function updateServiceSelectionValidity() {
+    const options = [...serviceOptions.querySelectorAll('input[name="services"]')];
+    options.forEach((input) => input.setCustomValidity(""));
+    if (options.length && !options.some((input) => input.checked)) {
+      options[0].setCustomValidity("Избери поне една услуга от категорията.");
+    }
+  }
+  function renderServiceOptions(selectedServices = []) {
+    serviceOptions.replaceChildren();
+    (servicesByCategory[categorySelect.value] || []).forEach((service) => {
+      const label = document.createElement("label");
+      label.className = "choice-option";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.name = "services";
+      input.value = service;
+      input.checked = selectedServices.includes(service);
+      label.append(input, document.createTextNode(service));
+      serviceOptions.append(label);
+    });
+    updateServiceSelectionValidity();
+  }
+  categorySelect.addEventListener("change", () => renderServiceOptions());
+  serviceOptions.addEventListener("change", () => {
+    const checked = [...serviceOptions.querySelectorAll('input:checked')];
+    if (checked.length > 3) checked.at(-1).checked = false;
+    updateServiceSelectionValidity();
+  });
+  regionSelect.addEventListener("change", () => {
+    citySelect.replaceChildren(new Option("Избери град",""));
+    citySelect.disabled = !regionSelect.value;
+    (citiesByRegion[regionSelect.value] || []).forEach((city) => citySelect.add(new Option(city,city)));
+  });
+  fetch("locations.json")
+    .then((response) => response.ok ? response.json() : Promise.reject(new Error("Градовете не се заредиха")))
+    .then((locations) => { citiesByRegion = locations; })
+    .catch(() => { citySelect.disabled = false; });
+  form.addEventListener("reset", () => {
+      delete form.dataset.editingListingId;
+      heading.textContent = "Добави услуга";
+      submit.textContent = "Запази услуга";
+      categorySelect.disabled = false;
+    serviceOptions.replaceChildren();
+    updateServiceSelectionValidity();
+    citySelect.replaceChildren(new Option("Избери област първо",""));
+    citySelect.disabled = true;
+  });
   async function loadServices() {
     list.replaceChildren(createTextElement("p", "empty-copy", "Зареждане на услугите…"));
     try {
       const listings = await apiRequest("/api/account/listings", {headers:apiHeaders()});
+      serviceListings = listings;
       list.replaceChildren();
       if (!listings.length) list.append(createTextElement("p", "empty-copy", "Все още няма публикувани услуги."));
       listings.forEach((listing) => {
         const card = document.createElement("article");
         card.className = "managed-service";
         const image = document.createElement("img");
-        image.src = serviceImages[listing.service] || serviceImages["Строителство"];
+        image.src = serviceImages[listing.serviceCategory] || serviceImages["Строителство"];
         image.alt = "";
         const copy = document.createElement("div");
         copy.append(
@@ -839,18 +910,73 @@ function initializeServices() {
           createTextElement("p", "", listing.description),
           createTextElement("small", "", listing.city)
         );
+        const actions = document.createElement("div");
+        actions.className = "managed-service-actions";
+        const edit = createTextElement("button", "text-button", "Редактирай");
+        edit.type = "button";
+        edit.dataset.editService = listing.id;
         const remove = createTextElement("button", "text-button", "Премахни");
         remove.type = "button";
         remove.dataset.removeService = listing.id;
-        card.append(image, copy, remove);
+        actions.append(edit, remove);
+        card.append(image, copy, actions);
         list.append(card);
       });
       updateServiceCount(listings.length);
+      document.dispatchEvent(new CustomEvent("professional-listings-updated", {detail:listings}));
     } catch (error) {
       list.replaceChildren(createTextElement("p", "empty-copy", error.message));
     }
   }
   list.addEventListener("click", async (event) => {
+    const editButton = event.target.closest("[data-edit-service]");
+    if (editButton) {
+      const listing = serviceListings.find((entry) => entry.id === editButton.dataset.editService);
+      if (!listing) return;
+      const category = Object.keys(servicesByCategory)
+        .find((candidate) => servicesByCategory[candidate].includes(listing.service));
+      if (!category) {
+        showToast("Тази услуга не може да бъде редактирана от формата.");
+        return;
+      }
+
+      form.dataset.editingListingId = listing.id;
+      heading.textContent = "Редактирай услуги";
+      submit.textContent = "Запази промените";
+      categorySelect.value = category;
+      categorySelect.disabled = true;
+      renderServiceOptions([listing.service]);
+
+      const separator = listing.city.lastIndexOf(" · ");
+      const location = separator >= 0 ? listing.city.slice(0, separator) : listing.city;
+      const inferredRegion = Object.keys(citiesByRegion)
+        .find((region) => citiesByRegion[region].includes(location.split(",")[0].trim()));
+      const region = separator >= 0 ? listing.city.slice(separator + 3) : inferredRegion || "";
+      const places = location.split(",").map((place) => place.trim()).filter(Boolean);
+      regionSelect.value = region;
+      regionSelect.dispatchEvent(new Event("change"));
+      if (places[0] && ![...citySelect.options].some((option) => option.value === places[0]))
+        citySelect.add(new Option(places[0], places[0]));
+      citySelect.value = places[0] || "";
+      citySelect.disabled = false;
+      form.elements.additionalCities.value = places.slice(1).join(", ");
+      form.elements.description.value = listing.description;
+
+      try {
+        const account = await apiRequest("/api/account", {headers:apiHeaders()});
+        form.elements.experience.value = account.user.experience ?? "";
+      } catch (error) {
+        showToast(error.message);
+        form.reset();
+        form.hidden = true;
+        return;
+      }
+
+      form.hidden = false;
+      form.scrollIntoView({behavior:"smooth", block:"center"});
+      categorySelect.focus({preventScroll:true});
+      return;
+    }
     const removeButton = event.target.closest("[data-remove-service]");
     if (!removeButton) return;
     removeButton.disabled = true;
@@ -868,24 +994,101 @@ function initializeServices() {
   });
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    updateServiceSelectionValidity();
+    if (!form.reportValidity()) return;
     const data = new FormData(form);
     const submit = form.querySelector('button[type="submit"]');
     submit.disabled = true;
     try {
-      await apiRequest("/api/account/listings", {
-        method:"POST",
+      const selectedServices = [...form.querySelectorAll('input[name="services"]:checked')].map((input) => input.value);
+      if (!selectedServices.length) {
+        showToast("Избери поне една услуга от категорията.");
+        submit.disabled = false;
+        return;
+      }
+      if (selectedServices.length > 3) {
+        showToast("Можеш да избереш най-много 3 услуги.");
+        submit.disabled = false;
+        return;
+      }
+      const editingListingId = form.dataset.editingListingId;
+      const region = String(data.get("region") || "").trim();
+      const city = String(data.get("city") || "").trim();
+      const additionalCities = String(data.get("additionalCities") || "").trim();
+      if (!region || !city) {
+        showToast("Избери област и град.");
+        submit.disabled = false;
+        return;
+      }
+      const description = String(data.get("description") || "").trim();
+      const experience = Number(data.get("experience"));
+      const location = [city, ...additionalCities.split(",").map((place) => place.trim()).filter(Boolean)].join(", ");
+      const listingData = (service) => ({
+        service,
+        title:service,
+        city:`${location} · ${region}`,
+        description
+      });
+
+      if (editingListingId) {
+        const currentListing = serviceListings.find((entry) => entry.id === editingListingId);
+        if (!currentListing) throw new Error("Услугата за редактиране вече не е налична. Презареди страницата.");
+        const otherListings = serviceListings.filter((entry) => entry.id !== editingListingId);
+        const otherServices = new Set(otherListings.map((entry) => entry.service));
+        const serviceToUpdate = selectedServices.includes(currentListing.service)
+          ? currentListing.service
+          : selectedServices.find((service) => !otherServices.has(service));
+        if (!serviceToUpdate) {
+          showToast("Остави текущата услуга избрана или избери услуга, която още не е добавена.");
+          submit.disabled = false;
+          return;
+        }
+
+        await apiRequest(`/api/account/listings/${encodeURIComponent(editingListingId)}`, {
+          method:"PUT",
+          headers:{...apiHeaders(), "Content-Type":"application/json"},
+          body:JSON.stringify(listingData(serviceToUpdate))
+        });
+        for (const service of selectedServices.filter((candidate) =>
+          candidate !== serviceToUpdate && !otherServices.has(candidate))) {
+          await apiRequest("/api/account/listings", {
+            method:"POST",
+            headers:{...apiHeaders(), "Content-Type":"application/json"},
+            body:JSON.stringify(listingData(service))
+          });
+        }
+      } else {
+        for (const service of selectedServices) {
+          await apiRequest("/api/account/listings", {
+            method:"POST",
+            headers:{...apiHeaders(), "Content-Type":"application/json"},
+            body:JSON.stringify(listingData(service))
+          });
+        }
+      }
+
+      const account = await apiRequest("/api/account", {headers:apiHeaders()});
+      await apiRequest("/api/account", {
+        method:"PUT",
         headers:{...apiHeaders(), "Content-Type":"application/json"},
         body:JSON.stringify({
-          service:data.get("category"),
-          title:data.get("title"),
-          city:data.get("area"),
-          description:data.get("description")
+          name:account.user.name,
+          email:account.user.email,
+          phone:account.user.phone || "",
+          city,
+          profileDescription:description,
+          experience
         })
       });
       form.reset();
+      serviceOptions.replaceChildren();
+      citySelect.replaceChildren(new Option("Избери област първо",""));
+      citySelect.disabled = true;
       form.hidden = true;
       await loadServices();
-      showToast("Услугата е публикувана.");
+      showToast(editingListingId
+        ? "Избраните услуги са запазени."
+        : selectedServices.length === 1 ? "Услугата е публикувана." : "Избраните услуги са публикувани.");
     } catch (error) {
       showToast(error.message);
     } finally {
@@ -899,29 +1102,97 @@ function initializePortfolio() {
   const form = document.querySelector("#project-form-wrap");
   const grid = document.querySelector("#portfolio-grid");
   if (!form || !grid) return;
+  let portfolioProjects = [];
+  let availableListings = [];
+  let availableServices = [];
+  const heading = form.querySelector("h3");
+  const submit = form.querySelector('button[type="submit"]');
+  const categoryField = form.elements.category;
+  const imageField = form.elements.image;
+  function readProjectImage(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.addEventListener("load", () => {
+        if (typeof reader.result === "string") resolve(reader.result);
+        else reject(new Error("Изображението не може да бъде прочетено."));
+      });
+      reader.addEventListener("error", () => reject(new Error("Изображението не може да бъде прочетено.")));
+      reader.readAsDataURL(file);
+    });
+  }
+  function renderProjectServiceOptions(listings, selectedCategory = "") {
+    availableListings = listings;
+    availableServices = [...new Set(listings
+      .map((listing) => String(listing.service || "").trim())
+      .filter(Boolean))].sort((a, b) => a.localeCompare(b, "bg"));
+    const options = [new Option(availableServices.length ? "Избери услуга" : "Първо добави услуга", "")];
+    availableServices.forEach((service) => options.push(new Option(service, service)));
+    const editingProject = portfolioProjects.find((project) => project.id === form.dataset.editingPortfolioId);
+    if (editingProject?.category && !availableServices.includes(editingProject.category)) {
+      options.push(new Option(editingProject.category, editingProject.category));
+    }
+    categoryField.replaceChildren(...options);
+    if (selectedCategory && [...categoryField.options].some((option) => option.value === selectedCategory)) {
+      categoryField.value = selectedCategory;
+    }
+  }
+  async function refreshProjectServices(selectedCategory = categoryField.value) {
+    const listings = await apiRequest("/api/account/listings", {headers:apiHeaders()});
+    renderProjectServiceOptions(listings, selectedCategory);
+  }
+  renderProjectServiceOptions([]);
+  document.addEventListener("professional-listings-updated", (event) => {
+    renderProjectServiceOptions(event.detail, categoryField.value);
+  });
+  void refreshProjectServices().catch((error) => {
+    categoryField.replaceChildren(new Option("Услугите не се заредиха", ""));
+    showToast(error.message);
+  });
+  form.addEventListener("reset", () => {
+    delete form.dataset.editingPortfolioId;
+    heading.textContent = "Добави проект в портфолиото";
+    submit.textContent = "Добави проект";
+    renderProjectServiceOptions(availableListings);
+  });
   async function loadPortfolio() {
     grid.replaceChildren(createTextElement("p", "empty-copy", "Зареждане на проектите…"));
     try {
-      const projects = await apiRequest("/api/account/portfolio", {headers:apiHeaders()});
+      portfolioProjects = await apiRequest("/api/account/portfolio", {headers:apiHeaders()});
       grid.replaceChildren();
-      if (!projects.length) grid.append(createTextElement("p", "empty-copy", "Все още няма добавени проекти в портфолиото."));
-      projects.forEach((project) => {
+      if (!portfolioProjects.length) grid.append(createTextElement("p", "empty-copy", "Все още няма добавени проекти в портфолиото."));
+      portfolioProjects.forEach((project) => {
         const card = document.createElement("article");
         card.className = "portfolio-card";
         const image = document.createElement("img");
-        image.src = serviceImages[project.category] || serviceImages["Строителство"];
-        image.alt = project.category;
+        image.src = project.image || serviceImages[project.serviceCategory] || serviceImages["Строителство"];
+        image.alt = project.title;
         const copy = document.createElement("div");
+        const budget = project.budget == null
+          ? "Не е посочен"
+          : `${Number(project.budget).toLocaleString("bg-BG", {maximumFractionDigits:2})} €`;
+        const durationDays = Number(project.durationDays);
+        const duration = Number.isInteger(durationDays) && durationDays > 0
+          ? `${durationDays} ${durationDays === 1 ? "ден" : "дни"}`
+          : "Не е посочена";
         copy.append(
           createTextElement("span", "service-tag", project.category),
           createTextElement("h3", "", project.title),
           createTextElement("p", "", project.description),
+          createTextElement("p", "portfolio-project-detail", `Бюджет: ${budget}`),
+          createTextElement("p", "portfolio-project-detail", `Продължителност: ${duration}`),
           createTextElement("small", "", new Date(project.createdAt).toLocaleDateString("bg-BG"))
         );
+        const actions = document.createElement("div");
+        actions.className = "portfolio-card-actions";
+        const edit = createTextElement("button", "text-button", "Редактирай");
+        edit.type = "button";
+        edit.dataset.editPortfolio = project.id;
         const remove = createTextElement("button", "text-button", "Премахни");
         remove.type = "button";
         remove.dataset.removePortfolio = project.id;
-        card.append(image, copy, remove);
+        actions.append(edit, remove);
+        copy.append(actions);
+        card.append(image, copy);
         grid.append(card);
       });
     } catch (error) {
@@ -929,6 +1200,23 @@ function initializePortfolio() {
     }
   }
   grid.addEventListener("click", async (event) => {
+    const editButton = event.target.closest("[data-edit-portfolio]");
+    if (editButton) {
+      const project = portfolioProjects.find((entry) => entry.id === editButton.dataset.editPortfolio);
+      if (!project) return;
+      form.dataset.editingPortfolioId = project.id;
+      heading.textContent = "Редактирай проект";
+      submit.textContent = "Запази промените";
+      form.querySelector('[name="title"]').value = project.title;
+      renderProjectServiceOptions(availableListings, project.category);
+      form.querySelector('[name="description"]').value = project.description;
+      form.querySelector('[name="budget"]').value = project.budget ?? "";
+      form.querySelector('[name="durationDays"]').value = project.durationDays ?? "";
+      form.hidden = false;
+      form.scrollIntoView({behavior:"smooth", block:"center"});
+      form.querySelector('[name="title"]').focus({preventScroll:true});
+      return;
+    }
     const removeButton = event.target.closest("[data-remove-portfolio]");
     if (!removeButton) return;
     removeButton.disabled = true;
@@ -947,18 +1235,45 @@ function initializePortfolio() {
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const data = new FormData(form);
-    const submit = form.querySelector('button[type="submit"]');
     submit.disabled = true;
+    const editingId = form.dataset.editingPortfolioId;
+    const category = String(data.get("category") || "").trim();
+    const imageFile = imageField.files[0] || null;
     try {
-      await apiRequest("/api/account/portfolio", {
-        method:"POST",
+      if (imageFile &&
+          (!["image/jpeg","image/png","image/webp"].includes(imageFile.type) ||
+           imageFile.size === 0 || imageFile.size > 2 * 1024 * 1024)) {
+        showToast("Изображението трябва да е JPG, PNG или WebP и да е до 2 MB.");
+        return;
+      }
+      await refreshProjectServices(category);
+      const currentProject = portfolioProjects.find((project) => project.id === editingId);
+      const isExistingCategory = Boolean(editingId && currentProject?.category === category);
+      if (!availableServices.includes(category) && !isExistingCategory) {
+        showToast(availableServices.length
+          ? "Избери услуга, която вече си добавил."
+          : "Добави услуга, преди да добавиш проект.");
+        return;
+      }
+      const projectRequest = {
+        title:data.get("title"),
+        category,
+        description:data.get("description"),
+        budget:Number(data.get("budget")),
+        durationDays:Number(data.get("durationDays"))
+      };
+      if (imageFile) projectRequest.image = await readProjectImage(imageFile);
+      await apiRequest(editingId
+        ? `/api/account/portfolio/${encodeURIComponent(editingId)}`
+        : "/api/account/portfolio", {
+        method:editingId ? "PUT" : "POST",
         headers:{...apiHeaders(), "Content-Type":"application/json"},
-        body:JSON.stringify({title:data.get("title"), category:data.get("category"), description:data.get("description")})
+        body:JSON.stringify(projectRequest)
       });
       form.reset();
       form.hidden = true;
       await loadPortfolio();
-      showToast("Проектът е добавен в портфолиото.");
+      showToast(editingId ? "Промените по проекта са запазени." : "Проектът е добавен в портфолиото.");
     } catch (error) {
       showToast(error.message);
     } finally {
@@ -1205,11 +1520,11 @@ async function initializeProfessionalReviews() {
     const result = await apiRequest("/api/account/reviews", {headers:apiHeaders()});
     const average = document.querySelector("[data-average-review]");
     const count = document.querySelector("[data-review-count]");
-    average.textContent = result.average === null ? "—" : `${result.average.toFixed(1)} / 5`;
-    count.textContent = `${result.reviews.length} публикувани ${result.reviews.length === 1 ? "отзив" : "отзива"}`;
+    if (average) average.textContent = result.average === null ? "—" : `${result.average.toFixed(1)} / 5`;
+    if (count) count.textContent = `${result.realCount} ${result.realCount === 1 ? "отзив" : "отзива"}`;
     list.replaceChildren();
     if (!result.reviews.length) {
-      list.append(createTextElement("p", "empty-copy", "Все още няма публикувани отзиви. Отзив може да се остави след приключена услуга."));
+      list.append(createTextElement("p", "empty-copy", "Все още няма отзиви"));
       return;
     }
     result.reviews.forEach((review) => {
@@ -1280,7 +1595,6 @@ if (dashboardToken && parsedUser && !dashboardUser) {
   if (isProfessionalDashboard) {
     if (!isPreviewMode) {
       initializeProfessionalProfile();
-      initializeProfessionalSettings();
       initializePanelToggles();
       initializeServices();
       initializePortfolio();

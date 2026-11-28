@@ -25,6 +25,69 @@ function showAuthStatus(form, message, isError = false) {
   status.classList.toggle("error", isError);
 }
 
+const countryCodes = [
+  ["+1","САЩ / Канада"],["+7","Русия / Казахстан"],["+20","Египет"],["+27","Южна Африка"],
+  ["+30","Гърция"],["+31","Нидерландия"],["+32","Белгия"],["+33","Франция"],
+  ["+34","Испания"],["+36","Унгария"],["+39","Италия"],["+40","Румъния"],
+  ["+41","Швейцария"],["+43","Австрия"],["+44","Обединеното кралство"],["+45","Дания"],
+  ["+46","Швеция"],["+47","Норвегия"],["+48","Полша"],["+49","Германия"],
+  ["+51","Перу"],["+52","Мексико"],["+53","Куба"],["+54","Аржентина"],
+  ["+55","Бразилия"],["+56","Чили"],["+57","Колумбия"],["+58","Венецуела"],
+  ["+60","Малайзия"],["+61","Австралия"],["+62","Индонезия"],["+63","Филипини"],
+  ["+64","Нова Зеландия"],["+65","Сингапур"],["+66","Тайланд"],["+81","Япония"],
+  ["+82","Южна Корея"],["+84","Виетнам"],["+86","Китай"],["+90","Турция"],
+  ["+91","Индия"],["+92","Пакистан"],["+93","Афганистан"],["+94","Шри Ланка"],
+  ["+95","Мианмар"],["+98","Иран"],["+211","Южен Судан"],["+212","Мароко"],
+  ["+213","Алжир"],["+216","Тунис"],["+218","Либия"],["+220","Гамбия"],
+  ["+221","Сенегал"],["+228","Того"],["+229","Бенин"],["+230","Мавриций"],
+  ["+231","Либерия"],["+232","Сиера Леоне"],["+233","Гана"],["+234","Нигерия"],
+  ["+235","Чад"],["+236","Централноафриканска република"],["+237","Камерун"],
+  ["+238","Кабо Верде"],["+239","Сао Томе и Принсипи"],["+240","Екваториална Гвинея"],
+  ["+241","Габон"],["+242","Конго"],["+243","Демократична република Конго"],
+  ["+244","Ангола"],["+245","Гвинея-Бисау"],["+248","Сейшели"],["+249","Судан"],
+  ["+250","Руанда"],["+251","Етиопия"],["+252","Сомалия"],["+253","Джибути"],
+  ["+254","Кения"],["+255","Танзания"],["+256","Уганда"],["+257","Бурунди"],
+  ["+258","Мозамбик"],["+260","Замбия"],["+261","Мадагаскар"],["+262","Реюнион"],
+  ["+263","Зимбабве"],["+264","Намибия"],["+265","Малави"],["+266","Лесото"],
+  ["+267","Ботсвана"],["+268","Есватини"],["+269","Коморски острови"],
+  ["+290","Света Елена"],["+291","Еритрея"],["+297","Аруба"],["+298","Фарьорски острови"],
+  ["+299","Гренландия"],["+350","Гибралтар"],["+351","Португалия"],["+352","Люксембург"],
+  ["+353","Ирландия"],["+354","Исландия"],["+355","Албания"],["+356","Малта"],
+  ["+357","Кипър"],["+358","Финландия"],["+359","България"],["+370","Литва"],
+  ["+371","Латвия"],["+372","Естония"],["+373","Молдова"],["+374","Армения"],
+  ["+375","Беларус"],["+376","Андора"],["+377","Монако"],["+378","Сан Марино"],
+  ["+380","Украйна"],["+381","Сърбия"],["+382","Черна гора"],["+385","Хърватия"],
+  ["+386","Словения"],["+387","Босна и Херцеговина"],["+389","Северна Македония"],
+  ["+420","Чехия"],["+421","Словакия"],["+423","Лихтенщайн"],["+501","Белиз"],
+  ["+502","Гватемала"],["+503","Салвадор"],["+504","Хондурас"],["+505","Никарагуа"],
+  ["+506","Коста Рика"],["+507","Панама"],["+508","Сен Пиер и Микелон"],["+509","Хаити"],
+  ["+591","Боливия"],["+592","Гвиана"],["+593","Еквадор"],["+594","Френска Гвиана"],
+  ["+595","Парагвай"],["+596","Мартиника"],["+597","Суринам"],["+598","Уругвай"],
+  ["+599","Кюрасао"],["+670","Тимор-Лесте"],["+672","Австралийски територии"],
+  ["+673","Бруней"],["+674","Науру"],["+675","Папуа Нова Гвинея"],["+676","Тонга"],
+  ["+677","Соломонови острови"],["+678","Вануату"],["+679","Фиджи"],["+680","Палау"],
+  ["+681","Уолис и Футуна"],["+682","Острови Кук"],["+685","Самоа"],["+686","Кирибати"],
+  ["+687","Нова Каледония"],["+688","Тувалу"],["+689","Френска Полинезия"],
+  ["+690","Токелау"],["+691","Микронезия"],["+692","Маршалови острови"],
+  ["+850","Северна Корея"],["+852","Хонконг"],["+853","Макао"],["+855","Камбоджа"],
+  ["+856","Лаос"],["+880","Бангладеш"],["+886","Тайван"],["+960","Малдиви"],
+  ["+961","Ливан"],["+962","Йордания"],["+963","Сирия"],["+964","Ирак"],
+  ["+965","Кувейт"],["+966","Саудитска Арабия"],["+967","Йемен"],["+968","Оман"],
+  ["+970","Палестина"],["+971","Обединени арабски емирства"],["+972","Израел"],
+  ["+973","Бахрейн"],["+974","Катар"],["+975","Бутан"],["+976","Монголия"],
+  ["+977","Непал"],["+992","Таджикистан"],["+993","Туркменистан"],
+  ["+994","Азербайджан"],["+995","Грузия"],["+996","Киргизстан"],["+998","Узбекистан"]
+];
+
+document.querySelectorAll('datalist[id="country-codes"]').forEach((list) => {
+  list.replaceChildren(...countryCodes.map(([code, country]) => {
+    const option = document.createElement("option");
+    option.value = code;
+    option.label = country;
+    return option;
+  }));
+});
+
 document.querySelectorAll("[data-toggle-password]").forEach((button) => {
   button.addEventListener("click", () => {
     const input = button.parentElement.querySelector("input");
@@ -43,13 +106,24 @@ function validateRegistrationFields(form) {
   validatePasswordField(password);
 
   const phone = form.elements.phone;
-  phone.value = normalizeInternationalPhone(phone.value);
-  phone.setCustomValidity(
-    !phone.value ||
-    isValidInternationalPhone(phone.value)
-      ? ""
-      : "Въведи +, валиден международен код и точно 9 цифри след него."
-  );
+  const phoneNumber = form.elements.phoneNumber;
+  if (phoneNumber) {
+    const countryCode = form.elements.phoneCountryCode.value.match(/\+\d+/)?.[0] || "";
+    phone.value = `${countryCode}${phoneNumber.value.replace(/\D/g, "")}`;
+    phoneNumber.setCustomValidity(
+      !phoneNumber.value || isValidInternationalPhone(phone.value)
+        ? ""
+        : "Въведи валиден телефонен номер."
+    );
+  } else {
+    phone.value = normalizeInternationalPhone(phone.value);
+    phone.setCustomValidity(
+      !phone.value ||
+      isValidInternationalPhone(phone.value)
+        ? ""
+        : "Въведи +, валиден международен код и точно 9 цифри след него."
+    );
+  }
 
   for (const name of ["firstName", "lastName"]) {
     const field = form.elements[name];
@@ -111,16 +185,6 @@ document.querySelectorAll('form[data-auth-form="register"]').forEach((form) => {
   const email = form.elements.email;
   const password = form.elements.password;
   email.addEventListener("input", () => validateRegistrationEmail(email));
-  password.addEventListener("input", () => validatePasswordField(password));
-});
-
-document.querySelectorAll('form[data-auth-form="forgot-password"]').forEach((form) => {
-  const email = form.elements.email;
-  email.addEventListener("input", () => validateRegistrationEmail(email));
-});
-
-document.querySelectorAll('form[data-auth-form="reset-password"]').forEach((form) => {
-  const password = form.elements.password;
   password.addEventListener("input", () => validatePasswordField(password));
 });
 
@@ -192,7 +256,7 @@ function getSafeReturnTarget() {
   return `client-dashboard.html?professionalId=${encodeURIComponent(professionalId)}`;
 }
 
-const authForm = document.querySelector("[data-auth-form]");
+const authForm = document.querySelector('[data-auth-form="login"], [data-auth-form="register"]');
 if (authForm) {
   authForm.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -231,7 +295,6 @@ if (authForm) {
       payload.privacyAccepted = values.get("privacyAccepted") === "on";
       const profilePhoto = values.get("profilePhoto");
       if (form.dataset.role === "professional") {
-        const portfolioPhotos = values.getAll("portfolioPhotos");
         payload.additionalCities = values.get("additionalCities");
         payload.primaryCategory = values.get("primaryCategory");
         payload.categories = values.getAll("categories");
@@ -240,17 +303,8 @@ if (authForm) {
         payload.profileDescription = values.get("profileDescription");
         payload.workPreference = values.get("workPreference");
         payload.professionalLink = values.get("professionalLink");
-        submit.disabled = true;
-        showAuthStatus(form, "Подготовка на изображенията…");
-        try {
-          payload.profilePhoto = await readImageFile(profilePhoto);
-          payload.portfolioPhotos = await Promise.all(portfolioPhotos.filter((file) => file.size > 0).map(readImageFile));
-        } catch (error) {
-          submit.disabled = false;
-          showAuthStatus(form, error.message, true);
-          return;
-        }
-      } else if (profilePhoto?.size > 0) {
+      }
+      if (profilePhoto?.size > 0) {
         submit.disabled = true;
         showAuthStatus(form, "Подготовка на изображенията…");
         try {
@@ -261,44 +315,19 @@ if (authForm) {
           return;
         }
       }
-    } else if (mode === "forgot-password") {
-      path = "/api/auth/forgot-password";
-      payload = {email:values.get("email")};
-    } else {
-      const password = String(values.get("password"));
-      const passwordMessage = passwordValidationMessage(password);
-      form.elements.password.setCustomValidity(passwordMessage);
-      if (passwordMessage) {
-        form.elements.password.reportValidity();
-        return;
-      }
-      if (password !== values.get("confirmPassword")) {
-        showAuthStatus(form, "Паролите не съвпадат.", true);
-        return;
-      }
-      path = "/api/auth/reset-password";
-      payload = {token:new URLSearchParams(location.search).get("token") || "", password};
     }
 
     submit.disabled = true;
-    showAuthStatus(form, mode === "forgot-password" ? "Изпращане…" : "Обработка…");
+    showAuthStatus(form, "Обработка…");
     try {
       const result = await postJson(path, payload);
-      if (mode === "login" || mode === "register") {
-        if (!result.token || !result.user?.name || !result.user?.email) {
-          throw new Error("Сървърът върна непълни данни за профила.");
-        }
-        saveAuthSession(result.token, result.user, mode === "register" || values.get("remember") === "on");
-        location.href = mode === "login" && getSafeReturnTarget()
-          ? getSafeReturnTarget()
-          : dashboardPath(result.user.role);
-        return;
+      if (!result.token || !result.user?.name || !result.user?.email) {
+        throw new Error("Сървърът върна непълни данни за профила.");
       }
-      showAuthStatus(form, result.message || "Готово.");
-      if (mode === "reset-password") {
-        form.reset();
-        form.querySelectorAll("input").forEach((input) => { input.disabled = true; });
-      }
+      saveAuthSession(result.token, result.user, mode === "register" || values.get("remember") === "on");
+      location.href = mode === "login" && getSafeReturnTarget()
+        ? getSafeReturnTarget()
+        : dashboardPath(result.user.role);
     } catch (error) {
       showAuthStatus(form, error.message, true);
     } finally {

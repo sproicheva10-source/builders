@@ -137,14 +137,12 @@ function validateStep(step) {
   }
   if (step === 2) {
     const profilePhoto = registrationForm.elements.profilePhoto.files[0];
-    const portfolioPhotos = [...registrationForm.elements.portfolioPhotos.files];
-    const imageFiles = [profilePhoto, ...portfolioPhotos].filter(Boolean);
-    const imageTotal = imageFiles.reduce((sum, file) => sum + file.size, 0);
-    const badImage = imageFiles.some((file) => !["image/jpeg","image/png","image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024);
-    imageError.textContent = badImage || portfolioPhotos.length > 5 || imageTotal > 10 * 1024 * 1024
-      ? "Изображенията трябва да са JPG, PNG или WebP, до 2 MB всяко и до 5 снимки на проекти."
+    const invalidProfilePhoto = profilePhoto &&
+      (!["image/jpeg","image/png","image/webp"].includes(profilePhoto.type) || profilePhoto.size > 2 * 1024 * 1024);
+    imageError.textContent = invalidProfilePhoto
+      ? "Профилната снимка трябва да е JPG, PNG или WebP и да е до 2 MB."
       : "";
-    valid = !badImage && portfolioPhotos.length <= 5 && imageTotal <= 10 * 1024 * 1024;
+    valid = !invalidProfilePhoto;
   }
   const invalid = [...panel.querySelectorAll("input,select,textarea")].find((control) =>
     control.willValidate && !control.checkValidity());

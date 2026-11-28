@@ -74,14 +74,14 @@ function clearAuthSession() {
 }
 
 const serviceDetails = {
-  "Боядисване": {image:"images/painting.jpg", description:"Боядисване и шпакловка"},
-  "Електро услуги": {image:"images/electrical_services.jpg", description:"Инсталации и осветление"},
-  "ВиК услуги": {image:"images/plumbing_services.jpg", description:"Тръби и санитария"},
-  "Монтажи": {image:"images/montage.jpg", description:"Мебели, врати и кухни"},
-  "Строителство": {image:"images/construction.jpg", description:"Строежи и зидария"},
-  "Ремонти": {image:"images/repairs.jpg", description:"Плочки, подове и гипсокартон"},
-  "Дограма и остъкляване": {image:"images/glazing.jpg", description:"Прозорци и тераси"},
-  "Почистване": {image:"images/cleaning.jpg", description:"Дом и почистване след ремонт"}
+  "Боядисване": {image:"images/services/painting.jpg", description:"Боядисване и шпакловка"},
+  "Електро услуги": {image:"images/services/electrical_services.jpg", description:"Инсталации и осветление"},
+  "ВиК услуги": {image:"images/services/plumbing_services.jpg", description:"Тръби и санитария"},
+  "Монтажи": {image:"images/services/montage.jpg", description:"Мебели, врати и кухни"},
+  "Строителство": {image:"images/services/construction.jpg", description:"Строежи и зидария"},
+  "Ремонти": {image:"images/services/repairs.jpg", description:"Плочки, подове и гипсокартон"},
+  "Дограма и остъкляване": {image:"images/services/glazing.jpg", description:"Прозорци и тераси"},
+  "Почистване": {image:"images/services/cleaning.jpg", description:"Дом и почистване след ремонт"}
 };
 
 const serviceOptions = [...serviceFilter.options].filter((option) => option.value !== "all").map((option) => {
@@ -396,7 +396,14 @@ async function renderProfessionals() {
       const initials = pro.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toLocaleUpperCase("bg");
       if (pro.profilePhoto) {
         const image = document.createElement("img");
-        image.src = pro.profilePhoto;
+        if (pro.profilePhoto.startsWith("/images/professionals/")) {
+          const imageUrl = new URL(pro.profilePhoto, window.location.origin);
+          imageUrl.searchParams.set("profile", pro.id);
+          imageUrl.searchParams.set("v", "20261128-portrait-refresh");
+          image.src = imageUrl.href;
+        } else {
+          image.src = pro.profilePhoto;
+        }
         image.alt = `Снимка на ${pro.name}`;
         image.addEventListener("error", () => {
           image.remove();
@@ -833,10 +840,14 @@ document.addEventListener("click", (event) => {
   }
   if (modeButton) setAuthMode(modeButton.dataset.authMode);
 });
-document.querySelector("[data-toggle-password]").addEventListener("click", (event) => {
-  const input = event.currentTarget.parentElement.querySelector("input");
-  input.type = input.type === "password" ? "text" : "password";
-  event.currentTarget.textContent = input.type === "password" ? "Покажи" : "Скрий";
+document.querySelectorAll("[data-toggle-password]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const input = button.parentElement.querySelector("input");
+    input.type = input.type === "password" ? "text" : "password";
+    button.textContent = input.type === "password" ? "Покажи" : "Скрий";
+    button.setAttribute("aria-label", input.type === "password" ? "Покажи паролата" : "Скрий паролата");
+    button.setAttribute("aria-pressed", String(input.type === "text"));
+  });
 });
 accountSettingsForm.addEventListener("submit", async (event) => {
   event.preventDefault();

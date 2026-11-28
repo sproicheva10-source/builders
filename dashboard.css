@@ -88,10 +88,12 @@ input:focus,select:focus,textarea:focus{border-color:#55a9d2;box-shadow:0 0 0 3p
 .category-tile:hover{transform:translateY(-2px);border-color:#b9dce9;background:#eff8fc}
 .category-tile-icon{display:grid;width:44px;height:44px;flex:0 0 44px;place-items:center;border-radius:12px;background:#e8f6fc;color:var(--dashboard-blue)}
 .category-tile-icon svg{width:26px;height:26px}
+.category-tile-icon img{display:block;width:100%;height:100%;object-fit:contain}
 .category-tile>span:last-child{color:var(--dashboard-ink);font-size:13px;font-weight:800}
 .professional-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .professional-card{overflow:hidden;border:1px solid var(--dashboard-line);border-radius:10px;background:#fff;box-shadow:0 4px 14px #183a5707}
 .professional-image{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:center 22%}
+.professional-image.service-category-image{width:50px;height:50px;aspect-ratio:1;object-fit:contain;object-position:center;margin:14px 14px 0;border-radius:8px;background:#f1f7fa}
 .professional-card-body{padding:14px}
 .service-tag{display:inline-block;padding:4px 8px;border-radius:20px;background:#eaf6fb;color:#0876a9;font-size:10px;font-weight:800}
 .professional-card h3,.request-card h3,.portfolio-card h3,.managed-service h3{margin:8px 0 4px;font:700 15px Manrope,sans-serif}
@@ -175,6 +177,7 @@ input:focus,select:focus,textarea:focus{border-color:#55a9d2;box-shadow:0 0 0 3p
 .managed-service{display:grid;grid-template-columns:76px minmax(0,1fr) auto;align-items:center;gap:14px;padding:12px;border:1px solid var(--dashboard-line);border-radius:12px;background:#fff}
 .managed-service>img{width:76px;height:76px;border-radius:9px;object-fit:cover}
 .managed-service h3{margin:6px 0 3px}
+.managed-service-actions{display:flex;align-items:center;gap:10px}
 .managed-service small,.portfolio-card small{display:block;margin-top:5px;color:#7a8a9b;font-size:10px}
 .inline-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:13px;padding:18px}
 .inline-form h3{grid-column:1/-1;margin:0;font:700 16px Manrope,sans-serif}
@@ -185,6 +188,21 @@ input:focus,select:focus,textarea:focus{border-color:#55a9d2;box-shadow:0 0 0 3p
 .portfolio-card>div{padding:13px}
 .portfolio-card .text-button{grid-column:2;justify-self:start}
 .portfolio-card h3{line-height:1.4}
+.portfolio-card .portfolio-project-detail{margin:4px 0;color:var(--dashboard-muted);font-size:11px}
+.portfolio-card-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
+#service-options{display:flex;flex-wrap:wrap;gap:6px}
+#service-options .choice-option{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:5px 8px;font-size:11px;line-height:1.2}
+#service-options input[type="checkbox"]{width:14px;height:14px;min-width:14px;margin:0}
+#service-form-wrap button[type="submit"]{min-height:48px;padding:13px 18px;font-size:14px}
+#service-form-wrap .compact-save-service{width:max-content;min-width:0;min-height:48px;padding:13px 18px;border-radius:8px;font-size:14px;line-height:1.2}
+#service-form-wrap .service-experience-actions{grid-column:1/-1;display:grid;grid-template-columns:minmax(170px,275px) minmax(220px,334px);align-items:end;column-gap:clamp(24px,7.3vw,103px)}
+#service-form-wrap .service-experience-actions label{margin:0}
+#service-form-wrap .service-form-actions{grid-column:2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:1px}
+#service-form-wrap .service-form-actions .text-button{min-height:48px;padding:13px 18px;font-size:14px}
+#project-form-wrap .project-period-actions{grid-column:1/-1;display:grid;grid-template-columns:minmax(170px,275px) minmax(220px,334px);align-items:end;column-gap:clamp(24px,7.3vw,103px)}
+#project-form-wrap .project-form-actions{grid-column:2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:1px}
+#project-form-wrap .project-form-actions .button{width:max-content;min-width:0;min-height:48px;padding:13px 18px;border-radius:8px;font-size:14px;line-height:1.2}
+#project-form-wrap .project-form-actions .text-button{min-height:48px;padding:13px 18px;font-size:14px}
 .incoming-request{border-left:3px solid #0786c7}
 .incoming-request-tools{display:flex;align-items:center;gap:12px}
 .incoming-request .request-meta{align-items:flex-start;flex-wrap:wrap}
@@ -284,8 +302,13 @@ input:focus,select:focus,textarea:focus{border-color:#55a9d2;box-shadow:0 0 0 3p
   .profile-summary-copy .profile-description{font-size:11px}
   .settings-form,.inline-form{grid-template-columns:1fr}
   .full-field,.inline-form h3{grid-column:auto}
+  #service-form-wrap .service-experience-actions{grid-template-columns:minmax(0,1fr);gap:8px}
+  #service-form-wrap .service-form-actions{grid-column:1;justify-content:flex-start}
+  #project-form-wrap .project-period-actions{grid-template-columns:minmax(0,1fr);gap:8px}
+  #project-form-wrap .project-form-actions{grid-column:1;justify-content:flex-start}
   .managed-service{grid-template-columns:58px minmax(0,1fr);gap:10px}
   .managed-service>img{width:58px;height:58px}
+  .managed-service-actions{grid-column:2;justify-self:start}
   .managed-service>.text-button{grid-column:2;justify-self:start;padding:4px 0}
   .portfolio-grid{grid-template-columns:1fr}
   .portfolio-card{display:grid;grid-template-columns:110px minmax(0,1fr)}
