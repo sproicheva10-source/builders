@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="dashboard.css?v=20261128-service-edit" />
+    <link rel="stylesheet" href="dashboard.css?v=20261129-profile-photo-both-roles" />
     <link rel="stylesheet" href="ui-refresh.css?v=20261128-small-service-options" />
     <link rel="stylesheet" href="availability-calendar.css?v=20261125-request-offers" />
   </head>
@@ -16,12 +16,13 @@
     <a class="skip-link" href="#main-content">Към основното съдържание</a>
     <header class="dashboard-header">
       <a class="brand" href="index.html" aria-label="Начална страница">
-        <span class="brand-mark"><img src="images/logo.jpg" alt="" /></span>
+        <span class="brand-mark"><img src="images/logo.png" alt="" /></span>
         <span class="brand-name">StroiHub</span>
       </a>
       <nav class="header-links" aria-label="Навигация в професионалния профил">
         <a class="active" href="#overview" aria-current="page"><span class="dashboard-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/></svg></span>Начало</a>
         <a id="public-profile-menu-link"><span class="dashboard-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Профил</a>
+        <a href="#profile-settings"><span class="dashboard-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a7.8 7.8 0 0 1-1.6.9L16 20h-2.8l-.3-1.8a7.8 7.8 0 0 1-1.7-.9l-1.6.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.7a7.8 7.8 0 0 1 1.6-.9L13.2 7h2.8l.3 1.8a7.8 7.8 0 0 1 1.7.9l1.6-.7 1.4 2.4-1.4 1.1a7 7 0 0 1-.2 2.5Z"/></svg></span>Лични данни</a>
         <a href="#services"><span class="dashboard-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18l3 3 5.3-5.3a5 5 0 0 0 6.4-6.4l-3.1 3.1-3-3Z"/></svg></span>Услуги</a>
         <a href="#portfolio"><span class="dashboard-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg></span>Портфолио</a>
         <a href="#requests"><span class="dashboard-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8m-8 4h5"/></svg></span>Запитвания</a>
@@ -42,6 +43,32 @@
           <div class="welcome-copy">
             <h1>Здравейте, <span data-first-name></span>!</h1>
           </div>
+        </section>
+
+        <section class="dashboard-section profile-settings panel" id="profile-settings">
+          <div class="section-title"><div><span class="eyebrow">ЛИЧНИ ДАННИ</span><h2>Профил и настройки</h2></div></div>
+          <form class="settings-form" id="professional-profile-form">
+            <div class="profile-photo-editor full-field">
+              <div class="profile-photo-preview">
+                <img id="professional-profile-photo-preview" alt="" hidden />
+                <span id="professional-profile-photo-initials" aria-hidden="true"></span>
+              </div>
+              <div class="profile-photo-controls">
+                <label for="professional-profile-photo-input">Профилна снимка</label>
+                <input id="professional-profile-photo-input" name="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp" />
+                <small>JPG, PNG или WebP · до 2 MB</small>
+                <p class="form-feedback" id="professional-profile-photo-feedback" role="status" aria-live="polite"></p>
+              </div>
+            </div>
+            <label>Име и фамилия<input name="name" maxlength="100" autocomplete="name" required /></label>
+            <label>Имейл адрес<input name="email" type="email" maxlength="254" autocomplete="email" required /></label>
+            <label>Телефон<input name="phone" type="tel" maxlength="40" autocomplete="tel" /></label>
+            <label>Населено място<input name="city" maxlength="80" autocomplete="address-level2" /></label>
+            <label class="settings-toggle"><input name="requestNotifications" type="checkbox" checked /><span>Известия за нови запитвания</span></label>
+            <label class="settings-toggle"><input name="reviewNotifications" type="checkbox" checked /><span>Известия за отзиви и съобщения</span></label>
+            <button class="button button-primary button-small" type="submit">Запази промените</button>
+            <p class="form-feedback" id="professional-profile-feedback" role="status"></p>
+          </form>
         </section>
 
         <section class="dashboard-section" id="services">
@@ -136,6 +163,6 @@
     </template>
     <div class="toast" id="dashboard-toast" role="status" aria-live="polite"></div>
     <script src="availability-calendar.js?v=20261125-euro-calendar" defer></script>
-    <script src="dashboard.js?v=20261128-multi-service-selection-fix" defer></script>
+    <script src="dashboard.js?v=20261129-profile-photo-both-roles" defer></script>
   </body>
 </html>

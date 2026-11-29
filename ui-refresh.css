@@ -1023,6 +1023,18 @@ body#top .site-footer .brand-mark img{
   width:56px;
   height:56px;
 }
+body#top .site-footer .brand-mark{
+  box-sizing:border-box;
+  padding:5px;
+  border:1px solid #fff;
+  border-radius:14px;
+  background:#fff;
+  box-shadow:0 6px 16px #00000040;
+}
+body#top .site-footer .brand-mark img{
+  width:100%;
+  height:100%;
+}
 body#top .site-footer .footer-wordmark{
   font-size:24px;
   line-height:1;
@@ -1045,4 +1057,35 @@ body#top .site-footer .footer-column strong{
     justify-content:center;
     text-align:center;
   }
+}
+
+.service-icon-svg{
+  color:#087fae;
+  stroke-width:2.2;
+}
+.category-section .category-icon,
+.service-picker-icon,
+.service-option-icon,
+body[data-dashboard] .category-tile-icon{
+  border:1px solid #dfeaf1;
+  border-radius:14px;
+  background:#eef6fa;
+  color:#087fae;
+}
+.service-option-icon{
+  flex:0 0 62px;
+  width:62px;
+  height:62px;
+  border-radius:17px;
+}
+.service-option-icon svg{width:31px;height:31px}
+body[data-dashboard] .category-tile-icon svg{
+  width:26px;
+  height:26px;
+}
+.category-section .category-grid .category-card .category-icon,
+body[data-dashboard="client"] #categories .category-tile-icon{
+  border:1px solid #dfeaf1;
+  background:#eef6fa;
+  color:#087fae;
 }

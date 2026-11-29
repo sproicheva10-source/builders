@@ -1,4 +1,5 @@
 const profileId = new URLSearchParams(location.search).get("id");
+const requestedServiceCategory = new URLSearchParams(location.search).get("serviceCategory");
 const profileStatus = document.querySelector("#profile-feedback");
 const profileSection = document.querySelector("#professional-profile");
 const profileReviewsSection = document.querySelector("#profile-reviews");
@@ -16,16 +17,42 @@ const portfolioList = document.querySelector("#profile-portfolio-list");
 const portfolioCaption = document.querySelector("#profile-portfolio-caption");
 const profileToast = document.querySelector("#dashboard-toast");
 const profileHeaderUser = document.querySelector("#profile-header-user");
-const profileImages = {
-  "ВиК услуги":"images/services/plumbing_services.jpg",
-  "Електро услуги":"images/services/electrical_services.jpg",
-  "Боядисване":"images/services/painting.jpg",
-  "Строителство":"images/services/construction.jpg",
-  "Ремонти":"images/services/repairs.jpg",
-  "Монтажи":"images/services/montage.jpg",
-  "Дограма и остъкляване":"images/services/glazing.jpg",
-  "Почистване":"images/services/cleaning.jpg"
-};
+
+function getRepairTaskIconDataUrl(service, category) {
+  const task = `${service || ""} ${category || ""}`.toLocaleLowerCase("bg");
+  let glyph;
+  if (/плочк|фаянс|теракот/.test(task)) {
+    glyph = '<rect x="34" y="34" width="60" height="60" rx="4"/><path d="M64 34v60M34 64h60"/>';
+  } else if (/ламинат|паркет/.test(task)) {
+    glyph = '<path d="M34 40h60M34 62h60M34 84h60M58 40v22M76 62v22M48 84v10"/>';
+  } else if (/гипсокартон/.test(task)) {
+    glyph = '<rect x="40" y="28" width="48" height="72" rx="3"/><path d="M64 28v72M52 45h.1M52 64h.1M76 45h.1M76 64h.1"/>';
+  } else if (/боядис|мазилк|шпаклов/.test(task)) {
+    glyph = '<path d="M36 36h48v18H36zM84 45h10v20H68v12M68 77v23M58 100h20"/>';
+  } else if (/контакт|ключ/.test(task)) {
+    glyph = '<rect x="40" y="34" width="48" height="60" rx="8"/><path d="M55 52v13M73 52v13M64 72v8"/>';
+  } else if (/електро|освет|инсталац/.test(task)) {
+    glyph = '<path d="M70 28 44 66h20l-7 34 29-45H65z"/>';
+  } else if (/вик|тръб|водопровод|санитар|мивк|сифон|канал|смесител/.test(task)) {
+    glyph = '<path d="M42 38v22a20 20 0 0 0 20 20h12a14 14 0 0 0 14-14V48M34 38h18M42 38V28M88 48h14M102 42v12"/>';
+  } else if (/почиств/.test(task)) {
+    glyph = '<path d="m48 30 36 36M44 26l10-10 12 12-10 10zM78 62l18 18-12 12-18-18M43 98l26-27"/>';
+  } else if (/дограма|остък|прозор|комарник/.test(task)) {
+    glyph = '<rect x="34" y="30" width="60" height="68" rx="3"/><path d="M64 30v68M34 64h60"/>';
+  } else if (/мебел|сглоб|врат|кухн|монтаж/.test(task)) {
+    glyph = '<rect x="34" y="34" width="60" height="62" rx="4"/><path d="M64 34v62M34 56h60M54 46h.1M74 46h.1M54 76h.1M74 76h.1"/>';
+  } else if (/зидар|бетон|основ|строител|преград/.test(task)) {
+    glyph = '<path d="M34 36h60v60H34zM34 56h60M34 76h60M54 36v20M76 56v20M54 76v20"/>';
+  } else {
+    glyph = '<path d="m42 41 45 45M37 36l11-11 16 16-11 11zM82 81l12 12M82 39 43 78M77 34l11 11-11 11-11-11zM42 78l-8 8"/>';
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><circle cx="64" cy="64" r="54" fill="#b9f1df"/><g fill="none" stroke="#075b5d" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${glyph}</g></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+function isGenericProjectImage(image) {
+  return !image || /^\/?images\/services\//i.test(image) || image === "images/platform-overview.jpg";
+}
 
 function updateProfileHeader() {
   const token = localStorage.getItem("stroihub_token") || sessionStorage.getItem("stroihub_token");
@@ -239,8 +266,11 @@ async function loadProfessionalProfile() {
     document.title = `${profile.name} — StroiHub`;
     document.querySelector("#profile-name").textContent = profile.name;
     const profileImage = document.querySelector("#profile-image");
-    profileImage.alt = `Снимка на ${profile.name}`;
     const firstListing = profile.listings[0];
+    const hasUploadedProfilePhoto = Boolean(profile.profilePhoto);
+    profileImage.alt = hasUploadedProfilePhoto
+      ? `Снимка на ${profile.name}`
+      : "Илюстративен портрет, не е реална снимка на специалиста.";
     const profileCity = profile.city || firstListing?.city || "";
     profileLocationText.textContent = `${profileCity}${profile.region && profile.region !== profileCity ? `, обл. ${profile.region}` : ""}`;
     const services = [...new Set([
@@ -276,7 +306,8 @@ async function loadProfessionalProfile() {
       link.textContent = "Професионална страница";
       profileDetailsElement.append(link);
     }
-    profileImage.src = profile.profilePhoto || profileImages[firstListing?.serviceCategory] || "images/platform-overview.jpg";
+    profileImage.src = profile.profilePhoto
+      || getGeneratedProfessionalPhotoUrl(requestedServiceCategory || firstListing?.serviceCategory || profile.primaryCategory, profile.id || profileId);
     renderProfileReviews(Array.isArray(profile.reviews) ? profile.reviews : []);
     profileListings.replaceChildren();
     portfolioList.replaceChildren();
@@ -285,8 +316,8 @@ async function loadProfessionalProfile() {
       card.className = "professional-card";
       const image = document.createElement("img");
       image.className = "professional-image service-category-image";
-      image.src = profileImages[listing.serviceCategory] || "images/platform-overview.jpg";
-      image.alt = listing.service;
+      image.src = getRepairTaskIconDataUrl(listing.service, listing.serviceCategory);
+      image.alt = `Икона за услугата: ${listing.service}`;
       const copy = document.createElement("div");
       copy.className = "professional-card-body";
       copy.append(
@@ -310,10 +341,15 @@ async function loadProfessionalProfile() {
       const card = document.createElement("article");
       card.className = "portfolio-card public-profile-gallery-card public-profile-project-card";
       const imageFrame = document.createElement("div");
-      imageFrame.className = `gallery-image-frame${project.image ? "" : " project-image-placeholder"}`;
+      const useTaskIcon = isGenericProjectImage(project.image);
+      imageFrame.className = `gallery-image-frame${useTaskIcon ? " project-image-placeholder" : ""}`;
       const image = document.createElement("img");
-      image.src = project.image || profileImages[project.serviceCategory] || "images/platform-overview.jpg";
-      image.alt = project.title ? `Изображение на проект: ${project.title}` : "Илюстрация на проект";
+      image.src = useTaskIcon
+        ? getRepairTaskIconDataUrl(project.title || project.category, project.serviceCategory || project.category)
+        : project.image;
+      image.alt = project.title
+        ? `${useTaskIcon ? "Икона" : "Изображение"} за проект: ${project.title}`
+        : "Илюстрация на проект";
       image.loading = "lazy";
       imageFrame.append(image);
       const copy = document.createElement("div");

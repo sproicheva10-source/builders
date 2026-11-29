@@ -278,7 +278,7 @@ app.MapPost("/api/account/portfolio", (HttpRequest httpRequest, PortfolioRequest
     {
         var user = data.Users.FirstOrDefault(candidate => candidate.Id == userId);
         if (user is null) return Results.NotFound(new { message = "Профилът не е намерен." });
-        if (user.Role is not ("professional" or "company")) return Results.Forbid();
+        if (user.Role is not ("professional" or "company")) return Results.StatusCode(StatusCodes.Status403Forbidden);
         if (!data.Listings.Any(listing => listing.UserId == userId &&
             string.Equals(listing.Service, request.Category.Trim(), StringComparison.Ordinal)))
             return Results.BadRequest(new { message = "Избери услуга, която вече си добавил." });
@@ -398,6 +398,8 @@ app.MapPut("/api/account", (HttpRequest httpRequest, AccountUpdateRequest reques
         (request.ProfileDescription?.Trim().Length ?? 0) > 600 ||
         (request.Experience is not null && request.Experience is < 0 or > 70))
         return Results.BadRequest(new { message = "Въведете валидни име, имейл, телефон и населено място." });
+    if (request.ProfilePhoto is not null && !IsValidImageDataUrl(request.ProfilePhoto, 3 * 1024 * 1024))
+        return Results.BadRequest(new { message = "Профилната снимка трябва да е JPG, PNG или WebP до 2 MB." });
 
     lock (dataLock)
     {
@@ -414,6 +416,7 @@ app.MapPut("/api/account", (HttpRequest httpRequest, AccountUpdateRequest reques
         if (request.City is not null) user.City = request.City.Trim();
         if (request.ProfileDescription is not null) user.ProfileDescription = request.ProfileDescription.Trim();
         if (request.Experience is not null) user.Experience = request.Experience.Value;
+        if (request.ProfilePhoto is not null) user.ProfilePhoto = request.ProfilePhoto.Trim();
         SaveData(dbFactory, data);
         return Results.Ok(new { user = new { user.Id, user.Name, user.Email, user.Role, user.Phone, user.City, user.ProfilePhoto, user.ProfileDescription, user.Experience } });
     }
@@ -539,7 +542,7 @@ app.MapGet("/api/account/reviews/eligible/{professionalId}", (HttpRequest httpRe
     {
         var user = data.Users.FirstOrDefault(candidate => candidate.Id == userId);
         if (user is null) return Results.NotFound(new { message = "Профилът не е намерен." });
-        if (user.Role != "client") return Results.Forbid();
+        if (user.Role != "client") return Results.StatusCode(StatusCodes.Status403Forbidden);
         return Results.Ok(data.Projects
             .Where(project => project.UserId == userId &&
                 project.ProfessionalId == professionalId &&
@@ -559,7 +562,7 @@ app.MapGet("/api/account/reviews", (HttpRequest httpRequest) =>
     {
         var user = data.Users.FirstOrDefault(candidate => candidate.Id == userId);
         if (user is null) return Results.NotFound(new { message = "Профилът не е намерен." });
-        if (user.Role is not ("professional" or "company")) return Results.Forbid();
+        if (user.Role is not ("professional" or "company")) return Results.StatusCode(StatusCodes.Status403Forbidden);
         var reviews = GetPublishedReviews(data, userId);
         var clientReviews = reviews.Where(review => !review.IsDemo).ToArray();
         var average = clientReviews.Length == 0 ? (double?)null : clientReviews.Average(review => review.Rating);
@@ -581,7 +584,7 @@ app.MapPost("/api/account/reviews", (HttpRequest httpRequest, ReviewRequest requ
     {
         var user = data.Users.FirstOrDefault(candidate => candidate.Id == userId);
         if (user is null) return Results.NotFound(new { message = "Профилът не е намерен." });
-        if (user.Role != "client") return Results.Forbid();
+        if (user.Role != "client") return Results.StatusCode(StatusCodes.Status403Forbidden);
         var project = data.Projects.FirstOrDefault(candidate =>
             candidate.Id == request.ProjectId &&
             candidate.UserId == userId &&
@@ -667,7 +670,7 @@ app.MapPost("/api/account/listings", (HttpRequest httpRequest, ListingRequest re
         var user = data.Users.FirstOrDefault(candidate => candidate.Id == userId);
         if (user is null) return Results.NotFound(new { message = "Профилът не е намерен." });
         if (user.Role is not ("professional" or "company"))
-            return Results.Forbid();
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
 
         var listing = new Listing
         {
@@ -698,7 +701,7 @@ app.MapPut("/api/account/listings/{listingId}", (HttpRequest httpRequest, string
         var user = data.Users.FirstOrDefault(candidate => candidate.Id == userId);
         if (user is null) return Results.NotFound(new { message = "Профилът не е намерен." });
         if (user.Role is not ("professional" or "company"))
-            return Results.Forbid();
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
         var listing = data.Listings.FirstOrDefault(candidate => candidate.Id == listingId && candidate.UserId == userId);
         if (listing is null) return Results.NotFound(new { message = "Обявата не е намерена." });
         var requestedService = request.Service.Trim();
@@ -760,7 +763,7 @@ app.MapPost("/api/projects", (HttpRequest httpRequest, ProjectRequest request) =
     {
         var user = data.Users.FirstOrDefault(candidate => candidate.Id == userId);
         if (user is null) return Results.NotFound(new { message = "Профилът не е намерен." });
-        if (user.Role != "client") return Results.Forbid();
+        if (user.Role != "client") return Results.StatusCode(StatusCodes.Status403Forbidden);
         var professional = data.Users.FirstOrDefault(candidate =>
             candidate.Id == professionalId && (candidate.Role is "professional" or "company"));
         if (professional is null)
@@ -909,7 +912,7 @@ app.MapPost("/api/contact", async (ContactRequest request, IConfiguration config
 app.MapGet("/api/admin/summary", (HttpRequest httpRequest) =>
 {
     var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
-    if (!IsAdminUser(data, activeTokens, dataLock, httpRequest)) return Results.Forbid();
+    if (!IsAdminUser(data, activeTokens, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
     lock (dataLock)
     {
         return Results.Ok(new
@@ -926,7 +929,7 @@ app.MapGet("/api/admin/summary", (HttpRequest httpRequest) =>
 
 app.MapGet("/api/admin/users", (HttpRequest httpRequest) =>
 {
-    if (!IsAdminUser(data, activeTokens, dataLock, httpRequest)) return Results.Forbid();
+    if (!IsAdminUser(data, activeTokens, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
     lock (dataLock)
     {
         var users = data.Users
@@ -948,7 +951,7 @@ app.MapGet("/api/admin/users", (HttpRequest httpRequest) =>
 app.MapDelete("/api/admin/users/{userId}", (HttpRequest httpRequest, string userId) =>
 {
     var adminId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
-    if (!IsAdminUser(data, activeTokens, dataLock, httpRequest)) return Results.Forbid();
+    if (!IsAdminUser(data, activeTokens, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
     lock (dataLock)
     {
         if (userId == adminId) return Results.BadRequest(new { message = "Администраторът не може да изтрие собствената си сметка." });
@@ -969,7 +972,7 @@ app.MapDelete("/api/admin/users/{userId}", (HttpRequest httpRequest, string user
 
 app.MapGet("/api/admin/listings", (HttpRequest httpRequest) =>
 {
-    if (!IsAdminUser(data, activeTokens, dataLock, httpRequest)) return Results.Forbid();
+    if (!IsAdminUser(data, activeTokens, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
     lock (dataLock)
     {
         var listings = data.Listings
@@ -991,7 +994,7 @@ app.MapGet("/api/admin/listings", (HttpRequest httpRequest) =>
 
 app.MapDelete("/api/admin/listings/{listingId}", (HttpRequest httpRequest, string listingId) =>
 {
-    if (!IsAdminUser(data, activeTokens, dataLock, httpRequest)) return Results.Forbid();
+    if (!IsAdminUser(data, activeTokens, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
     lock (dataLock)
     {
         var listing = data.Listings.FirstOrDefault(candidate => candidate.Id == listingId);
@@ -1004,7 +1007,7 @@ app.MapDelete("/api/admin/listings/{listingId}", (HttpRequest httpRequest, strin
 
 app.MapGet("/api/admin/projects", (HttpRequest httpRequest) =>
 {
-    if (!IsAdminUser(data, activeTokens, dataLock, httpRequest)) return Results.Forbid();
+    if (!IsAdminUser(data, activeTokens, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
     lock (dataLock)
     {
         var projects = data.Projects
@@ -1030,8 +1033,8 @@ app.MapGet("/api/admin/projects", (HttpRequest httpRequest) =>
 
 app.MapPut("/api/admin/projects/{projectId}/status", (HttpRequest httpRequest, string projectId, RequestStatusUpdate request) =>
 {
-    if (!IsAdminUser(data, activeTokens, dataLock, httpRequest)) return Results.Forbid();
-    if (request.Status is not ("Изпратено" or "Преглеждано" or "Прието" or "Отхвърлено" or "Завършено"))
+    if (!IsAdminUser(data, activeTokens, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
+    if (request.Status is not ("Изпратено" or "Прието" or "Отказано" or "В процес на обсъждане" or "Приключено"))
         return Results.BadRequest(new { message = "Невалиден статус." });
     lock (dataLock)
     {
@@ -2007,7 +2010,7 @@ record RegisterRequest(
     bool TermsAccepted = false,
     bool PrivacyAccepted = false);
 record LoginRequest(string Email, string Password);
-record AccountUpdateRequest(string Name, string Email, string? Phone, string? City, string? ProfileDescription, int? Experience);
+record AccountUpdateRequest(string Name, string Email, string? Phone, string? City, string? ProfileDescription, int? Experience, string? ProfilePhoto = null);
 record ProjectRequest(string Name, string Phone, string Description, string? Service, string? City, string? PreferredPeriod, string? ProfessionalId);
 record FavoritesRequest(List<string> ProfessionalIds);
 record RequestStatusUpdate(string Status);

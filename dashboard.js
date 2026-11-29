@@ -165,10 +165,10 @@ function initializeProfile() {
 }
 
 function updateProfessionalSummary(form) {
-  const name = form.elements.name.value.trim();
-  const city = form.elements.city.value.trim();
-  const experience = form.elements.experience.value;
-  const description = form.elements.description.value.trim();
+  const name = form.elements.namedItem("name")?.value.trim() || "";
+  const city = form.elements.namedItem("city")?.value.trim() || "";
+  const experience = form.elements.namedItem("experience")?.value || "";
+  const description = form.elements.namedItem("description")?.value.trim() || "";
   const summaryName = document.querySelector("[data-professional-name]");
   const summary = document.querySelector(".profile-summary-copy");
   if (summaryName) summaryName.textContent = name;
@@ -295,7 +295,8 @@ function renderFavorites() {
     const entry = document.createElement("article");
     entry.className = "favorite-entry";
     const image = document.createElement("img");
-    image.src = serviceImages[professional.serviceCategories?.[0]] || serviceImages["Строителство"];
+    image.src = professional.profilePhoto
+      || getGeneratedProfessionalPhotoUrl(professional.serviceCategories?.[0], professional.id);
     image.alt = "";
     const copy = document.createElement("div");
     copy.append(createTextElement("strong", "", professional.name), createTextElement("small", "", `${professional.service} · ${professional.city}`));
@@ -360,8 +361,11 @@ function renderProfessionalCards(service = "", city = "") {
     card.className = "professional-card";
     const image = document.createElement("img");
     image.className = "professional-image";
-    image.src = professional.profilePhoto || serviceImages[professional.serviceCategories?.[0]] || serviceImages["Строителство"];
-    image.alt = professional.profilePhoto ? `Снимка на ${professional.name}` : professional.service;
+    image.src = professional.profilePhoto
+      || getGeneratedProfessionalPhotoUrl(professional.serviceCategories?.[0], professional.id);
+    image.alt = professional.profilePhoto
+      ? `Снимка на ${professional.name}`
+      : "Илюстративен портрет, не е реална снимка на специалиста.";
     const content = document.createElement("div");
     content.className = "professional-card-body";
     content.append(createTextElement("span", "service-tag", professional.service));
@@ -530,9 +534,116 @@ function initializeClientSearch() {
   return loadClientDirectory();
 }
 
+function initializeProfilePhotoEditor(form, {previewId, initialsId, feedbackId}) {
+  const photoInput = form.elements.profilePhoto;
+  const nameField = form.elements.namedItem("name");
+  const photoPreview = document.getElementById(previewId);
+  const photoInitials = document.getElementById(initialsId);
+  const photoFeedback = document.getElementById(feedbackId);
+  const saveButton = form.querySelector('button[type="submit"]');
+  if (!photoInput || !photoPreview || !photoInitials) return null;
+
+  let existingPhoto = getMatchingUser()?.profilePhoto || "";
+  let pendingPhoto = null;
+
+  function getProfileName() {
+    return nameField?.value?.trim() || getMatchingUser()?.name || "";
+  }
+
+  function showPhotoPreview(photo, name) {
+    const initials = name.trim().split(/\s+/).filter(Boolean).slice(0, 2)
+      .map((part) => part[0]).join("").toLocaleUpperCase("bg-BG");
+    if (photo) {
+      photoPreview.src = photo;
+      photoPreview.alt = `Профилна снимка на ${name}`;
+      photoPreview.hidden = false;
+      photoInitials.hidden = true;
+    } else {
+      photoPreview.removeAttribute("src");
+      photoPreview.hidden = true;
+      photoInitials.textContent = initials || "П";
+      photoInitials.hidden = false;
+    }
+  }
+
+  showPhotoPreview(existingPhoto, getProfileName());
+  photoInput.addEventListener("change", async () => {
+    if (photoFeedback) {
+      photoFeedback.textContent = "";
+      photoFeedback.classList.remove("error");
+    }
+    const file = photoInput.files?.[0];
+    if (!file) {
+      pendingPhoto = null;
+      showPhotoPreview(existingPhoto, getProfileName());
+      return;
+    }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+        file.size === 0 || file.size > 2 * 1024 * 1024) {
+      photoInput.value = "";
+      pendingPhoto = null;
+      showPhotoPreview(existingPhoto, getProfileName());
+      if (photoFeedback) {
+        photoFeedback.textContent = "Снимката трябва да е JPG, PNG или WebP и до 2 MB.";
+        photoFeedback.classList.add("error");
+      }
+      return;
+    }
+
+    photoInput.disabled = true;
+    if (saveButton) saveButton.disabled = true;
+    try {
+      pendingPhoto = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.addEventListener("load", () => {
+          if (typeof reader.result === "string") resolve(reader.result);
+          else reject(new Error("Изображението не може да бъде прочетено."));
+        });
+        reader.addEventListener("error", () => reject(new Error("Изображението не може да бъде прочетено.")));
+        reader.readAsDataURL(file);
+      });
+      showPhotoPreview(pendingPhoto, getProfileName());
+    } catch (error) {
+      photoInput.value = "";
+      pendingPhoto = null;
+      showPhotoPreview(existingPhoto, getProfileName());
+      if (photoFeedback) {
+        photoFeedback.textContent = error.message;
+        photoFeedback.classList.add("error");
+      }
+    } finally {
+      photoInput.disabled = false;
+      if (saveButton) saveButton.disabled = false;
+    }
+  });
+
+  return {
+    getPendingPhoto() {
+      return pendingPhoto;
+    },
+    commit(photo, name) {
+      existingPhoto = photo;
+      pendingPhoto = null;
+      photoInput.value = "";
+      showPhotoPreview(existingPhoto, name);
+      if (photoFeedback) {
+        photoFeedback.textContent = "";
+        photoFeedback.classList.remove("error");
+      }
+    }
+  };
+}
+
 function initializeClientProfile() {
   const form = document.querySelector("#client-profile-form");
   if (!form) return;
+  const photoEditor = initializeProfilePhotoEditor(form, {
+    previewId:"client-profile-photo-preview",
+    initialsId:"client-profile-photo-initials",
+    feedbackId:"profile-photo-feedback"
+  });
+  const saveButton = form.querySelector('button[type="submit"]');
+
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const profile = {
@@ -545,22 +656,30 @@ function initializeClientProfile() {
     };
     const feedback = document.querySelector("#profile-feedback");
     if (feedback) feedback.textContent = "Запазване…";
+    if (saveButton) saveButton.disabled = true;
     try {
+      const accountUpdate = {name:profile.name,email:profile.email,phone:profile.phone,city:profile.city};
+      const pendingPhoto = photoEditor?.getPendingPhoto();
+      if (pendingPhoto) accountUpdate.profilePhoto = pendingPhoto;
       const result = await apiRequest("/api/account", {
         method:"PUT",
         headers:{...apiHeaders(), "Content-Type":"application/json"},
-        body:JSON.stringify({name:profile.name,email:profile.email,phone:profile.phone,city:profile.city})
+        body:JSON.stringify(accountUpdate)
       });
       const storage = localStorage.getItem("stroihub_token") ? localStorage : sessionStorage;
       storage.setItem("stroihub_user", JSON.stringify(result.user));
+      const profilePhoto = result.user.profilePhoto || "";
+      photoEditor?.commit(profilePhoto, profile.name);
+      updateUserDisplay(profile.name, profilePhoto);
       if (!writeStoredValue("profile", profile)) return;
-      updateUserDisplay(profile.name, result.user.profilePhoto || "");
       if (feedback) feedback.textContent = "Промените са запазени.";
     } catch (error) {
       if (feedback) {
         feedback.textContent = error.message;
         feedback.classList.add("error");
       }
+    } finally {
+      if (saveButton) saveButton.disabled = false;
     }
   });
 }
@@ -759,45 +878,57 @@ function updateServiceCount() {
 function initializeProfessionalProfile() {
   const form = document.querySelector("#professional-profile-form");
   if (!form) return;
+  const photoEditor = initializeProfilePhotoEditor(form, {
+    previewId:"professional-profile-photo-preview",
+    initialsId:"professional-profile-photo-initials",
+    feedbackId:"professional-profile-photo-feedback"
+  });
+  const saveButton = form.querySelector('button[type="submit"]');
+  const feedback = document.querySelector("#professional-profile-feedback");
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const profile = Object.fromEntries(new FormData(form).entries());
-    profile.name = String(profile.name).trim();
-    profile.email = String(profile.email).trim();
-    profile.city = String(profile.city).trim();
-    profile.phone = String(profile.phone).trim();
-    profile.description = String(profile.description).trim();
-    profile.emailVisible = form.elements.emailVisible.checked;
-    profile.phoneVisible = form.elements.phoneVisible.checked;
-    const feedback = document.querySelector("#professional-profile-feedback");
+    const profile = {
+      name:form.elements.name.value.trim(),
+      email:form.elements.email.value.trim(),
+      phone:form.elements.phone.value.trim(),
+      city:form.elements.city.value.trim(),
+      requestNotifications:form.elements.requestNotifications.checked,
+      reviewNotifications:form.elements.reviewNotifications.checked
+    };
     if (feedback) {
       feedback.textContent = "Запазване…";
       feedback.classList.remove("error");
     }
+    if (saveButton) saveButton.disabled = true;
     try {
+      const accountUpdate = {
+        name:profile.name,
+        email:profile.email,
+        phone:profile.phone,
+        city:profile.city
+      };
+      const pendingPhoto = photoEditor?.getPendingPhoto();
+      if (pendingPhoto) accountUpdate.profilePhoto = pendingPhoto;
       const result = await apiRequest("/api/account", {
         method:"PUT",
         headers:{...apiHeaders(), "Content-Type":"application/json"},
-        body:JSON.stringify({
-          name:profile.name,
-          email:profile.email,
-          phone:profile.phone,
-          city:profile.city,
-          profileDescription:profile.description,
-          experience:profile.experience ? Number(profile.experience) : null
-        })
+        body:JSON.stringify(accountUpdate)
       });
       const storage = localStorage.getItem("stroihub_token") ? localStorage : sessionStorage;
       storage.setItem("stroihub_user", JSON.stringify(result.user));
+      const profilePhoto = result.user.profilePhoto || "";
+      photoEditor?.commit(profilePhoto, profile.name);
+      updateUserDisplay(profile.name, profilePhoto);
       if (!writeStoredValue("profile", profile)) return;
-      updateUserDisplay(profile.name, result.user.profilePhoto || "");
       updateProfessionalSummary(form);
-      if (feedback) feedback.textContent = "Профилът е запазен.";
+      if (feedback) feedback.textContent = "Промените са запазени.";
     } catch (error) {
       if (feedback) {
         feedback.textContent = error.message;
         feedback.classList.add("error");
       }
+    } finally {
+      if (saveButton) saveButton.disabled = false;
     }
   });
 }

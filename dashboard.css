@@ -140,6 +140,14 @@ input:focus,select:focus,textarea:focus{border-color:#55a9d2;box-shadow:0 0 0 3p
 .profile-settings{padding:21px 23px}
 .settings-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
 .settings-form .button,.settings-form .form-feedback{align-self:end}
+.profile-photo-editor{display:flex;grid-column:1/-1;align-items:center;gap:14px;padding:13px;border:1px solid var(--dashboard-line);border-radius:12px;background:#f8fbfd}
+.profile-photo-preview{display:grid;width:74px;height:74px;flex:0 0 74px;place-items:center;overflow:hidden;border:1px solid #d5e5ee;border-radius:50%;background:#e8f3f8;color:var(--dashboard-blue-dark);font-size:20px;font-weight:800}
+.profile-photo-preview img{width:100%;height:100%;border-radius:inherit;object-fit:cover}
+.profile-photo-controls{display:grid;min-width:0;gap:5px}
+.profile-photo-controls>label{color:var(--dashboard-ink);font-size:12px;font-weight:700}
+.profile-photo-controls input{max-width:100%;color:var(--dashboard-muted);font-size:11px}
+.profile-photo-controls small{color:var(--dashboard-muted);font-size:10px}
+.profile-photo-controls .form-feedback{margin:0;font-size:11px}
 .settings-toggle{display:flex;min-height:42px;align-items:center;gap:9px;color:#52677b;font-size:11px;font-weight:600}
 .settings-toggle input{flex:0 0 16px;width:16px;min-height:16px;height:16px;margin:0;accent-color:var(--dashboard-blue)}
 .full-field{grid-column:1/-1}

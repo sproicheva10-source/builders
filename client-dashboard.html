@@ -8,15 +8,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="dashboard.css?v=20261125-request-offers" />
-    <link rel="stylesheet" href="ui-refresh.css?v=20261125-request-targeting" />
+    <link rel="stylesheet" href="dashboard.css?v=20261129-profile-photo-both-roles" />
+    <link rel="stylesheet" href="ui-refresh.css?v=20261129-unified-icon-backgrounds" />
     <link rel="stylesheet" href="availability-calendar.css?v=20261125-availability-period" />
   </head>
   <body data-dashboard="client">
     <a class="skip-link" href="#main-content">Към основното съдържание</a>
     <header class="dashboard-header">
       <a class="brand" href="index.html" aria-label="Начална страница">
-        <span class="brand-mark"><img src="images/logo.jpg" alt="" /></span>
+        <span class="brand-mark"><img src="images/logo.png" alt="" /></span>
         <span class="brand-name">StroiHub</span>
       </a>
       <nav class="header-links" aria-label="Навигация в клиентския профил">
@@ -114,6 +114,18 @@
         <section class="dashboard-section profile-settings panel" id="profile">
           <div class="section-title"><div><span class="eyebrow">ЛИЧНИ ДАННИ</span><h2>Профил и настройки</h2></div></div>
           <form class="settings-form" id="client-profile-form">
+            <div class="profile-photo-editor full-field">
+              <div class="profile-photo-preview">
+                <img id="client-profile-photo-preview" alt="" hidden />
+                <span id="client-profile-photo-initials" aria-hidden="true"></span>
+              </div>
+              <div class="profile-photo-controls">
+                <label for="client-profile-photo-input">Профилна снимка</label>
+                <input id="client-profile-photo-input" name="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp" />
+                <small>JPG, PNG или WebP · до 2 MB</small>
+                <p class="form-feedback" id="profile-photo-feedback" role="status" aria-live="polite"></p>
+              </div>
+            </div>
             <label>Име и фамилия<input name="name" required minlength="2" maxlength="100" autocomplete="name" /></label>
             <label>Имейл адрес<input name="email" type="email" required maxlength="254" autocomplete="email" /></label>
             <label>Телефон<input name="phone" type="tel" maxlength="40" autocomplete="tel" /></label>
@@ -160,8 +172,9 @@
       </form>
     </dialog>
     <div class="toast" id="dashboard-toast" role="status" aria-live="polite"></div>
-    <script src="service-icons.js?v=20261128-uploaded-service-icons" defer></script>
+    <script src="service-icons.js?v=20261129-service-icon-design" defer></script>
     <script src="availability-calendar.js?v=20261125-availability-period" defer></script>
-    <script src="dashboard.js?v=20261128-service-category-icons" defer></script>
+    <script src="generated-avatars.js?v=20261129-generated-professional-photos" defer></script>
+    <script src="dashboard.js?v=20261129-profile-photo-both-roles" defer></script>
   </body>
 </html>

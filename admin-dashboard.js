@@ -33,11 +33,29 @@ async function loadSummary() {
 
 async function loadUsers() {
   const users = await apiRequest("/api/admin/users");
+  const roleCounts = users.reduce((counts, item) => {
+    counts[item.role] = (counts[item.role] || 0) + 1;
+    return counts;
+  }, {});
+  const highestRoleCount = Math.max(1, ...Object.values(roleCounts));
+  ["client","professional","company","admin"].forEach((role) => {
+    const row = document.querySelector(`[data-role-row="${role}"]`);
+    if (!row) return;
+    const count = roleCounts[role] || 0;
+    row.querySelector("strong").textContent = count;
+    row.querySelector("i").style.width = `${Math.max(count ? 8 : 0, count / highestRoleCount * 100)}%`;
+  });
+
+  document.querySelector("#admin-recent-users").innerHTML = users.slice(0, 5).map((item) => {
+    const initials = escapeHtml((item.name || "?").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase());
+    return `<div class="admin-recent-user"><span class="admin-recent-avatar">${initials}</span><div><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.email)}</small></div><span class="admin-role ${escapeHtml(item.role)}">${escapeHtml(item.role === "professional" ? "Специалист" : item.role === "company" ? "Фирма" : item.role === "client" ? "Клиент" : "Админ")}</span></div>`;
+  }).join("") || '<div class="empty-copy">Няма потребители.</div>';
+
   document.querySelector("#admin-users").innerHTML = users.map((item) => `
     <tr>
       <td>${escapeHtml(item.name)}</td>
       <td>${escapeHtml(item.email)}</td>
-      <td>${escapeHtml(item.role)}</td>
+      <td><span class="admin-role ${escapeHtml(item.role)}">${escapeHtml(item.role === "professional" ? "Специалист" : item.role === "company" ? "Фирма" : item.role === "client" ? "Клиент" : item.role === "admin" ? "Админ" : item.role)}</span></td>
       <td>${escapeHtml(item.city)}</td>
       <td>${item.role === "admin" ? "—" : `<button class="admin-danger" type="button" data-delete-user="${escapeHtml(item.id)}">Изтрий</button>`}</td>
     </tr>`).join("") || '<tr><td colspan="5">Няма потребители.</td></tr>';
@@ -64,7 +82,7 @@ async function loadProjects() {
       <td>${escapeHtml(item.city)}</td>
       <td>
         <select class="admin-status" data-project-status="${escapeHtml(item.id)}">
-          ${["Изпратено","Преглеждано","Прието","Отхвърлено","Завършено"].map((status) => `<option${status === item.status ? " selected" : ""}>${status}</option>`).join("")}
+          ${["Изпратено","Прието","Отказано","В процес на обсъждане","Приключено",...(item.status === "Предложение от майстора" ? ["Предложение от майстора"] : [])].map((status) => `<option${status === "Предложение от майстора" ? " disabled" : ""}${status === item.status ? " selected" : ""}>${status}</option>`).join("")}
         </select>
       </td>
       <td>${escapeHtml(item.professional)}</td>
@@ -83,6 +101,26 @@ document.querySelectorAll("[data-admin-tab]").forEach((tab) => {
       section.hidden = section.dataset.adminSection !== tab.dataset.adminTab;
     });
   });
+});
+
+document.querySelector("[data-open-users]")?.addEventListener("click", () => {
+  document.querySelector('[data-admin-tab="users"]')?.click();
+});
+
+document.querySelector("#admin-global-search")?.addEventListener("input", (event) => {
+  const query = event.target.value.trim().toLowerCase();
+  if (!query) {
+    document.querySelectorAll(".admin-table-wrap tbody tr").forEach((row) => row.hidden = false);
+    return;
+  }
+
+  const activeSection = document.querySelector("[data-admin-section]:not([hidden])");
+  const table = activeSection?.querySelector(".admin-table-wrap table");
+  if (table) {
+    table.querySelectorAll("tbody tr").forEach((row) => {
+      row.hidden = !row.textContent.toLowerCase().includes(query);
+    });
+  }
 });
 
 document.addEventListener("click", async (event) => {

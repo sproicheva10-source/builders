@@ -909,23 +909,15 @@
 .location-picker-search input::placeholder{color:#8190a0}
 .location-picker-search input::-webkit-search-cancel-button{cursor:pointer}
 .location-search-icon{
-  position:relative;
-  flex:0 0 15px;
-  width:15px;
-  height:15px;
-  border:2px solid #0786c7;
-  border-radius:50%;
-}
-.location-search-icon:after{
-  position:absolute;
-  right:-5px;
-  bottom:-3px;
-  width:6px;
-  height:2px;
-  border-radius:2px;
-  background:#0786c7;
-  content:"";
-  transform:rotate(45deg);
+  display:block;
+  flex:0 0 18px;
+  width:18px;
+  height:18px;
+  color:#0786c7;
+  stroke:currentColor;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
 }
 .location-picker-search kbd{
   display:grid;
@@ -1464,11 +1456,26 @@ main>section[id]{scroll-margin-top:104px}
   .category-section .category-card small{font-size:12px;line-height:1.4;color:#40566e!important}
 }
 .category-icon svg,.service-picker-icon svg,.service-option-icon svg{width:25px;height:25px}
+.service-icon-svg{display:block;overflow:visible}
 .category-icon img,.service-picker-icon img,.service-option-icon img{display:block;width:100%;height:100%;object-fit:contain}
 .service-icon-accent{stroke:#f5a623}
 .category-section .category-icon{border:1px solid #dcebf3}
 .service-option-icon{color:#0786c7}
 .service-option-icon svg{width:25px;height:25px}
+
+.category-section .category-icon,.service-picker-icon,.service-option-icon{
+  border:1px solid #dfeaf1;
+  border-radius:14px;
+  background:#eef6fa;
+  color:#087fae;
+}
+.service-option-icon{
+  flex:0 0 62px;
+  width:62px;
+  height:62px;
+  border-radius:17px;
+}
+.service-option-icon svg{width:31px;height:31px}
 
 @media(min-width:851px){
   .hero{grid-template-rows:minmax(0,1fr)}

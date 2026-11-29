@@ -393,7 +393,12 @@ async function renderProfessionals() {
       card.className = "pro-card";
       const avatar = document.createElement("div");
       avatar.className = "avatar blue";
-      const initials = pro.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toLocaleUpperCase("bg");
+      const generatedPhoto = () => {
+        const image = document.createElement("img");
+        image.src = getGeneratedProfessionalPhotoUrl(pro.serviceCategories?.[0], pro.id);
+        image.alt = "Илюстративен портрет, не е реална снимка на специалиста.";
+        avatar.replaceChildren(image);
+      };
       if (pro.profilePhoto) {
         const image = document.createElement("img");
         if (pro.profilePhoto.startsWith("/images/professionals/")) {
@@ -406,12 +411,11 @@ async function renderProfessionals() {
         }
         image.alt = `Снимка на ${pro.name}`;
         image.addEventListener("error", () => {
-          image.remove();
-          avatar.textContent = initials;
+          generatedPhoto();
         }, {once:true});
         avatar.append(image);
       } else {
-        avatar.textContent = initials;
+        generatedPhoto();
       }
       const identity = document.createElement("div");
       const name = document.createElement("h3");
@@ -421,7 +425,9 @@ async function renderProfessionals() {
       serviceLabel.textContent = `${pro.service} · ${pro.city}`;
       const profile = document.createElement("a");
       profile.className = "link-button";
-      profile.href = `professional-profile.html?id=${encodeURIComponent(pro.id)}`;
+      const profileQuery = new URLSearchParams({id:pro.id});
+      if (pro.serviceCategories?.[0]) profileQuery.set("serviceCategory", pro.serviceCategories[0]);
+      profile.href = `professional-profile.html?${profileQuery}`;
       profile.textContent = "Виж профил";
       const description = document.createElement("p");
       description.className = "professional-description";

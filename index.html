@@ -8,15 +8,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=20261128-about-paragraph-spacing" />
-    <link rel="stylesheet" href="ui-refresh.css?v=20261128-index-footer-height-4" />
+    <link rel="stylesheet" href="styles.css?v=20261129-vector-location-search" />
+    <link rel="stylesheet" href="ui-refresh.css?v=20261129-footer-logo-contrast" />
     <link rel="stylesheet" href="availability-calendar.css?v=20261125-availability-period" />
   </head>
   <body id="top">
     <a class="skip-link" href="#main-content">Към основното съдържание</a>
     <header class="site-header">
       <a class="brand" href="index.html" aria-label="Начало">
-        <span class="brand-mark" aria-hidden="true"><img src="images/logo.jpg" alt="" /></span>
+        <span class="brand-mark" aria-hidden="true"><img src="images/logo.png" alt="" /></span>
         <span>Stroi<span>HUb</span></span>
       </a>
       <nav class="main-nav" id="main-nav" aria-label="Основна навигация">
@@ -327,7 +327,10 @@
               </select>
               <div class="location-picker-options" id="location-picker-options" hidden>
                 <label class="location-picker-search">
-                  <span class="location-search-icon" aria-hidden="true"></span>
+                  <svg class="location-search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m16 16 4 4" />
+                  </svg>
                   <input id="location-picker-search" type="search" autocomplete="off" placeholder="Търси град..." aria-label="Търси град" aria-controls="location-picker-results" />
                 </label>
                 <div class="location-picker-results" id="location-picker-results" role="listbox" aria-labelledby="location-picker-label"></div>
@@ -437,14 +440,14 @@
       </section>
     </main>
     <footer class="site-footer">
-      <div class="footer-brand"><a class="brand footer-brand-link" href="#"><span class="brand-mark" aria-hidden="true"><img src="images/logo.jpg" alt="" /></span><span class="footer-wordmark">Stroi<span>Hub</span></span></a></div>
+      <div class="footer-brand"><a class="brand footer-brand-link" href="#"><span class="brand-mark" aria-hidden="true"><img src="images/logo.png" alt="" /></span><span class="footer-wordmark">Stroi<span>Hub</span></span></a></div>
       <div class="footer-column"><strong>Правна информация</strong><a href="terms.html">Общи условия</a><a href="privacy.html">Политика за поверителност</a></div>
     </footer>
     <div class="footer-bottom"><p><span>Сайтът е създаден за НЕТИТ "Джон Атанасов" 2026/2027.</span><span>Автори: Николай Гьошев и София Пройчева</span></p></div>
     <div class="auth-overlay" id="auth-overlay" hidden>
       <section class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
         <button class="auth-close" type="button" aria-label="Затвори" data-auth-close>×</button>
-        <div class="auth-brand"><span class="brand-mark" aria-hidden="true"><img src="images/logo.jpg" alt="" /></span><span>Stroi<span>Hub</span></span></div>
+        <div class="auth-brand"><span class="brand-mark" aria-hidden="true"><img src="images/logo.png" alt="" /></span><span>Stroi<span>Hub</span></span></div>
         <h2 id="auth-title">Влезте във вашия профил</h2>
         <p class="auth-subtitle" id="auth-subtitle">Влезте, за да разглеждате профилите на специалистите.</p>
         <div class="auth-tabs" role="tablist">
@@ -569,8 +572,9 @@
       </section>
     </div>
     <div class="toast" id="toast" role="status"></div>
-    <script src="service-icons.js?v=20261128-uploaded-service-icons"></script>
+    <script src="service-icons.js?v=20261129-service-icon-design"></script>
+    <script src="generated-avatars.js?v=20261129-profile-photo-category-match"></script>
     <script src="availability-calendar.js?v=20261125-availability-period"></script>
-    <script src="app.js?v=20261128-password-visibility"></script>
+    <script src="app.js?v=20261129-profile-link-photo-match"></script>
   </body>
 </html>
