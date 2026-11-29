@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="dashboard.css?v=20261122-professional-portraits" />
     <link rel="stylesheet" href="auth-pages.css?v=20261128-registration-stars" />
     <link rel="stylesheet" href="ui-refresh.css?v=20261122-preview-5" />
-    <script src="auth-pages.js?v=20261128-no-project-upload" defer></script>
+    <script src="auth-pages.js?v=20261129-valid-phone-format" defer></script>
     <script src="location-select.js?v=20261118-region-cities-v2" defer></script>
     <script src="professional-registration.js?v=20261128-no-project-upload" defer></script>
   </head>
@@ -39,7 +39,7 @@
               <label><span>Собствено име <span class="required-mark">*</span></span><input required name="firstName" minlength="1" maxlength="50" autocomplete="given-name" /></label>
               <label><span>Фамилия <span class="required-mark">*</span></span><input required name="lastName" minlength="1" maxlength="50" autocomplete="family-name" /></label>
               <label><span>Имейл адрес <span class="required-mark">*</span></span><input required type="email" name="email" maxlength="254" autocomplete="email" placeholder="name@example.com" /></label>
-              <label><span>Телефонен номер <span class="required-mark">*</span></span><span class="phone-input-row"><input class="country-code-search" list="country-codes" name="phoneCountryCode" value="+359" autocomplete="off" placeholder="Търси държава или код" aria-label="Търси код на държавата" /><datalist id="country-codes"></datalist><input required type="tel" name="phoneNumber" maxlength="16" pattern="[0-9\s]{7,16}" title="Въведи телефонен номер без код на държавата." inputmode="tel" autocomplete="tel-national" placeholder="888 123 456" /></span><input type="hidden" name="phone" /><span class="registration-help">Избери държава или код и въведи номера си.</span></label>
+              <label><span>Телефонен номер <span class="required-mark">*</span></span><span class="phone-input-row"><input class="country-code-search" list="country-codes" name="phoneCountryCode" value="+359" autocomplete="off" placeholder="Търси държава или код" aria-label="Търси код на държавата" /><datalist id="country-codes"></datalist><input required type="tel" name="phoneNumber" maxlength="24" pattern="[0-9\s]{7,24}" title="Въведи телефонен номер без код на държавата." inputmode="tel" autocomplete="tel-national" placeholder="0888 123 456" /></span><input type="hidden" name="phone" /><span class="registration-help">Въведи номера с или без началната 0; тя се обработва автоматично за България.</span></label>
               <label><span>Парола <span class="required-mark">*</span></span><div class="password-field"><input required type="password" name="password" minlength="8" maxlength="128" autocomplete="new-password" /><button type="button" data-toggle-password aria-label="Покажи паролата" aria-pressed="false">Покажи</button></div><span class="registration-help">8–128 символа, главна и малка буква и поне една цифра.</span></label>
               <label><span>Повтори паролата <span class="required-mark">*</span></span><div class="password-field"><input required type="password" name="confirmPassword" minlength="8" maxlength="128" autocomplete="new-password" /><button type="button" data-toggle-password aria-label="Покажи паролата" aria-pressed="false">Покажи</button></div></label>
             </div>

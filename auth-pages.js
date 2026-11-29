@@ -109,11 +109,11 @@ function validateRegistrationFields(form) {
   const phoneNumber = form.elements.phoneNumber;
   if (phoneNumber) {
     const countryCode = form.elements.phoneCountryCode.value.match(/\+\d+/)?.[0] || "";
-    phone.value = `${countryCode}${phoneNumber.value.replace(/\D/g, "")}`;
+    phone.value = normalizeInternationalPhone(`${countryCode}${phoneNumber.value.replace(/\D/g, "")}`);
     phoneNumber.setCustomValidity(
       !phoneNumber.value || isValidInternationalPhone(phone.value)
         ? ""
-        : "Въведи валиден телефонен номер."
+        : "Въведи валиден телефонен номер за избраната държава."
     );
   } else {
     phone.value = normalizeInternationalPhone(phone.value);
@@ -212,16 +212,25 @@ function normalizeInternationalPhone(value) {
   const trimmed = value.trim();
   if (!trimmed) return "";
   const compact = trimmed.replace(/[\s().-]/g, "");
-  if (compact.startsWith("+")) return compact;
-  if (compact.startsWith("00")) return `+${compact.slice(2)}`;
-  return `+${compact}`;
+  const international = compact.startsWith("+")
+    ? compact
+    : compact.startsWith("00")
+    ? `+${compact.slice(2)}`
+    : `+${compact}`;
+  return international.startsWith("+3590")
+    ? `+359${international.slice(5)}`
+    : international;
 }
 
 function isValidInternationalPhone(value) {
   const digits = value.startsWith("+") ? value.slice(1) : "";
-  if (!/^[1-9]\d{9,11}$/.test(digits)) return false;
-  return [...countryCallingCodes].some((code) =>
-    digits.startsWith(code) && digits.length - code.length === 9);
+  if (!/^[1-9]\d{6,14}$/.test(digits)) return false;
+  const countryCode = [...countryCallingCodes].find((code) => digits.startsWith(code));
+  if (!countryCode) return false;
+  const nationalNumber = digits.slice(countryCode.length);
+  return countryCode === "359"
+    ? /^[2-9]\d{6,8}$/.test(nationalNumber)
+    : nationalNumber.length >= 4;
 }
 
 function readImageFile(file) {

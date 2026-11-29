@@ -1737,7 +1737,7 @@ static bool IsProfessionalCategory(string category) =>
 static bool IsValidPhone(string phone)
 {
     var normalized = NormalizePhone(phone);
-    if (!System.Text.RegularExpressions.Regex.IsMatch(normalized, @"^\+[1-9]\d{9,11}$"))
+    if (!System.Text.RegularExpressions.Regex.IsMatch(normalized, @"^\+[1-9]\d{6,14}$"))
         return false;
     var digits = normalized[1..];
     var countryCallingCodes = "1 7 20 27 30 31 32 33 34 36 39 40 41 43 44 45 46 47 48 49 " +
@@ -1756,7 +1756,14 @@ static bool IsValidPhone(string phone)
         "960 961 962 963 964 965 966 967 968 970 971 972 973 974 975 976 977 " +
         "992 993 994 995 996 998";
     return countryCallingCodes.Split(' ').Any(code =>
-        digits.StartsWith(code, StringComparison.Ordinal) && digits.Length - code.Length == 9);
+    {
+        if (!digits.StartsWith(code, StringComparison.Ordinal))
+            return false;
+        var nationalNumber = digits[code.Length..];
+        return code == "359"
+            ? System.Text.RegularExpressions.Regex.IsMatch(nationalNumber, @"^[2-9]\d{6,8}$")
+            : nationalNumber.Length >= 4;
+    });
 }
 
 static bool IsValidEmail(string? email)
@@ -1787,8 +1794,13 @@ static bool IsValidPassword(string? password) =>
     password.Any(char.IsLower) &&
     password.Any(char.IsDigit);
 
-static string NormalizePhone(string? phone) =>
-    System.Text.RegularExpressions.Regex.Replace(phone?.Trim() ?? "", @"[\s().-]", "");
+static string NormalizePhone(string? phone)
+{
+    var normalized = System.Text.RegularExpressions.Regex.Replace(phone?.Trim() ?? "", @"[\s().-]", "");
+    return normalized.StartsWith("+3590", StringComparison.Ordinal)
+        ? normalized.Remove(4, 1)
+        : normalized;
+}
 
 static bool IsValidRegion(string? region) =>
     region is "Благоевград" or "Бургас" or "Варна" or "Велико Търново" or
