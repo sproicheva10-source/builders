@@ -108,12 +108,14 @@ function validateRegistrationFields(form) {
   const phone = form.elements.phone;
   const phoneNumber = form.elements.phoneNumber;
   if (phoneNumber) {
-    const countryCode = form.elements.phoneCountryCode.value.match(/\+\d+/)?.[0] || "";
+    const countryCodeInput = form.elements.phoneCountryCode.value.trim();
+    const countryCodeMatch = countryCodeInput.match(/^\+?([1-9]\d{0,2})$/);
+    const countryCode = countryCodeMatch ? `+${countryCodeMatch[1]}` : "";
     phone.value = normalizeInternationalPhone(`${countryCode}${phoneNumber.value.replace(/\D/g, "")}`);
     phoneNumber.setCustomValidity(
       !phoneNumber.value || isValidInternationalPhone(phone.value)
         ? ""
-        : "Въведи валиден телефонен номер за избраната държава."
+        : "Въведи валиден код на държавата и телефонен номер."
     );
   } else {
     phone.value = normalizeInternationalPhone(phone.value);
