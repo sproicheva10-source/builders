@@ -1645,10 +1645,16 @@ static bool EnsureDemoProfessionals(AppData data, string contentRoot)
             changed = true;
         }
 
-        var photoPath = Path.Combine(contentRoot, "images", "professionals", profile.Photo);
+        var profilePhotosPath = Path.Combine(contentRoot, "images", "profiles");
+        var profilePhotoFileName = new[] { ".jpg", ".png" }
+            .Select(extension => profile.Name + extension)
+            .FirstOrDefault(fileName => File.Exists(Path.Combine(profilePhotosPath, fileName)))
+            ?? throw new FileNotFoundException(
+                $"Profile photo for demo professional '{profile.Name}' was not found.",
+                Path.Combine(profilePhotosPath, profile.Name));
         var profilePhoto = user.ProfilePhoto.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase)
             ? user.ProfilePhoto
-            : File.Exists(photoPath) ? "/images/professionals/" + profile.Photo : "";
+            : "/images/profiles/" + Uri.EscapeDataString(profilePhotoFileName);
         var description = profile.Description;
         if (user.Name != profile.Name || user.City != profile.City || user.Region != profile.Region ||
             user.PrimaryCategory != profile.Category || user.Experience != profile.Experience ||

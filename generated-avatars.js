@@ -1,31 +1,34 @@
 function getGeneratedProfessionalPhotoUrl(serviceCategory, identity = "") {
+  const photo = fileName => `images/profiles/${encodeURIComponent(fileName)}`;
   const photosByCategory = {
-    "Боядисване": ["images/generated-professionals/painter.jpg"],
-    "ВиК услуги": ["images/generated-professionals/plumber.jpg"],
+    "Боядисване": ["Иван Петров.png", "Димитър Колев.png", "Милен Стоянов.png"].map(photo),
+    "ВиК услуги": ["Георги Димитров.png", "Стефан Василев.png", "Васил Николов.jpg"].map(photo),
     "Дограма и остъкляване": [
-      "images/generated-professionals/window-installer.jpg",
-      "images/generated-professionals/window-installer-balcony.jpg",
-      "images/generated-professionals/window-installer-drill.jpg"
-    ],
-    "Електро услуги": ["images/generated-professionals/construction-worker.jpg"],
+      "Мартин Георгиев.jpg",
+      "Стоян Христов.jpg",
+      "Владимир Радев.jpg"
+    ].map(photo),
+    "Електро услуги": ["Николай Иванов.png", "Росен Маринов.jpg", "Калин Петров.png"].map(photo),
     "Монтажи": [
-      "images/generated-professionals/door-installer.jpg",
-      "images/generated-professionals/window-installer-drill.jpg"
-    ],
+      "Александър Николов.png",
+      "Йордан Георгиев.jpg",
+      "Борислав Иванов.png"
+    ].map(photo),
     "Почистване": [
-      "images/generated-professionals/cleaning-man.jpg",
-      "images/generated-professionals/cleaning-woman.jpg"
-    ],
+      "Христо Михайлов.jpg",
+      "Елена Иванова.jpg",
+      "Мария Георгиева.jpg"
+    ].map(photo),
     "Ремонти": [
-      "images/generated-professionals/tiler.jpg",
-      "images/generated-professionals/drywall-installer.jpg",
-      "images/generated-professionals/door-installer.jpg"
-    ],
+      "Даниел Петров.jpg",
+      "Тодор Димитров.jpg",
+      "Красимир Ангелов.jpg"
+    ].map(photo),
     "Строителство": [
-      "images/generated-professionals/construction-worker.jpg",
-      "images/generated-professionals/tiler.jpg",
-      "images/generated-professionals/drywall-installer.jpg"
-    ]
+      "Петър Стоянов.jpg",
+      "Георги Тодоров.png",
+      "Атанас Великов.jpg"
+    ].map(photo)
   };
   const photos = Object.prototype.hasOwnProperty.call(photosByCategory, serviceCategory)
     ? photosByCategory[serviceCategory]
