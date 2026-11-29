@@ -38,7 +38,7 @@ async function loadUsers() {
     return counts;
   }, {});
   const highestRoleCount = Math.max(1, ...Object.values(roleCounts));
-  ["client","professional","company","admin"].forEach((role) => {
+  ["client","professional","admin"].forEach((role) => {
     const row = document.querySelector(`[data-role-row="${role}"]`);
     if (!row) return;
     const count = roleCounts[role] || 0;

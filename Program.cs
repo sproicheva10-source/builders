@@ -262,10 +262,26 @@ app.MapGet("/api/account/portfolio", (HttpRequest httpRequest) =>
     var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
     if (userId is null) return Results.Unauthorized();
     lock (dataLock)
+    {
+        var user = data.Users.FirstOrDefault(candidate => candidate.Id == userId);
         return Results.Ok(data.PortfolioProjects.Where(project => project.UserId == userId)
             .OrderByDescending(project => project.CreatedAt)
-            .Select(project => new { project.Id, project.Title, project.Category, ServiceCategory = GetServiceCategories(project.Category).FirstOrDefault(), project.Description, project.Budget, project.DurationDays, project.Image, project.CreatedAt })
+            .Select(project => new
+            {
+                project.Id,
+                project.Title,
+                project.Category,
+                ServiceCategory = GetServiceCategories(project.Category).FirstOrDefault(),
+                project.Description,
+                project.Budget,
+                project.DurationDays,
+                Image = string.IsNullOrWhiteSpace(project.Image)
+                    ? (user is null ? null : GetDemoProjectImage(user))
+                    : project.Image,
+                project.CreatedAt
+            })
             .ToList());
+    }
 });
 
 app.MapPost("/api/account/portfolio", (HttpRequest httpRequest, PortfolioRequest request) =>
@@ -476,7 +492,19 @@ app.MapGet("/api/professionals/{userId}", (string userId) =>
             .ToList();
         var portfolio = data.PortfolioProjects.Where(project => project.UserId == userId)
             .OrderByDescending(project => project.CreatedAt)
-            .Select(project => new { project.Title, project.Category, ServiceCategory = GetServiceCategories(project.Category).FirstOrDefault(), project.Description, project.Budget, project.DurationDays, project.Image, project.CreatedAt })
+            .Select(project => new
+            {
+                project.Title,
+                project.Category,
+                ServiceCategory = GetServiceCategories(project.Category).FirstOrDefault(),
+                project.Description,
+                project.Budget,
+                project.DurationDays,
+                Image = string.IsNullOrWhiteSpace(project.Image)
+                    ? GetDemoProjectImage(user)
+                    : project.Image,
+                project.CreatedAt
+            })
             .ToList();
         return Results.Ok(new { id = user.Id, name = user.Name, role = user.Role, isDemo = IsDemoProfessional(user), city = user.City, cities = GetProfessionalCities(user, professionalListings), busyDates = GetProfessionalBusyDates(data, user).Select(date => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ToList(), region = user.Region, additionalCities = user.AdditionalCities, description = user.ProfileDescription, experience = user.Experience, primaryCategory = user.PrimaryCategory, categories = user.Categories, services = user.Services, workPreference = user.WorkPreference, professionalLink = user.ProfessionalLink, profilePhoto = user.ProfilePhoto, portfolioPhotos = user.PortfolioPhotos, reviews = GetProfileReviews(data, user), listings, portfolio });
     }
@@ -1263,8 +1291,7 @@ static void SaveDemoReviews(IDbContextFactory<StroiHubDbContext> dbFactory, List
 
 static PublishedReview[] GetDemoReviews(User professional)
 {
-    if (!IsDemoProfessional(professional) ||
-        !int.TryParse(professional.Email.AsSpan("demo-pro-".Length, 2), out var number))
+    if (!TryGetDemoProfileNumber(professional, out var number))
         return [];
 
     var review = number switch
@@ -1587,20 +1614,34 @@ static bool EnsureDemoProfessionals(AppData data, string contentRoot)
             profileNumber is < 1 or > 24 ||
             !demoProfileNumbers.Add(profileNumber))
             throw new InvalidOperationException("Demo professional photos must map uniquely to profile-01 through profile-24.");
-        var email = $"demo-pro-{profileNumber:D2}@example.invalid";
+        var email = profileNumber == 1
+            ? "master@stroihub.bg"
+            : $"demo-pro-{profileNumber:D2}@example.invalid";
+        const string demoPassword = "Master123!";
         var user = data.Users.FirstOrDefault(candidate =>
-            candidate.Email.Equals(email, StringComparison.OrdinalIgnoreCase));
+            candidate.Email.Equals(email, StringComparison.OrdinalIgnoreCase) ||
+            (profileNumber == 1 && candidate.Email.Equals("demo-pro-01@example.invalid", StringComparison.OrdinalIgnoreCase)));
         if (user is null)
         {
             user = new User
             {
                 Id = Guid.NewGuid().ToString("N"),
                 Email = email,
-                Password = HashPassword(Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))),
+                Password = HashPassword(demoPassword),
                 Role = "professional",
                 CreatedAt = DateTimeOffset.UtcNow
             };
             data.Users.Add(user);
+            changed = true;
+        }
+        else if (!VerifyPassword(demoPassword, user.Password))
+        {
+            user.Password = HashPassword(demoPassword);
+            changed = true;
+        }
+        if (!user.Email.Equals(email, StringComparison.OrdinalIgnoreCase))
+        {
+            user.Email = email;
             changed = true;
         }
 
@@ -1647,8 +1688,37 @@ static bool EnsureDemoProfessionals(AppData data, string contentRoot)
 }
 
 static bool IsDemoProfessional(User user) =>
-    user.Email.StartsWith("demo-pro-", StringComparison.OrdinalIgnoreCase) &&
-    user.Email.EndsWith("@example.invalid", StringComparison.OrdinalIgnoreCase);
+    TryGetDemoProfileNumber(user, out _);
+
+static bool TryGetDemoProfileNumber(User user, out int profileNumber)
+{
+    if (user.Email.Equals("master@stroihub.bg", StringComparison.OrdinalIgnoreCase))
+    {
+        profileNumber = 1;
+        return true;
+    }
+    if (user.Email.StartsWith("demo-pro-", StringComparison.OrdinalIgnoreCase) &&
+        user.Email.EndsWith("@example.invalid", StringComparison.OrdinalIgnoreCase) &&
+        int.TryParse(user.Email.AsSpan("demo-pro-".Length, 2), NumberStyles.None, CultureInfo.InvariantCulture, out profileNumber))
+        return profileNumber is >= 1 and <= 24;
+
+    profileNumber = 0;
+    return false;
+}
+
+static string? GetDemoProjectImage(User user)
+{
+    if (!TryGetDemoProfileNumber(user, out var profileNumber))
+        return null;
+
+    var tableNumberByProfileNumber = new[]
+    {
+        7, 8, 9, 4, 5, 6, 1, 2, 3, 16, 17, 18,
+        10, 11, 12, 13, 14, 15, 19, 20, 21, 22, 23, 24
+    };
+    var tableNumber = tableNumberByProfileNumber[profileNumber - 1];
+    return $"/images/projects/project_{tableNumber:D2}.jpg";
+}
 
 static bool EnsureDemoPortfolioProjects(AppData data)
 {
@@ -1684,20 +1754,34 @@ static bool EnsureDemoPortfolioProjects(AppData data)
         throw new InvalidOperationException($"Expected {projectSeeds.Length} demo professionals, found {demoProfessionals.Count}.");
 
     var changed = false;
+    var tableNumberByProfileNumber = new[]
+    {
+        7, 8, 9, 4, 5, 6, 1, 2, 3, 16, 17, 18,
+        10, 11, 12, 13, 14, 15, 19, 20, 21, 22, 23, 24
+    };
     foreach (var professional in demoProfessionals)
     {
-        if (!int.TryParse(professional.Email.AsSpan("demo-pro-".Length, 2), NumberStyles.None, CultureInfo.InvariantCulture, out var profileNumber) ||
-            profileNumber is < 1 or > 24)
+        if (!TryGetDemoProfileNumber(professional, out var profileNumber))
             throw new InvalidOperationException($"Demo professional email '{professional.Email}' has an invalid profile number.");
         var seed = projectSeeds[profileNumber - 1];
+        var tableNumber = tableNumberByProfileNumber[profileNumber - 1];
+        var projectImage = $"/images/projects/project_{tableNumber:D2}.jpg";
         var existingProject = data.PortfolioProjects.FirstOrDefault(project => project.UserId == professional.Id);
         if (existingProject is not null)
         {
+            var changedExistingProject = false;
             if (existingProject.Id == $"demo-portfolio-{profileNumber:D2}" && existingProject.DurationDays is null)
             {
                 existingProject.DurationDays = seed.DurationDays;
-                changed = true;
+                changedExistingProject = true;
             }
+            if (existingProject.Image != projectImage)
+            {
+                existingProject.Image = projectImage;
+                changedExistingProject = true;
+            }
+            if (changedExistingProject)
+                changed = true;
             continue;
         }
 
@@ -1714,6 +1798,7 @@ static bool EnsureDemoPortfolioProjects(AppData data)
             Description = seed.Description,
             Budget = seed.Budget,
             DurationDays = seed.DurationDays,
+            Image = projectImage,
             CreatedAt = DateTimeOffset.UtcNow
         });
         changed = true;
