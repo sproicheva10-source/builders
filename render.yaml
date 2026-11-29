@@ -1,8 +1,9 @@
 services:
   - type: web
-    name: stroihub
+    name: StroiHub
     runtime: docker
     plan: 0.5c-512mb
+    region: frankfurt
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /health
