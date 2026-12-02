@@ -1,0 +1,43 @@
+function getGeneratedProfessionalPhotoUrl(serviceCategory, identity = "") {
+  const photo = fileName => `images/profiles/${encodeURIComponent(fileName)}`;
+  const photosByCategory = {
+    "Боядисване": ["Иван Петров.png", "Димитър Колев.png", "Милен Стоянов.png"].map(photo),
+    "ВиК услуги": ["Георги Димитров.png", "Стефан Василев.png", "Васил Николов.jpg"].map(photo),
+    "Дограма и остъкляване": [
+      "Мартин Георгиев.jpg",
+      "Стоян Христов.jpg",
+      "Владимир Радев.jpg"
+    ].map(photo),
+    "Електро услуги": ["Николай Иванов.png", "Росен Маринов.jpg", "Калин Петров.png"].map(photo),
+    "Монтажи": [
+      "Александър Николов.png",
+      "Йордан Георгиев.jpg",
+      "Борислав Иванов.png"
+    ].map(photo),
+    "Почистване": [
+      "Христо Михайлов.jpg",
+      "Елена Иванова.jpg",
+      "Мария Георгиева.jpg"
+    ].map(photo),
+    "Ремонти": [
+      "Даниел Петров.jpg",
+      "Тодор Димитров.jpg",
+      "Красимир Ангелов.jpg"
+    ].map(photo),
+    "Строителство": [
+      "Петър Стоянов.jpg",
+      "Георги Тодоров.png",
+      "Атанас Великов.jpg"
+    ].map(photo)
+  };
+  const photos = Object.prototype.hasOwnProperty.call(photosByCategory, serviceCategory)
+    ? photosByCategory[serviceCategory]
+    : photosByCategory["Строителство"];
+  const identityKey = String(identity);
+  let hash = 2166136261;
+  for (let index = 0; index < identityKey.length; index += 1) {
+    hash ^= identityKey.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return photos[(hash >>> 0) % photos.length];
+}

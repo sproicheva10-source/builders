@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="bg">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Клиентски профил в StroiHub — намерете специалисти и следете заявките си." />
+    <title>Моят профил</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="dashboard.css?v=20261129-profile-photo-both-roles" />
+    <link rel="stylesheet" href="ui-refresh.css?v=20261129-unified-icon-backgrounds" />
+    <link rel="stylesheet" href="availability-calendar.css?v=20261125-availability-period" />
+  </head>
+  <body data-dashboard="client">
+    <a class="skip-link" href="#main-content">Към основното съдържание</a>
+    <header class="dashboard-header">
+      <a class="brand" href="index.html" aria-label="Начална страница">
+        <span class="brand-mark"><img src="images/logo.png" alt="" /></span>
+        <span class="brand-name">StroiHub</span>
+      </a>
+      <nav class="header-links" aria-label="Навигация в клиентския профил">
+        <a class="active" href="#overview" aria-current="page"><span class="dashboard-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/></svg></span>Начало</a>
+        <a href="#requests"><span class="dashboard-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8m-8 4h5"/></svg></span>Моите заявки</a>
+        <a href="#favorites"><span class="dashboard-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 8.7c0 5.2-8.8 10.1-8.8 10.1S3.2 13.9 3.2 8.7a4.5 4.5 0 0 1 8.8-1.3 4.5 4.5 0 0 1 8.8 1.3Z"/></svg></span>Любими</a>
+        <a href="#activity"><span class="dashboard-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></span>Известия</a>
+        <a href="#profile"><span class="dashboard-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Профил</a>
+      </nav>
+      <div class="header-user">
+        <a class="profile-shortcut" href="#profile" aria-label="Отвори настройките на профила" title="Настройки на профила"><span class="header-avatar" data-user-initials aria-hidden="true"></span></a>
+        <span class="header-user-copy"><strong data-user-name></strong><small>Клиентски профил</small></span>
+        <button class="text-button" type="button" data-logout><svg class="logout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>Изход</button>
+      </div>
+    </header>
+
+    <div class="dashboard-layout">
+      <main class="dashboard-main" id="main-content" tabindex="-1">
+        <section class="welcome-panel" id="overview">
+          <div class="welcome-copy">
+            <h1>Здравейте, <span data-first-name></span>!</h1>
+            <p>Добре дошли отново в StroiHub.</p>
+          </div>
+        </section>
+
+        <section class="search-panel panel" id="search">
+          <div class="section-title">
+            <div><span class="eyebrow">ТЪРСЕНЕ</span><h2>Намери специалист</h2></div>
+          </div>
+          <form class="search-form" id="specialist-search">
+            <label>Услуга
+              <select name="service">
+                <option value="">Всички услуги</option>
+                <option>ВиК услуги</option>
+                <option>Електро услуги</option>
+                <option>Боядисване</option>
+                <option>Строителство</option>
+                <option>Ремонти</option>
+                <option>Монтажи</option>
+                <option>Дограма и остъкляване</option>
+                <option>Почистване</option>
+              </select>
+            </label>
+            <label>Населено място
+              <select name="city">
+                <option value="">Всички населени места</option>
+              </select>
+            </label>
+            <button class="button button-primary" type="submit">Намери специалист</button>
+          </form>
+          <p class="form-feedback" id="search-feedback" role="status">Избери услуга или град, за да стесниш резултатите.</p>
+        </section>
+
+        <section class="dashboard-section" id="categories">
+          <div class="section-title">
+            <div><span class="eyebrow">РАЗГЛЕДАЙ</span><h2>Категории услуги</h2></div>
+            <a class="section-link" href="index.html#services">Всички категории</a>
+          </div>
+          <div class="category-grid">
+            <a class="category-tile" href="#specialists" data-category-filter="ВиК услуги"><span class="category-tile-icon" data-service-icon="ВиК услуги" aria-hidden="true"></span><span>ВиК услуги</span></a>
+            <a class="category-tile" href="#specialists" data-category-filter="Електро услуги"><span class="category-tile-icon" data-service-icon="Електро услуги" aria-hidden="true"></span><span>Електро услуги</span></a>
+            <a class="category-tile" href="#specialists" data-category-filter="Боядисване"><span class="category-tile-icon" data-service-icon="Боядисване" aria-hidden="true"></span><span>Боядисване</span></a>
+            <a class="category-tile" href="#specialists" data-category-filter="Ремонти"><span class="category-tile-icon" data-service-icon="Ремонти" aria-hidden="true"></span><span>Ремонти</span></a>
+          </div>
+        </section>
+
+        <section class="dashboard-section" id="specialists">
+          <div class="section-title">
+            <div><span class="eyebrow">ПОДБРАНИ ЗА ТЕБ</span><h2>Нашите специалисти</h2></div>
+            <a class="section-link" href="index.html#services">Категории услуги</a>
+          </div>
+          <div class="professional-grid" id="professional-grid" aria-live="polite"></div>
+          <p class="empty-state" id="no-results">Все още няма публикувани профили. Опитай отново по-късно.</p>
+        </section>
+
+        <section class="dashboard-section" id="requests">
+          <div class="section-title">
+            <div><span class="eyebrow">ТВОИТЕ ПРОЕКТИ</span><h2>Моите заявки</h2></div>
+            <a class="button button-primary button-small" href="#specialists">Избери майстор</a>
+          </div>
+          <div class="request-list" id="request-list" aria-live="polite"><p class="empty-copy">Зареждане на запитванията…</p></div>
+        </section>
+
+        <section class="dashboard-section two-column-section">
+          <div class="subsection-card" id="favorites">
+            <div class="section-title compact-title"><div><span class="eyebrow">ЗАПАЗЕНИ ПРОФИЛИ</span><h2>Любими специалисти</h2></div></div>
+            <div class="favorite-list" id="favorite-list"><p class="empty-copy">Запази профил, за да го намериш лесно по-късно.</p></div>
+          </div>
+          <div class="subsection-card" id="activity">
+            <div class="section-title compact-title"><div><span class="eyebrow">ПОСЛЕДНИ НОВИНИ</span><h2>Известия</h2></div></div>
+            <ul class="activity-list" id="activity-list" aria-live="polite"><li><div><p>Няма нови известия.</p></div></li></ul>
+          </div>
+        </section>
+
+        <section class="dashboard-section profile-settings panel" id="profile">
+          <div class="section-title"><div><span class="eyebrow">ЛИЧНИ ДАННИ</span><h2>Профил и настройки</h2></div></div>
+          <form class="settings-form" id="client-profile-form">
+            <div class="profile-photo-editor full-field">
+              <div class="profile-photo-preview">
+                <img id="client-profile-photo-preview" alt="" hidden />
+                <span id="client-profile-photo-initials" aria-hidden="true"></span>
+              </div>
+              <div class="profile-photo-controls">
+                <label for="client-profile-photo-input">Профилна снимка</label>
+                <input id="client-profile-photo-input" name="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp" />
+                <small>JPG, PNG или WebP · до 2 MB</small>
+                <p class="form-feedback" id="profile-photo-feedback" role="status" aria-live="polite"></p>
+              </div>
+            </div>
+            <label>Име и фамилия<input name="name" required minlength="2" maxlength="100" autocomplete="name" /></label>
+            <label>Имейл адрес<input name="email" type="email" required maxlength="254" autocomplete="email" /></label>
+            <label>Телефон<input name="phone" type="tel" maxlength="40" autocomplete="tel" /></label>
+            <label>Населено място<input name="city" maxlength="80" autocomplete="address-level2" /></label>
+            <label class="settings-toggle"><input name="requestNotifications" type="checkbox" checked /><span>Известия за отговори по заявките</span></label>
+            <label class="settings-toggle"><input name="reviewNotifications" type="checkbox" checked /><span>Известия за отзиви и съобщения</span></label>
+            <button class="button button-primary button-small" type="submit">Запази промените</button>
+            <p class="form-feedback" id="profile-feedback" role="status"></p>
+          </form>
+        </section>
+
+        <footer class="dashboard-footer"><a href="index.html">StroiHub</a><span>Въпроси? <a href="index.html#contact">Свържи се с нас</a></span><a href="index.html#faq">Помощ и често задавани въпроси</a></footer>
+      </main>
+    </div>
+
+    <dialog class="dashboard-dialog" id="request-dialog" aria-labelledby="request-dialog-title">
+      <form class="dialog-form" id="new-request-form">
+        <button class="dialog-close" type="button" aria-label="Затвори" data-close-dialog>Затвори</button>
+        <span class="eyebrow">НОВ ПРОЕКТ</span><h2 id="request-dialog-title">Изпрати заявка</h2>
+        <p>Опиши проекта си. Запитването ще бъде изпратено до избрания специалист.</p>
+        <label>Избран специалист<input name="professionalName" readonly placeholder="Избери майстор от профила му" /></label>
+        <input name="professionalId" type="hidden" />
+        <label>Услуга<select name="service" required disabled><option value="">Първо избери майстор</option></select></label>
+        <label>Населено място<select name="city" required disabled><option value="">Първо избери майстор</option></select></label>
+        <label>Описание на проекта<textarea name="description" required rows="4" maxlength="2000" placeholder="Каква работа трябва да бъде извършена?"></textarea></label>
+        <label>Избран период<input class="availability-calendar-date" name="preferredPeriodDisplay" readonly placeholder="Избери начало и край на периода" /></label>
+        <input name="preferredPeriod" type="hidden" />
+        <div class="availability-calendar" data-availability-calendar>
+          <div class="availability-calendar-heading">
+            <strong data-calendar-month></strong>
+            <div class="availability-calendar-navigation">
+              <button type="button" data-calendar-previous aria-label="Предишен месец">‹</button>
+              <button type="button" data-calendar-next aria-label="Следващ месец">›</button>
+            </div>
+          </div>
+          <div class="availability-calendar-weekdays" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Нд</span></div>
+          <div class="availability-calendar-days" data-calendar-days role="group" aria-label="Избери начална и крайна дата за периода"></div>
+          <div class="availability-calendar-legend"><span><i></i> Свободен ден</span><span class="busy"><i></i> Зает период</span></div>
+          <p class="availability-calendar-status" data-calendar-status role="status"></p>
+        </div>
+        <label>Телефон за контакт<input name="phone" type="tel" autocomplete="tel" required maxlength="40" /></label>
+        <button class="button button-primary" type="submit">Изпрати запитване</button>
+        <p class="form-feedback" id="request-feedback" role="status"></p>
+      </form>
+    </dialog>
+    <div class="toast" id="dashboard-toast" role="status" aria-live="polite"></div>
+    <script src="service-icons.js?v=20261129-service-icon-design" defer></script>
+    <script src="availability-calendar.js?v=20261125-availability-period" defer></script>
+    <script src="generated-avatars.js?v=20261129-generated-professional-photos" defer></script>
+    <script src="dashboard.js?v=20261129-profile-photo-both-roles" defer></script>
+  </body>
+</html>

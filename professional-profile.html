@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="bg">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Профил на специалист в StroiHub." />
+    <title>Профил на специалист</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="dashboard.css?v=20261128-service-icon-size" />
+    <link rel="stylesheet" href="auth-pages.css?v=20261122-responsive-accessibility-2" />
+    <link rel="stylesheet" href="ui-refresh.css?v=20261128-profile-service-section" />
+    <script src="generated-avatars.js?v=20261129-profile-photo-category-match" defer></script>
+    <script src="professional-profile.js?v=20261129-service-task-icons-v2" defer></script>
+  </head>
+  <body class="professional-profile-page" data-profile-page>
+    <a class="skip-link" href="#main-content">Към основното съдържание</a>
+    <header class="dashboard-header public-profile-header">
+      <a class="brand" href="index.html" aria-label="StroiHub — начална страница"><span class="brand-mark"><img src="images/logo.png" alt="" /></span><span class="profile-header-wordmark">Stroi<span>Hub</span></span></a>
+      <div class="header-user" id="profile-header-user"></div>
+    </header>
+    <main class="dashboard-main public-profile-main" id="main-content" tabindex="-1">
+      <p class="form-feedback" id="profile-feedback" role="status" aria-live="polite">Зареждане на профила…</p>
+      <section class="panel profile-summary public-profile-summary" id="professional-profile" hidden>
+        <img class="profile-photo" id="profile-image" src="images/platform-overview.jpg" alt="" />
+        <div class="profile-summary-copy public-profile-copy">
+          <span class="eyebrow">ПРОФЕСИОНАЛЕН ПРОФИЛ</span>
+          <h1 id="profile-name"></h1>
+          <p class="profile-location" id="profile-location">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z" /><circle cx="12" cy="9" r="2.4" /></svg>
+            <span id="profile-location-text"></span>
+          </p>
+          <div class="profile-facts" id="profile-facts"></div>
+          <p class="profile-description" id="profile-description"></p>
+          <p class="profile-description profile-details" id="profile-details"></p>
+        </div>
+        <div class="card-actions public-profile-actions">
+          <button class="button button-primary" type="button" id="send-request">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6a7.5 7.5 0 1 1 17-3.5Z" /></svg>
+            <span>Изпрати запитване</span>
+          </button>
+          <button class="button button-outline" type="button" id="favorite-profile">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 4.2-8.8 10-8.8 10s-8.8-5.8-8.8-10a4.7 4.7 0 0 1 8.8-2.3 4.7 4.7 0 0 1 8.8 2.3Z" /></svg>
+            <span>Добави в любими</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="dashboard-section public-profile-section" id="profile-services" hidden>
+        <div class="section-title"><div><span class="eyebrow">ПРЕДЛАГАНИ УСЛУГИ</span><h2>Услуги и обслужван район</h2></div></div>
+        <div class="professional-grid" id="profile-listings"></div>
+      </section>
+
+      <section class="dashboard-section public-profile-section" id="profile-portfolio" hidden>
+        <div class="section-title">
+          <div>
+            <span class="eyebrow">ГАЛЕРИЯ</span>
+            <h2>Завършени проекти</h2>
+            <p class="public-profile-section-copy" id="profile-portfolio-caption"></p>
+          </div>
+        </div>
+        <div class="portfolio-grid public-profile-gallery-grid" id="profile-portfolio-list"></div>
+      </section>
+
+      <section class="dashboard-section public-profile-section public-profile-reviews" id="profile-reviews" hidden>
+        <div class="section-title">
+          <div><span class="eyebrow">ОТЗИВИ</span><h2>Отзиви от клиенти</h2></div>
+          <div class="review-summary" id="profile-reviews-summary"></div>
+        </div>
+        <div class="profile-reviews-list" id="profile-reviews-list"></div>
+      </section>
+
+      <section class="dashboard-section panel review-compose" id="review-compose" hidden>
+        <div class="section-title">
+          <div><span class="eyebrow">ТВОЯТА ОЦЕНКА</span><h2>Остави мнение</h2></div>
+        </div>
+        <form id="profile-review-form">
+          <label>Приключена услуга
+            <select name="projectId" required></select>
+          </label>
+          <label>Оценка
+            <select name="rating" required>
+              <option value="5">5 — Отлично</option>
+              <option value="4">4 — Много добре</option>
+              <option value="3">3 — Добре</option>
+              <option value="2">2 — Незадоволително</option>
+              <option value="1">1 — Лошо</option>
+            </select>
+          </label>
+          <label>Твоето мнение
+            <textarea name="comment" rows="4" minlength="10" maxlength="1000" required placeholder="Сподели впечатленията си от приключената услуга."></textarea>
+          </label>
+          <p class="form-feedback" id="profile-review-feedback" role="status" aria-live="polite"></p>
+          <button class="button button-primary" type="submit">Публикувай мнение</button>
+        </form>
+      </section>
+    </main>
+    <footer class="site-footer public-profile-site-footer">
+      <div class="footer-brand">
+        <a class="brand footer-brand-link" href="index.html">
+          <span class="brand-mark" aria-hidden="true"><img src="images/logo.png" alt="" /></span>
+          <span class="footer-wordmark">Stroi<span>Hub</span></span>
+        </a>
+      </div>
+      <div class="footer-column">
+        <a href="terms.html">Общи условия</a>
+        <a href="privacy.html">Политика за поверителност</a>
+      </div>
+    </footer>
+    <div class="footer-bottom public-profile-footer-bottom">
+      <p><span>Сайтът е създаден за НЕТИТ "Джон Атанасов" 2026/2027.</span><span>Автори: Николай Гьошев и София Пройчева</span></p>
+    </div>
+    <div class="toast" id="dashboard-toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
