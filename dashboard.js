@@ -18,6 +18,8 @@ let favoriteIds = [];
 let isPreviewMode = false;
 let selectedRequestProfessional = null;
 let clientRequestCalendar = null;
+const clientReviewDialog = document.querySelector("#review-dialog");
+const clientReviewForm = document.querySelector("#client-review-form");
 
 function readStoredValue(key, fallback) {
   const value = localStorage.getItem(`${storagePrefix}_${key}`);
@@ -378,7 +380,7 @@ function renderProfessionalCards(service = "", city = "") {
       .filter((rating) => Number.isFinite(rating) && rating >= 1 && rating <= 5);
     if (ratings.length) {
       const average = ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length;
-      content.append(createTextElement("p", "rating-line", `★ ${average.toFixed(1)} · ${ratings.length} отзива`));
+      content.append(createTextElement("p", "rating-line", `Оценка ${average.toFixed(1)} / 5 · ${ratings.length} отзива`));
     }
     content.append(
       createTextElement("p", "", professional.city),
@@ -824,12 +826,64 @@ function renderClientRequests(requests) {
     if (request.professionalId) profileLink.href = `professional-profile.html?id=${encodeURIComponent(request.professionalId)}`;
     else profileLink.href = "#specialists";
     meta.append(profileLink);
+    if (request.status === "Приключено" && !request.hasReview) {
+      const reviewButton = createTextElement("button", "button button-outline button-small", "Остави отзив");
+      reviewButton.type = "button";
+      reviewButton.addEventListener("click", () => openClientReviewDialog(request));
+      meta.append(reviewButton);
+    } else if (request.status === "Приключено" && request.hasReview) {
+      meta.append(createTextElement("span", "review-submitted-status", "Отзивът е публикуван"));
+    }
     card.append(heading, detail, description);
     if (offerSummary) card.append(offerSummary);
     card.append(meta);
     list.append(card);
   });
   renderClientActivity(requests);
+}
+
+function openClientReviewDialog(request) {
+  if (!clientReviewDialog || !clientReviewForm) return;
+  clientReviewForm.reset();
+  clientReviewForm.elements.projectId.value = request.id;
+  clientReviewForm.elements.projectName.value =
+    `${request.service || "Услуга"} · ${request.professionalName || "Майстор"}`;
+  document.querySelector("#client-review-feedback").textContent = "";
+  clientReviewDialog.showModal();
+}
+
+function initializeClientReviewForm() {
+  if (!clientReviewDialog || !clientReviewForm) return;
+  const feedback = document.querySelector("#client-review-feedback");
+  clientReviewDialog.querySelector("[data-close-review-dialog]")?.addEventListener("click", () => clientReviewDialog.close());
+  clientReviewDialog.addEventListener("click", (event) => {
+    if (event.target === clientReviewDialog) clientReviewDialog.close();
+  });
+  clientReviewForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const submit = clientReviewForm.querySelector('button[type="submit"]');
+    const values = new FormData(clientReviewForm);
+    submit.disabled = true;
+    feedback.textContent = "";
+    try {
+      await apiRequest("/api/account/reviews", {
+        method:"POST",
+        headers:{...apiHeaders(), "Content-Type":"application/json"},
+        body:JSON.stringify({
+          projectId:values.get("projectId"),
+          rating:Number(values.get("rating")),
+          comment:values.get("comment")
+        })
+      });
+      clientReviewDialog.close();
+      await loadClientRequests();
+      showToast("Отзивът е публикуван.");
+    } catch (error) {
+      feedback.textContent = error.message;
+    } finally {
+      submit.disabled = false;
+    }
+  });
 }
 
 function renderClientActivity(requests) {
@@ -1682,7 +1736,7 @@ async function initializeProfessionalReviews() {
         createTextElement("span", "", new Date(review.createdAt).toLocaleDateString("bg-BG"))
       );
       heading.append(avatar, identity);
-      const rating = createTextElement("span", "review-rating", `${"★".repeat(review.rating)}${"☆".repeat(5 - review.rating)}`);
+      const rating = createTextElement("span", "review-rating", `Оценка ${review.rating} / 5`);
       rating.setAttribute("aria-label", `Оценка ${review.rating} от 5`);
       card.append(heading, rating, createTextElement("p", "", review.comment));
       list.append(card);
@@ -1740,6 +1794,7 @@ if (dashboardToken && parsedUser && !dashboardUser) {
     if (!isPreviewMode) {
       initializeClientProfile();
       initializeClientRequests();
+      initializeClientReviewForm();
       void loadClientRequests();
     }
     const professionalId = new URLSearchParams(window.location.search).get("professionalId");

@@ -17,9 +17,11 @@ const portfolioList = document.querySelector("#profile-portfolio-list");
 const portfolioCaption = document.querySelector("#profile-portfolio-caption");
 const profileToast = document.querySelector("#dashboard-toast");
 const profileHeaderUser = document.querySelector("#profile-header-user");
+const leaveReviewButton = document.querySelector("#leave-review");
 
 function getRepairTaskIconDataUrl(service, category) {
   const task = `${service || ""} ${category || ""}`.toLocaleLowerCase("bg");
+  const palette = {background:"#eef8fc", foreground:"#0786c7"};
   let glyph;
   if (/плочк|фаянс|теракот/.test(task)) {
     glyph = '<rect x="34" y="34" width="60" height="60" rx="4"/><path d="M64 34v60M34 64h60"/>';
@@ -46,7 +48,15 @@ function getRepairTaskIconDataUrl(service, category) {
   } else {
     glyph = '<path d="m42 41 45 45M37 36l11-11 16 16-11 11zM82 81l12 12M82 39 43 78M77 34l11 11-11 11-11-11zM42 78l-8 8"/>';
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><circle cx="64" cy="64" r="54" fill="#b9f1df"/><g fill="none" stroke="#075b5d" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${glyph}</g></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+    <defs>
+      <filter id="iconDepth" x="-30%" y="-30%" width="160%" height="160%">
+        <feDropShadow dx="0" dy="3" stdDeviation="2.2" flood-color="#075985" flood-opacity=".24"/>
+      </filter>
+    </defs>
+    <circle cx="64" cy="64" r="54" fill="${palette.background}"/>
+    <g filter="url(#iconDepth)" fill="none" stroke="${palette.foreground}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">${glyph}</g>
+  </svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
@@ -131,8 +141,7 @@ function renderProfileReviews(reviews) {
   if (realReviews.length) {
     const average = realReviews.reduce((sum, review) => sum + review.rating, 0) / realReviews.length;
     profileReviewsSummary.append(
-      Object.assign(document.createElement("span"), {className:"review-summary-star",textContent:"★"}),
-      Object.assign(document.createElement("strong"), {textContent:average.toFixed(1)}),
+      Object.assign(document.createElement("strong"), {textContent:`Оценка ${average.toFixed(1)} / 5`}),
       Object.assign(document.createElement("span"), {textContent:`(${realReviews.length} ${realReviews.length === 1 ? "отзив" : "отзива"})`})
     );
   } else if (demoCount) {
@@ -161,7 +170,7 @@ function renderProfileReviews(reviews) {
     heading.className = "public-review-top";
     const rating = document.createElement("span");
     rating.className = "review-rating";
-    rating.textContent = `${"★".repeat(review.rating)}${"☆".repeat(5 - review.rating)}`;
+    rating.textContent = `Оценка ${review.rating} / 5`;
     rating.setAttribute("aria-label", `Оценка ${review.rating} от 5`);
     const date = document.createElement("span");
     date.className = "review-date";
@@ -227,6 +236,47 @@ async function loadEligibleReviewProjects() {
     reviewComposeSection.hidden = false;
   }
 }
+
+leaveReviewButton?.addEventListener("click", async () => {
+  const token = localStorage.getItem("stroihub_token") || sessionStorage.getItem("stroihub_token");
+  const user = getStoredProfileUser();
+  if (!token || !user) {
+    sessionStorage.setItem("stroihub_login_return", location.pathname + location.search);
+    location.href = "login.html";
+    return;
+  }
+  if (user.role !== "client") {
+    profileReviewFeedback.textContent = "Само клиентски профил може да остави отзив за майстор.";
+    reviewComposeSection.hidden = false;
+    reviewComposeSection.scrollIntoView({behavior:"smooth", block:"center"});
+    return;
+  }
+
+  try {
+    const response = await fetch(`/api/account/reviews/eligible/${encodeURIComponent(profileId)}`, {
+      headers:profileAuthHeaders()
+    });
+    const projects = await response.json().catch(() => []);
+    if (!response.ok) throw new Error(projects.message || "Завършените услуги не бяха заредени.");
+    if (!projects.length) {
+      profileReviewFeedback.textContent = "Отзив може да се добави след приключена услуга, свързана с твоята заявка.";
+      reviewComposeSection.hidden = false;
+      reviewComposeSection.scrollIntoView({behavior:"smooth", block:"center"});
+      return;
+    }
+    const selector = profileReviewForm.elements.projectId;
+    selector.replaceChildren(new Option("Избери приключена услуга", ""));
+    projects.forEach((project) => {
+      selector.add(new Option(`${project.service || "Услуга"} · ${project.city || "населено място"}`, project.id));
+    });
+    profileReviewFeedback.textContent = "";
+    reviewComposeSection.hidden = false;
+    reviewComposeSection.scrollIntoView({behavior:"smooth", block:"center"});
+  } catch (error) {
+    profileReviewFeedback.textContent = error.message;
+    reviewComposeSection.hidden = false;
+  }
+});
 
 profileReviewForm.addEventListener("submit", async (event) => {
   event.preventDefault();

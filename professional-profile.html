@@ -44,6 +44,10 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 4.2-8.8 10-8.8 10s-8.8-5.8-8.8-10a4.7 4.7 0 0 1 8.8-2.3 4.7 4.7 0 0 1 8.8 2.3Z" /></svg>
             <span>Добави в любими</span>
           </button>
+          <button class="button button-outline public-profile-review-button" type="button" id="leave-review">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z" /></svg>
+            <span>Остави отзив</span>
+          </button>
         </div>
       </section>
 
@@ -69,31 +73,30 @@
           <div class="review-summary" id="profile-reviews-summary"></div>
         </div>
         <div class="profile-reviews-list" id="profile-reviews-list"></div>
-      </section>
-
-      <section class="dashboard-section panel review-compose" id="review-compose" hidden>
-        <div class="section-title">
-          <div><span class="eyebrow">ТВОЯТА ОЦЕНКА</span><h2>Остави мнение</h2></div>
-        </div>
-        <form id="profile-review-form">
-          <label>Приключена услуга
-            <select name="projectId" required></select>
-          </label>
-          <label>Оценка
-            <select name="rating" required>
-              <option value="5">5 — Отлично</option>
-              <option value="4">4 — Много добре</option>
-              <option value="3">3 — Добре</option>
-              <option value="2">2 — Незадоволително</option>
-              <option value="1">1 — Лошо</option>
-            </select>
-          </label>
-          <label>Твоето мнение
-            <textarea name="comment" rows="4" minlength="10" maxlength="1000" required placeholder="Сподели впечатленията си от приключената услуга."></textarea>
-          </label>
-          <p class="form-feedback" id="profile-review-feedback" role="status" aria-live="polite"></p>
-          <button class="button button-primary" type="submit">Публикувай мнение</button>
-        </form>
+        <section class="review-compose" id="review-compose" hidden>
+          <div class="section-title">
+            <div><span class="eyebrow">ТВОЯТА ОЦЕНКА</span><h2>Остави мнение</h2></div>
+          </div>
+          <form id="profile-review-form">
+            <label>Приключена услуга
+              <select name="projectId" required></select>
+            </label>
+            <label>Оценка
+              <select name="rating" required>
+                <option value="5">5 — Отлично</option>
+                <option value="4">4 — Много добре</option>
+                <option value="3">3 — Добре</option>
+                <option value="2">2 — Незадоволително</option>
+                <option value="1">1 — Лошо</option>
+              </select>
+            </label>
+            <label>Твоето мнение
+              <textarea name="comment" rows="4" minlength="10" maxlength="1000" required placeholder="Сподели впечатленията си от приключената услуга."></textarea>
+            </label>
+            <p class="form-feedback" id="profile-review-feedback" role="status" aria-live="polite"></p>
+            <button class="button button-primary" type="submit">Публикувай мнение</button>
+          </form>
+        </section>
       </section>
     </main>
     <footer class="site-footer public-profile-site-footer">

@@ -171,6 +171,29 @@
         <p class="form-feedback" id="request-feedback" role="status"></p>
       </form>
     </dialog>
+    <dialog class="dashboard-dialog" id="review-dialog" aria-labelledby="review-dialog-title">
+      <form class="dialog-form" id="client-review-form">
+        <button class="dialog-close" type="button" aria-label="Затвори" data-close-review-dialog>Затвори</button>
+        <span class="eyebrow">ОТЗИВ ЗА МАЙСТОР</span>
+        <h2 id="review-dialog-title">Остави мнение</h2>
+        <input name="projectId" type="hidden" />
+        <label>Услуга и майстор<input name="projectName" readonly /></label>
+        <label>Оценка
+          <select name="rating" required>
+            <option value="5">5 — Отлично</option>
+            <option value="4">4 — Много добре</option>
+            <option value="3">3 — Добре</option>
+            <option value="2">2 — Незадоволително</option>
+            <option value="1">1 — Лошо</option>
+          </select>
+        </label>
+        <label>Твоят отзив
+          <textarea name="comment" rows="3" minlength="10" maxlength="1000" required placeholder="Сподели впечатленията си от услугата."></textarea>
+        </label>
+        <button class="button button-primary" type="submit">Публикувай отзив</button>
+        <p class="form-feedback" id="client-review-feedback" role="status" aria-live="polite"></p>
+      </form>
+    </dialog>
     <div class="toast" id="dashboard-toast" role="status" aria-live="polite"></div>
     <script src="service-icons.js?v=20261129-service-icon-design" defer></script>
     <script src="availability-calendar.js?v=20261125-availability-period" defer></script>

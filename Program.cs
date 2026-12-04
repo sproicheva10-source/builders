@@ -40,15 +40,15 @@ if (EnsureAdminAccount(data))
     dataChanged = true;
 if (EnsureDemoLoginAccounts(data))
     dataChanged = true;
+if (EnsureDemoReviewerAccounts(data))
+    dataChanged = true;
 if (EnsureProfessionalListings(data))
     dataChanged = true;
 if (EnsureDemoPortfolioProjects(data))
     dataChanged = true;
 if (EnsureDemoProjects(data))
     dataChanged = true;
-List<Review> demoReviewsAdded = app.Environment.IsDevelopment()
-    ? EnsureDemoClientReviews(data)
-    : [];
+List<Review> demoReviewsAdded = EnsureDemoClientReviews(data);
 if (dataChanged)
     SaveData(dbFactory, data);
 else if (demoReviewsAdded.Count > 0)
@@ -444,53 +444,55 @@ app.MapGet("/api/professionals", (string? service, string? city) =>
 {
     lock (dataLock)
     {
-        var profiles = data.Listings
-            .Where(listing =>
-                (string.IsNullOrWhiteSpace(service) ||
-                 listing.Service.Equals(service.Trim(), StringComparison.OrdinalIgnoreCase) ||
-                 IsServiceInCategory(service.Trim(), listing.Service)) &&
-                (string.IsNullOrWhiteSpace(city) || listing.City.Contains(city.Trim(), StringComparison.OrdinalIgnoreCase)))
-            .Select(listing => new
+        var profiles = data.Users
+            .Where(user => user.Role is "professional" or "company")
+            .Select(user =>
             {
-                listing.UserId,
-                listing.Service,
-                listing.Title,
-                listing.City,
-                listing.Description,
-                listing.CreatedAt,
-                User = data.Users.FirstOrDefault(user => user.Id == listing.UserId)
-            })
-            .Where(entry => entry.User is not null && entry.User.Role is "professional" or "company")
-            .GroupBy(entry => entry.UserId)
-            .Select(group =>
-            {
-                var first = group.First();
-                var services = group
-                    .Select(entry => entry.Service)
+                var listings = data.Listings
+                    .Where(listing => listing.UserId == user.Id)
+                    .ToArray();
+                var services = listings
+                    .Select(listing => listing.Service)
+                    .Concat(user.Services)
                     .Where(value => !string.IsNullOrWhiteSpace(value))
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToArray();
+                var firstListing = listings
+                    .OrderByDescending(listing => listing.CreatedAt)
+                    .FirstOrDefault();
                 var serviceCategories = services
                     .SelectMany(GetServiceCategories)
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToArray();
                 return new
                 {
-                    id = first.UserId,
-                    name = first.User!.Name,
-                    role = first.User.Role,
-                    profilePhoto = first.User.ProfilePhoto,
-                    isDemo = IsDemoProfessional(first.User),
+                    id = user.Id,
+                    name = user.Name,
+                    role = user.Role,
+                    profilePhoto = user.ProfilePhoto,
+                    isDemo = IsDemoProfessional(user),
                     service = string.Join(" · ", services),
                     services,
                     serviceCategories,
-                    title = first.Title,
-                    city = first.City,
-                    description = first.Description,
-                    reviews = GetPublishedReviews(data, first.UserId),
-                    createdAt = group.Max(entry => entry.CreatedAt)
+                    title = firstListing?.Title ?? user.PrimaryCategory,
+                    city = user.City,
+                    description = user.ProfileDescription,
+                    reviews = GetPublishedReviews(data, user.Id),
+                    createdAt = listings.Length > 0
+                        ? listings.Max(listing => listing.CreatedAt) > user.CreatedAt
+                            ? listings.Max(listing => listing.CreatedAt)
+                            : user.CreatedAt
+                        : user.CreatedAt
                 };
             })
+            .Where(profile =>
+                profile.services.Length > 0 &&
+                (string.IsNullOrWhiteSpace(service) ||
+                 profile.services.Any(candidate =>
+                     candidate.Equals(service.Trim(), StringComparison.OrdinalIgnoreCase) ||
+                     IsServiceInCategory(service.Trim(), candidate))) &&
+                (string.IsNullOrWhiteSpace(city) ||
+                 profile.city.Contains(city.Trim(), StringComparison.OrdinalIgnoreCase)))
             .ToList();
         return Results.Ok(profiles);
     }
@@ -572,6 +574,7 @@ app.MapGet("/api/account/projects", (HttpRequest httpRequest) =>
                 project.ProfessionalId,
                 ProfessionalName = data.Users.FirstOrDefault(user => user.Id == project.ProfessionalId)?.Name ?? "",
                 project.Status,
+                HasReview = data.Reviews.Any(review => review.ProjectId == project.Id),
                 project.CreatedAt
             })
             .ToList();
@@ -1240,6 +1243,45 @@ static bool EnsureDemoLoginAccounts(AppData data)
     return changed;
 }
 
+static bool EnsureDemoReviewerAccounts(AppData data)
+{
+    var changed = false;
+    var demoClients = new[]
+    {
+        ("София Пройчева", "sofia.proicheva@stroihub.bg"),
+        ("Мария Иванова", "maria.ivanova@stroihub.bg"),
+        ("Георги Петров", "georgi.petrov@stroihub.bg"),
+        ("Елена Георгиева", "elena.georgieva@stroihub.bg"),
+        ("Димитър Стоянов", "dimitar.stoyanov@stroihub.bg")
+    };
+
+    foreach (var (name, email) in demoClients)
+    {
+        if (data.Users.Any(user =>
+                string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase)))
+            continue;
+
+        data.Users.Add(new User
+        {
+            Id = Guid.NewGuid().ToString("N"),
+            Name = name,
+            Email = email,
+            Password = HashPassword("DemoClient123!"),
+            Role = "client",
+            Phone = "",
+            City = "София",
+            Region = "София-град",
+            ProfilePhoto = "",
+            TermsAcceptedAt = DateTimeOffset.UtcNow,
+            PrivacyAcceptedAt = DateTimeOffset.UtcNow,
+            CreatedAt = DateTimeOffset.UtcNow
+        });
+        changed = true;
+    }
+
+    return changed;
+}
+
 static bool IsAdminUser(AppData data, Dictionary<string, string> tokens, object dataLock, HttpRequest request)
 {
     var userId = GetAuthorizedUserId(request, tokens, dataLock);
@@ -1635,6 +1677,30 @@ static bool EnsureProfessionalListings(AppData data)
     var changed = false;
     foreach (var user in data.Users.Where(user => user.Role is "professional" or "company"))
     {
+        var allowedServices = user.Services
+            .Where(service => !string.IsNullOrWhiteSpace(service))
+            .Select(service => service.Trim())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var removedServices = data.Listings.RemoveAll(listing =>
+            listing.UserId == user.Id &&
+            !allowedServices.Contains(listing.Service));
+        if (removedServices > 0)
+            changed = true;
+
+        var seenListings = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var listing in data.Listings
+                     .Where(listing => listing.UserId == user.Id)
+                     .ToArray())
+        {
+            var key = $"{listing.Service}\u001F{listing.City}";
+            if (seenListings.Add(key))
+                continue;
+
+            data.Listings.Remove(listing);
+            changed = true;
+        }
+
         foreach (var service in user.Services.Where(service => !string.IsNullOrWhiteSpace(service)))
         {
             var normalizedService = service.Trim();
