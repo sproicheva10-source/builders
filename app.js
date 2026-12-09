@@ -47,6 +47,20 @@ const mainNav = document.querySelector(".main-nav");
 const headerActions = document.querySelector(".header-actions");
 const siteHeader = document.querySelector(".site-header");
 
+const APP_VERSION = "2.0";
+
+function ensureAppVersion() {
+  const storedVersion = sessionStorage.getItem("stroihub_app_version");
+  if (storedVersion !== APP_VERSION) {
+    console.log("🔄 Версия на приложението се е променила. Почистване на кеша...");
+    localStorage.clear();
+    sessionStorage.clear();
+    sessionStorage.setItem("stroihub_app_version", APP_VERSION);
+  }
+}
+
+ensureAppVersion();
+
 function getAuthToken() {
   return localStorage.getItem("stroihub_token") || sessionStorage.getItem("stroihub_token");
 }

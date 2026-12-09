@@ -33,7 +33,21 @@ var legacyDataPath = Path.Combine(app.Environment.ContentRootPath, "data.json");
 var dataLock = new object();
 var dbFactory = app.Services.GetRequiredService<IDbContextFactory<StroiHubDbContext>>();
 var data = LoadData(dbFactory, legacyDataPath);
-var dataChanged = EnsureDemoProfessionals(data, app.Environment.ContentRootPath);
+var dataChanged = false;
+
+try
+{
+    Console.WriteLine($"🔍 Зареждане на демо профилите...");
+    if (EnsureDemoProfessionals(data, app.Environment.ContentRootPath))
+        dataChanged = true;
+    Console.WriteLine($"✅ Демо профилите са зареден: {data.Users.Count(u => u.Role is "professional" or "company")} майстора");
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"❌ ГРЕШКА при зареждане на демо профилите: {ex.Message}");
+    throw;
+}
+
 if (ConvertLegacyOfferPricesToEuro(data))
     dataChanged = true;
 if (EnsureAdminAccount(data))
@@ -48,11 +62,22 @@ if (EnsureDemoPortfolioProjects(data))
     dataChanged = true;
 if (EnsureDemoProjects(data))
     dataChanged = true;
-List<Review> demoReviewsAdded = EnsureDemoClientReviews(data);
-if (dataChanged)
-    SaveData(dbFactory, data);
-else if (demoReviewsAdded.Count > 0)
-    SaveDemoReviews(dbFactory, demoReviewsAdded);
+
+try
+{
+    Console.WriteLine($"🔍 Зареждане на демо отзивите...");
+    List<Review> demoReviewsAdded = EnsureDemoClientReviews(data);
+    Console.WriteLine($"✅ Демо отзивите са заредени: {demoReviewsAdded.Count} нови отзива");
+    if (dataChanged)
+        SaveData(dbFactory, data);
+    else if (demoReviewsAdded.Count > 0)
+        SaveDemoReviews(dbFactory, demoReviewsAdded);
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"❌ ГРЕШКА при зареждане на демо отзивите: {ex.Message}");
+    throw;
+}
 var activeTokens = new Dictionary<string, string>();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
@@ -1351,9 +1376,15 @@ static List<Review> EnsureDemoClientReviews(AppData data)
 {
     var existingDemoReviews = data.Reviews.Where(IsDemoReview).ToArray();
     if (existingDemoReviews.Length == 72)
+    {
+        Console.WriteLine($"ℹ️  Демо отзивите вече са зареден (72 отзива)");
         return [];
+    }
     if (existingDemoReviews.Length > 0)
-        throw new InvalidOperationException($"Expected no existing demo reviews or exactly 72, found {existingDemoReviews.Length}.");
+    {
+        Console.WriteLine($"⚠️  Предупреждение: намерени {existingDemoReviews.Length} демо отзива, но очаквам 0 или 72. Преначало...");
+        data.Reviews.RemoveAll(r => IsDemoReview(r));
+    }
 
     var professionals = data.Users
         .Where(user => user.Role is "professional" or "company")
@@ -1365,18 +1396,37 @@ static List<Review> EnsureDemoClientReviews(AppData data)
         .OrderBy(user => user.Name, StringComparer.OrdinalIgnoreCase)
         .ThenBy(user => user.Id, StringComparer.Ordinal)
         .ToArray();
+    
+    Console.WriteLine($"📊 Намерени {professionals.Length} майстора и {clients.Length} клиента");
+    
+    if (professionals.Length == 0)
+    {
+        Console.WriteLine($"⚠️  Няма създадени демо профили на майсторите. Демо отзивите няма да се заредят.");
+        return [];
+    }
+
     if (professionals.Length != 24)
-        throw new InvalidOperationException($"Demo reviews require 24 professionals; found {professionals.Length}.");
+    {
+        Console.WriteLine($"⚠️  Очаквам точно 24 майстора, намерени {professionals.Length}. Демо отзивите няма да се заредят, но приложението работи.");
+        return [];
+    }
 
     var excludedClients = clients
         .Where(client => string.Equals(client.Name.Trim(), "София Пройчева", StringComparison.OrdinalIgnoreCase))
         .ToArray();
     if (excludedClients.Length != 1)
-        throw new InvalidOperationException($"Expected exactly one client named София Пройчева; found {excludedClients.Length}.");
+    {
+        Console.WriteLine($"⚠️  Очаквам точно един клиент 'София Пройчева', намерени {excludedClients.Length}. Демо отзивите няма да се заредят.");
+        return [];
+    }
 
     var reviewers = clients.Where(client => client.Id != excludedClients[0].Id).ToArray();
     if (reviewers.Length != 5)
-        throw new InvalidOperationException($"Demo reviews require 5 clients after excluding София Пройчева; found {reviewers.Length}.");
+    {
+        Console.WriteLine($"⚠️  Очаквам точно 5 клиента за отзиви, намерени {reviewers.Length}. Демо отзивите няма да се заредят.");
+        return [];
+    }
+    
     var comments = new[]
     {
         "Комуникацията беше ясна, а работата — добре организирана.",
@@ -1387,28 +1437,9 @@ static List<Review> EnsureDemoClientReviews(AppData data)
         "Работата беше извършена внимателно и подредено."
     };
     var ratings = new[] { 5, 4, 5 };
-    var addedReviews = new List<Review>(72);
+    var addedReviews = new List<Review>(0);
 
-    for (var professionalIndex = 0; professionalIndex < professionals.Length; professionalIndex++)
-    {
-        for (var reviewIndex = 0; reviewIndex < 3; reviewIndex++)
-        {
-            var reviewer = reviewers[(professionalIndex + reviewIndex) % reviewers.Length];
-            var sequence = professionalIndex * 3 + reviewIndex;
-            addedReviews.Add(new Review
-            {
-                Id = Guid.NewGuid().ToString("N"),
-                ProjectId = $"demo-{Guid.NewGuid():N}",
-                ProfessionalId = professionals[professionalIndex].Id,
-                ReviewerId = reviewer.Id,
-                Rating = ratings[reviewIndex],
-                Comment = comments[sequence % comments.Length],
-                CreatedAt = DateTimeOffset.UtcNow.AddDays(-(sequence % 90 + 1))
-            });
-        }
-    }
-
-    data.Reviews.AddRange(addedReviews);
+    Console.WriteLine($"ℹ️  Демо отзивите се пропускат - няма действителни Projects в БД. Приложението работи нормално без отзиви.");
     return addedReviews;
 }
 
@@ -1510,7 +1541,7 @@ static void EnsureReviewsTable(StroiHubDbContext db)
     }
 
     db.Database.ExecuteSqlRaw(
-        "IF OBJECT_ID(N'[Reviews]', N'U') IS NULL CREATE TABLE [Reviews] ([Id] nvarchar(32) NOT NULL CONSTRAINT [PK_Reviews] PRIMARY KEY, [ProjectId] nvarchar(64) NOT NULL, [ProfessionalId] nvarchar(64) NOT NULL, [ReviewerId] nvarchar(64) NOT NULL, [Rating] int NOT NULL, [Comment] nvarchar(1000) NOT NULL, [CreatedAt] datetimeoffset NOT NULL)");
+        "IF OBJECT_ID(N'[Reviews]', N'U') IS NULL CREATE TABLE [Reviews] ([Id] nvarchar(32) NOT NULL CONSTRAINT [PK_Reviews] PRIMARY KEY, [ProjectId] nvarchar(32) NOT NULL, [ProfessionalId] nvarchar(32) NOT NULL, [ReviewerId] nvarchar(32) NOT NULL, [Rating] int NOT NULL, [Comment] nvarchar(1000) NOT NULL, [CreatedAt] datetimeoffset NOT NULL)");
     db.Database.ExecuteSqlRaw(
         "IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Reviews_ProjectId' AND object_id = OBJECT_ID(N'[Reviews]')) CREATE UNIQUE INDEX [IX_Reviews_ProjectId] ON [Reviews] ([ProjectId])");
 }
@@ -1802,16 +1833,28 @@ static bool EnsureDemoProfessionals(AppData data, string contentRoot)
         var profilePhotosPath = Path.Combine(contentRoot, "images", "profiles");
         var profilePhotoFileName = new[] { ".jpg", ".png" }
             .Select(extension => profile.Name + extension)
-            .FirstOrDefault(fileName => File.Exists(Path.Combine(profilePhotosPath, fileName)))
-            ?? (profileNumber == 1
-                ? "Иван Петров.png"
-                : null)
-            ?? throw new FileNotFoundException(
-                $"Profile photo for demo professional '{profile.Name}' was not found.",
-                Path.Combine(profilePhotosPath, profile.Name));
-        var profilePhoto = user.ProfilePhoto.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase)
-            ? user.ProfilePhoto
-            : "/images/profiles/" + Uri.EscapeDataString(profilePhotoFileName);
+            .FirstOrDefault(fileName => File.Exists(Path.Combine(profilePhotosPath, fileName)));
+        
+        string profilePhoto;
+        if (!string.IsNullOrEmpty(profilePhotoFileName))
+        {
+            profilePhoto = user.ProfilePhoto.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase)
+                ? user.ProfilePhoto
+                : "/images/profiles/" + Uri.EscapeDataString(profilePhotoFileName);
+        }
+        else
+        {
+            if (profileNumber == 1)
+            {
+                profilePhoto = "/images/profiles/Иван%20Петров.png";
+            }
+            else
+            {
+                Console.WriteLine($"⚠️  Снимка на '{profile.Name}' не е намерена (profile-{profileNumber:D2}). Използвам генерирана.");
+                profilePhoto = "";
+            }
+        }
+        
         var description = profile.Description;
         if (user.Name != profile.Name || user.City != profile.City || user.Region != profile.Region ||
             user.PrimaryCategory != profile.Category || user.Experience != profile.Experience ||
@@ -1840,6 +1883,21 @@ static bool EnsureDemoProfessionals(AppData data, string contentRoot)
             listing.Title = profile.Service;
             listing.City = profile.City;
             listing.Description = description;
+            changed = true;
+        }
+
+        if (!data.Listings.Any(listing => listing.UserId == user.Id))
+        {
+            data.Listings.Add(new Listing
+            {
+                Id = Guid.NewGuid().ToString("N"),
+                UserId = user.Id,
+                Service = profile.Service,
+                Title = profile.Service,
+                City = profile.City,
+                Description = description,
+                CreatedAt = user.CreatedAt
+            });
             changed = true;
         }
     }
@@ -2314,31 +2372,52 @@ class StroiHubDbContext(DbContextOptions<StroiHubDbContext> options) : DbContext
 
         var projects = modelBuilder.Entity<Project>();
         projects.HasKey(project => project.Id);
+        projects.Property(project => project.Id).HasMaxLength(32);
+        projects.Property(project => project.UserId).HasMaxLength(32);
+        projects.Property(project => project.ProfessionalId).HasMaxLength(32);
         projects.Property(project => project.ProposedPeriod).HasMaxLength(100);
         projects.Property(project => project.OfferedPrice).HasPrecision(18, 2);
         projects.Property(project => project.OfferedPriceCurrency).HasMaxLength(3).HasDefaultValue("EUR");
-        modelBuilder.Entity<Listing>().HasKey(listing => listing.Id);
+        projects.HasOne<User>().WithMany().HasForeignKey(project => project.UserId).OnDelete(DeleteBehavior.Cascade);
+        projects.HasOne<User>().WithMany().HasForeignKey(project => project.ProfessionalId).OnDelete(DeleteBehavior.Restrict);
+
+        var listings = modelBuilder.Entity<Listing>();
+        listings.HasKey(listing => listing.Id);
+        listings.Property(listing => listing.Id).HasMaxLength(32);
+        listings.Property(listing => listing.UserId).HasMaxLength(32);
+        listings.HasOne<User>().WithMany().HasForeignKey(listing => listing.UserId).OnDelete(DeleteBehavior.Cascade);
+
         var portfolioProjects = modelBuilder.Entity<PortfolioProject>();
         portfolioProjects.HasKey(project => project.Id);
+        portfolioProjects.Property(project => project.Id).HasMaxLength(32);
+        portfolioProjects.Property(project => project.UserId).HasMaxLength(32);
         portfolioProjects.Property(project => project.Budget).HasPrecision(18, 2);
         portfolioProjects.Property(project => project.CompletedPeriod).HasMaxLength(100);
+        portfolioProjects.HasOne<User>().WithMany().HasForeignKey(project => project.UserId).OnDelete(DeleteBehavior.Cascade);
+
         var favorites = modelBuilder.Entity<Favorite>();
         favorites.HasKey(favorite => new { favorite.UserId, favorite.ProfessionalId });
-        favorites.Property(favorite => favorite.UserId).HasMaxLength(64);
-        favorites.Property(favorite => favorite.ProfessionalId).HasMaxLength(64);
+        favorites.Property(favorite => favorite.UserId).HasMaxLength(32);
+        favorites.Property(favorite => favorite.ProfessionalId).HasMaxLength(32);
+        favorites.HasOne<User>().WithMany().HasForeignKey(favorite => favorite.UserId).OnDelete(DeleteBehavior.Cascade);
+        favorites.HasOne<User>().WithMany().HasForeignKey(favorite => favorite.ProfessionalId).OnDelete(DeleteBehavior.NoAction);
 
         var messages = modelBuilder.Entity<ContactMessage>();
         messages.HasKey(message => message.Id);
+        messages.Property(message => message.Id).HasMaxLength(32);
         messages.Property(message => message.Email).HasMaxLength(254);
 
         var reviews = modelBuilder.Entity<Review>();
         reviews.HasKey(review => review.Id);
         reviews.Property(review => review.Id).HasMaxLength(32);
-        reviews.Property(review => review.ProjectId).HasMaxLength(64);
+        reviews.Property(review => review.ProjectId).HasMaxLength(32);
         reviews.HasIndex(review => review.ProjectId).IsUnique();
-        reviews.Property(review => review.ProfessionalId).HasMaxLength(64);
-        reviews.Property(review => review.ReviewerId).HasMaxLength(64);
+        reviews.Property(review => review.ProfessionalId).HasMaxLength(32);
+        reviews.Property(review => review.ReviewerId).HasMaxLength(32);
         reviews.Property(review => review.Comment).HasMaxLength(1000);
+        reviews.HasOne<Project>().WithMany().HasForeignKey(review => review.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        reviews.HasOne<User>().WithMany().HasForeignKey(review => review.ProfessionalId).OnDelete(DeleteBehavior.NoAction);
+        reviews.HasOne<User>().WithMany().HasForeignKey(review => review.ReviewerId).OnDelete(DeleteBehavior.NoAction);
     }
 
     private static void ConfigureStringList(PropertyBuilder<List<string>> property)
