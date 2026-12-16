@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <None Update="*.html;*.css;*.js;*.png;locations.json;images\**\*"
+    <None Update="*.html;*.css;*.js;*.png;three-license.txt;locations.json;images\**\*"
           CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

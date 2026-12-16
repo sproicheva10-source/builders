@@ -503,6 +503,7 @@ app.MapGet("/api/professionals", (string? service, string? city) =>
                     city = user.City,
                     description = user.ProfileDescription,
                     reviews = GetPublishedReviews(data, user.Id),
+                    portfolioCount = data.PortfolioProjects.Count(project => project.UserId == user.Id),
                     createdAt = listings.Length > 0
                         ? listings.Max(listing => listing.CreatedAt) > user.CreatedAt
                             ? listings.Max(listing => listing.CreatedAt)

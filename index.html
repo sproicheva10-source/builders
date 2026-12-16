@@ -3,25 +3,28 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="StroiHub - намерете проверен майстор за вашия проект." />
+    <meta name="description" content="Открий майстор в твоя район за ВиК, електроуслуги, боядисване, монтажи, ремонти и почистване. Сравни профили и отзиви в StroiHub." />
     <title>Намери правилния майстор</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css?v=20261129-vector-location-search" />
-    <link rel="stylesheet" href="ui-refresh.css?v=20261204-neutral-category-icons" />
+    <link rel="stylesheet" href="ui-refresh.css?v=20261216-villa" />
+    <script type="module" src="villa.js?v=4"></script>
     <link rel="stylesheet" href="availability-calendar.css?v=20261125-availability-period" />
+    <link rel="stylesheet" href="home.css?v=10" />
   </head>
-  <body id="top">
+  <body id="top" class="home-page">
     <a class="skip-link" href="#main-content">Към основното съдържание</a>
     <header class="site-header">
       <a class="brand" href="index.html" aria-label="Начало">
         <span class="brand-mark" aria-hidden="true"><img src="images/logo.png" alt="" /></span>
-        <span>Stroi<span>HUb</span></span>
+        <span>Stroi<span>Hub</span></span>
       </a>
       <nav class="main-nav" id="main-nav" aria-label="Основна навигация">
         <a class="active" href="#home">Начало</a>
-        <a href="#services">Категории услуги</a>
+        <a href="#services">Услуги</a>
+        <a href="#professionals">Майстори</a>
         <a href="#how-it-works">Как работи?</a>
         <a href="#about">За нас</a>
         <a href="#faq">ЧЗВ</a>
@@ -37,8 +40,8 @@
     <main id="main-content" tabindex="-1">
       <section class="hero" id="home">
         <div class="hero-copy">
-          <h1>Всичко за твоя ремонт на едно място</h1>
-          <p class="hero-subtitle">Открий специалист според услугата и населеното място. Сравни профили и избери подходящия за теб.</p>
+          <h1>Намери майстор<br><em>в твоя район.</em></h1>
+          <p class="hero-subtitle">От смяна на кран и монтаж на осветление до цялостен ремонт. Сравни майстори по услуга и населено място.</p>
           <form class="search-panel hero-search-panel" id="search-form">
             <div class="service-picker-field" id="service-picker">
               <span class="service-picker-label" id="service-picker-label">Каква услуга търсиш?</span>
@@ -337,36 +340,19 @@
                 <p class="location-picker-empty" id="location-picker-empty" role="status" hidden>Няма намерени градове. Опитай с друго име.</p>
               </div>
             </div>
-            <button class="button button-primary" type="submit">Търси</button>
+            <button class="button button-primary" type="submit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>Търси</button>
           </form>
-          <div class="hero-actions"><button class="button button-primary" type="button" data-scroll-to="professionals">Намери майстор</button><button class="button button-outline" type="button" data-auth="register" data-auth-role="professional">Предложи услугите си</button></div>
         </div>
-        <div class="hero-art" aria-label="Снимка на майстор">
-          <img class="hero-worker" src="images/hero-worker.jpg" alt="Майстор на обект" />
-          <div class="floating-note note-top"><span><strong>Открий</strong><small>услугата за теб</small></span></div>
-          <div class="floating-note note-bottom"><strong>Сравни</strong><span>профили и<br />услуги</span></div>
-        </div>
-      </section>
-
-      <section class="platform-section" id="platform">
-        <div class="platform-copy">
-          <h2>Какво е StroiHub?</h2>
-          <div class="platform-layout">
-            <img class="platform-image" src="images/platform-overview.jpg" alt="Илюстрация ремонтни услуги" />
-            <div class="platform-message-panel">
-              <p class="platform-lead"><strong>StroiHub е онлайн платформа, която свързва хората, търсещи строителни и ремонтни услуги, с майстори, които ги предлагат.</strong></p>
-              <p>Тя обединява разнообразни специалисти и услуги в различни направления – от ВиК и електроуслуги до боядисване, строителство и цялостни ремонти.</p>
-              <p>Тук можеш лесно да откриеш специалисти според вида на услугата и населеното място, да разгледаш техните профили и да сравниш информацията за тях.</p>
-              <p>Нашата цел е да направим откриването на подходящ специалист по-лесно, по-бързо и по-достъпно, като съберем различни услуги и изпълнители на едно място.</p>
-              <p class="platform-tagline"><strong>StroiHub – мястото, където проектите срещат правилните специалисти.</strong></p>
-            </div>
-          </div>
+        <div class="hero-art villa">
+          <img src="images/villa.png?v=4" alt="Модерна двуетажна къща с панорамни прозорци, тераса и басейн" />
+          <button type="button" hidden aria-label="Пауза на строежа"></button>
+          <button type="button" class="lighting" hidden>Ден</button>
         </div>
       </section>
 
       <section class="category-section" id="services">
         <div class="section-heading">
-          <div><h2>Каква услуга търсиш?</h2><p class="section-lead">Избери категория и открий специалисти за своя ремонт или строителен проект.</p></div>
+          <div><h2>Услуги за дома</h2><p class="section-lead">Избери услуга, за да видиш майсторите, които я предлагат.</p></div>
         </div>
         <div class="category-grid">
           <button class="category-card" data-category="ВиК услуги"><span class="category-icon" data-service-icon="ВиК услуги" aria-hidden="true"></span><b>ВиК услуги</b><ul class="category-list"><li>Смяна на тръби</li><li>Монтаж на санитария</li><li>Отпушване на канали</li></ul></button>
@@ -380,30 +366,67 @@
         </div>
       </section>
 
-      <section class="professionals-section" id="professionals">
-        <div class="section-heading">
-          <div><h2>Нашите специалисти</h2></div>
-          <div class="result-count" id="result-count">Зареждане…</div>
-        </div>
-        <div class="professional-grid" id="professional-grid"></div>
-      </section>
-
       <section class="steps-section" id="how-it-works">
         <div class="steps-intro"><h2>Как работи StroiHub?</h2></div>
         <div class="steps">
-          <div class="steps-progress" role="progressbar" aria-label="Напредък през стъпките" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1"><span></span></div>
+          <div class="steps-progress" role="progressbar" aria-label="Напредък през стъпките" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1"><span></span></div>
           <button class="step active" type="button" data-step="1" aria-pressed="true"><span>01</span><h3>Избери услуга</h3><p>Посочи какво търсиш и къде.</p></button>
-          <button class="step" type="button" data-step="2" aria-pressed="false"><span>02</span><h3>Влез като клиент</h3><p>Създай профил или влез в съществуващ.</p></button>
-          <button class="step" type="button" data-step="3" aria-pressed="false"><span>03</span><h3>Сравни профили</h3><p>Виж снимки, информация и оценки.</p></button>
-          <button class="step" type="button" data-step="4" aria-pressed="false"><span>04</span><h3>Свържи се</h3><p>Избери майстор и обсъдете проекта си.</p></button>
+          <button class="step" type="button" data-step="2" aria-pressed="false"><span>02</span><h3>Сравни профили</h3><p>Разгледай проектите и оценките на майсторите.</p></button>
+          <button class="step" type="button" data-step="3" aria-pressed="false"><span>03</span><h3>Свържи се</h3><p>Влез като клиент и уточни цената и срока с избрания майстор.</p></button>
         </div>
       </section>
 
+      <section class="professionals-section" id="professionals">
+        <div class="section-heading">
+          <div><h2 id="profiles-title">Майстори</h2></div>
+          <div class="result-count" id="result-count" role="status">Зареждане…</div>
+        </div>
+        <div class="professional-grid" id="professional-grid"></div>
+        <button type="button" class="button" id="more-profiles" aria-controls="professional-grid" hidden>Виж всички майстори</button>
+      </section>
+
+      <section class="comparison" aria-labelledby="compare-title">
+        <div>
+          <h2 id="compare-title">Преди и след</h2>
+          <p id="example-summary" aria-live="polite">Сравни помещението преди монтажа с готовата Г-образна кухня с вградени уреди и осветена витрина.</p>
+          <div class="examples" role="group" aria-label="Примери за услуги">
+            <button type="button" aria-pressed="true" data-example="kitchen">Монтаж на кухня</button>
+            <button type="button" aria-pressed="false" data-example="bath">Ремонт на баня</button>
+            <button type="button" aria-pressed="false" data-example="lighting">Осветление</button>
+            <button type="button" aria-pressed="false" data-example="villa">Строителство в 3D</button>
+          </div>
+          <a href="#services">Избери услуга</a>
+        </div>
+        <div class="comparison-stage">
+          <div class="compare-view kitchen-comparison">
+            <img loading="lazy" src="images/kitchen-after-2.webp" alt="Г-образна кухня със сиви шкафове, графитен плот и осветена витрина">
+            <img loading="lazy" src="images/kitchen-before-2.webp" alt="Кухня преди монтажа">
+            <span>Преди</span><span>След</span>
+            <input type="range" min="0" max="100" value="6" aria-label="Процент от изображението преди промяната" aria-describedby="compare-help">
+          </div>
+          <div class="compare-tools">
+            <small id="compare-help">Плъзни за сравнение</small>
+            <div class="scene-controls" role="group" aria-label="Ъгъл на 3D модела" hidden>
+              <button type="button" data-turn="-1" aria-label="Завърти наляво">↶</button>
+              <button type="button" data-turn="0" aria-label="Върни началния изглед">3D</button>
+              <button type="button" data-turn="1" aria-label="Завърти надясно">↷</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="client-quotes" hidden aria-label="Отзиви от клиенти">
+        <h2>Какво споделят клиентите</h2>
+        <div class="quote-strip" tabindex="0"></div>
+      </section>
+
+      <div id="home-stats" hidden></div>
       <section class="about-section about-interactive" id="about" aria-label="За нас">
         <div class="about-panel" id="about-panel-story">
-          <div class="about-story-copy">
-            <h3>За нас</h3>
-            <p>StroiHub е уеб платформа, предназначена да свързва клиенти с майстори, предлагащи строителни, ремонтни и монтажни услуги. Основната идея на проекта е да създаде единно дигитално пространство, в което хората могат по-лесно да откриват подходящи изпълнители, да се запознават с техните услуги и опит и да осъществяват контакт с тях.</p>
+          <div class="about-story-copy" id="platform">
+            <h3>За StroiHub</h3>
+            <p>StroiHub свързва хората, които търсят помощ за дома, с местни майстори. Ако предлагаш услуги, можеш да покажеш работата си със снимки, да посочиш къде работиш и да получаваш запитвания от клиенти.</p>
+            <a href="professional-signup.html">Създай профил на майстор</a>
             <p>Авторите на проекта са Николай Гьошев от 10. клас и София Пройчева от 8. клас. И двамата са ученици в ПМГ „Константин Величков“.</p>
           </div>
           <img class="about-panel-image" src="images/authors-at-work.jpg" alt="Екип планира ремонт" />
@@ -505,7 +528,7 @@
                 <div><dt>Населено място</dt><dd id="account-profile-city"></dd></div>
                 <div><dt>Тип профил</dt><dd id="account-profile-role"></dd></div>
               </dl>
-              <button class="account-primary-action" type="button" data-account-open-view="settings">Редактирай профила <span aria-hidden="true">→</span></button>
+              <button class="account-primary-action" type="button" data-account-open-view="settings">Редактирай профила</button>
             </section>
             <section class="account-view" data-account-panel="settings" hidden>
               <div class="account-section-heading"><div><h3>Настройки</h3><p>Промени името и имейла, свързани с профила.</p></div></div>
@@ -514,7 +537,7 @@
                 <label>Имейл адрес<input required type="email" name="email" autocomplete="email" maxlength="254" /></label>
                 <label>Телефон<input type="tel" name="phone" autocomplete="tel" maxlength="40" /></label>
                 <label>Населено място<input type="text" name="city" autocomplete="address-level2" maxlength="80" /></label>
-                <button class="account-primary-action" type="submit">Запази промените <span aria-hidden="true">→</span></button>
+                <button class="account-primary-action" type="submit">Запази промените</button>
                 <p class="account-form-status" id="account-settings-status" role="status"></p>
               </form>
             </section>
@@ -551,7 +574,7 @@
                   <div class="availability-calendar-legend"><span><i></i> Свободен ден</span><span class="busy"><i></i> Зает период</span></div>
                   <p class="availability-calendar-status" data-calendar-status role="status"></p>
                 </div>
-                <button class="account-primary-action" type="submit">Изпрати заявка <span aria-hidden="true">→</span></button>
+                <button class="account-primary-action" type="submit">Изпрати заявка</button>
                 <p class="account-form-status" id="account-project-status" role="status"></p>
               </form>
               <form class="account-settings-form account-work-form" id="account-listing-form" hidden>
@@ -559,7 +582,7 @@
                 <label>Услуга<select name="service" required></select></label>
                 <label>Населено място<select name="city" required></select></label>
                 <label>Описание<textarea required name="description" rows="4" maxlength="2000" placeholder="Опиши услугите и опита си"></textarea></label>
-                <button class="account-primary-action" type="submit">Публикувай обява <span aria-hidden="true">→</span></button>
+                <button class="account-primary-action" type="submit">Публикувай обява</button>
                 <p class="account-form-status" id="account-listing-status" role="status"></p>
               </form>
             </section>
@@ -575,6 +598,6 @@
     <script src="service-icons.js?v=20261129-service-icon-design"></script>
     <script src="generated-avatars.js?v=20261129-profile-photo-category-match"></script>
     <script src="availability-calendar.js?v=20261125-availability-period"></script>
-    <script src="app.js?v=20261129-profile-link-photo-match"></script>
+    <script src="app.js?v=20261216-home10"></script>
   </body>
 </html>

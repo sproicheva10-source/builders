@@ -380,7 +380,163 @@ function closeMobileMenu() {
   menuButton.setAttribute("aria-label", "Отвори меню");
 }
 
-async function renderProfessionals() {
+function setupExamples() {
+  const view = document.querySelector(".compare-view");
+  const slider = view.querySelector("input");
+  const [after,before] = view.querySelectorAll("img");
+  const controls = document.querySelector(".scene-controls");
+  const buttons = document.querySelectorAll("[data-example]");
+  const summary = document.querySelector("#example-summary");
+  const examples = {
+    kitchen:{rendered:true, title:"Кухня", text:summary.textContent},
+    bath:{model:true, title:"Баня", text:"Виж как се променя банята с нови плочки, шкаф с мивка и стъклена душ преграда."},
+    lighting:{model:true, title:"Дневна", text:"Сравни дневната с една крушка и с новото осветление над масата и по стените."},
+    villa:{images:["images/villa.png?v=4","images/plan.png"],text:"Проследи промяната от архитектурния чертеж до готовата къща."}
+  };
+  let key = "kitchen", turn = 0, viewer;
+  const angles = [-.43,-.19,.16,.34,.49];
+  const kitchenSplit = slider.defaultValue;
+  controls.hidden = false;
+  function updateSplit() {
+    view.style.setProperty("--split",slider.value+"%");
+  }
+  slider.addEventListener("input", updateSplit);
+  let request = 0;
+  async function showAngle() {
+    const revision = ++request;
+    const item = examples[key];
+    // Both sides of a kitchen view are rendered from the same Blender camera.
+    const suffix = item.rendered ? "-" + (turn + 2) : "";
+    let images = item.images || ["after","before"].map(state => "images/"+key+"-"+state+suffix+".webp");
+    if (item.model && turn && viewer) {
+      try {
+        images = viewer.render(key,angles[turn+2]);
+      } catch {
+        viewer.release();
+        viewer = null;
+        turn = 0;
+      }
+    }
+    controls.hidden = !item.rendered && !(item.model && viewer);
+    controls.querySelector('[data-turn="-1"]').disabled = turn === -2;
+    controls.querySelector('[data-turn="1"]').disabled = turn === 2;
+    // Avoid mixing camera angles while the second image is still loading.
+    if (item.rendered) {
+      try {
+        await Promise.all(images.map(src => {
+          const image = new Image();
+          image.src = src;
+          return image.decode();
+        }));
+      } catch {
+        if (revision !== request) return;
+        if (turn !== 0) {
+          turn = 0;
+          return showAngle();
+        }
+      }
+    }
+    if (revision === request) [after.src,before.src] = images;
+  }
+  controls.querySelectorAll("button").forEach(button => button.addEventListener("click", () => {
+    const step = Number(button.dataset.turn);
+    turn = step ? turn + step : 0;
+    showAngle();
+  }));
+  buttons.forEach(button => button.addEventListener("click", () => {
+    viewer?.release();
+    key = button.dataset.example;
+    view.classList.toggle("villa-comparison",key==="villa");
+    view.classList.toggle("kitchen-comparison",key==="kitchen");
+    const item = examples[key];
+    turn = 0;
+    summary.textContent = item.text;
+    after.alt = key === "villa" ? "Завършена къща" : item.title+" след промяната";
+    before.alt = key === "villa" ? "Архитектурен чертеж" : item.title+" преди промяната";
+    slider.value = item.rendered ? kitchenSplit : 50;
+    updateSplit();
+    showAngle();
+    buttons.forEach(item => item.setAttribute("aria-pressed",String(item===button)));
+  }));
+  // Load WebGL only near the section. Posters keep the slider usable on its own.
+  if (!("IntersectionObserver" in window)) return;
+  const observer = new IntersectionObserver(async ([entry]) => {
+    if (!entry.isIntersecting) return;
+    observer.disconnect();
+    try {
+      const {createViewer} = await import("./service-scenes.js?v=4");
+      viewer = createViewer();
+      controls.hidden = !examples[key].model && !examples[key].rendered;
+    } catch {
+      controls.hidden = !examples[key].rendered;
+    }
+  },{rootMargin:"200px"});
+  observer.observe(view);
+}
+setupExamples();
+const headerBar = document.querySelector(".site-header");
+function updateHeader() {
+  headerBar.classList.toggle("scrolled", window.scrollY > 24);
+}
+window.addEventListener("scroll", updateHeader, {passive:true});
+updateHeader();
+
+function showCommunity(profiles) {
+  const people = profiles.filter(p => !p.isDemo);
+  const stats = document.querySelector("#home-stats");
+  if (!people.length || stats.childElementCount) return;
+  stats.hidden = false;
+  const totals = [
+    ["Специалисти", people.length],
+    ["Населени места", new Set(people.map(p => p.city).filter(Boolean)).size],
+    ["Проекти в портфолиата", people.reduce((n,p) => n + (p.portfolioCount || 0), 0)]
+  ];
+  for (const [label,total] of totals) {
+    if (!total) continue;
+    const item = document.createElement("div");
+    const number = document.createElement("strong");
+    item.append(number,label);
+    stats.append(item);
+    const start = performance.now();
+    function countUp(now) {
+      const progress = Math.min(1,(now-start)/900);
+      number.textContent = Math.round(total*progress);
+      if (progress < 1) requestAnimationFrame(countUp);
+    }
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) number.textContent = total;
+    else requestAnimationFrame(countUp);
+  }
+  const comments = people.flatMap(p => (p.reviews || []).filter(r => !r.isDemo && r.comment));
+  const quotes = document.querySelector("#client-quotes");
+  quotes.hidden = !comments.length;
+  comments.sort((a,b) => Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,12).forEach(review => {
+    const quote = document.createElement("blockquote");
+    const byline = document.createElement("cite");
+    byline.textContent = [review.author,review.service,review.city].filter(Boolean).join(" · ");
+    quote.append("„" + review.comment + "“",byline);
+    quotes.querySelector(".quote-strip").append(quote);
+  });
+}
+
+const moreProfiles = document.querySelector("#more-profiles");
+const profilesTitle = document.querySelector("#profiles-title");
+moreProfiles.addEventListener("click", () => {
+  const firstExtra = grid.querySelector("[hidden]");
+  for (const card of grid.children) card.hidden = false;
+  moreProfiles.hidden = true;
+  profilesTitle.textContent = "Всички майстори";
+  count.textContent = `${grid.childElementCount} резултата`;
+  firstExtra?.querySelector("a")?.focus();
+});
+function clientScore(profile) {
+  const ratings = (profile.reviews || []).filter(review => !review.isDemo);
+  return profile.isDemo || !ratings.length ? 0 : ratings.reduce((sum,r) => sum+r.rating,0)/ratings.length;
+}
+let searchVersion = 0;
+async function renderProfessionals(preview = false) {
+  const version = ++searchVersion;
+  profilesTitle.textContent = preview ? "Майстори" : "Резултати от търсенето";
+  moreProfiles.hidden = true;
   const service = serviceFilter.value;
   const selectedLocation = locationFilter.selectedOptions[0];
   const location = (selectedLocation.dataset.cityName || locationFilter.value).trim().toLocaleLowerCase("bg");
@@ -392,9 +548,21 @@ async function renderProfessionals() {
   try {
     const response = await fetch(`/api/professionals?${query}`);
     const result = await response.json().catch(() => []);
+    if (version !== searchVersion) return;
     if (!response.ok) throw new Error(result.message || "Профилите не бяха заредени.");
     professionals = result;
-    count.textContent = `${professionals.length} резултата`;
+    if (!query.toString()) showCommunity(result);
+    let limit = professionals.length;
+    if (preview && !query.toString()) {
+      professionals.sort((a,b) => clientScore(b)-clientScore(a) || Number(a.isDemo)-Number(b.isDemo));
+      const recommended = professionals.filter(p => clientScore(p) >= 4);
+      if (recommended.length) profilesTitle.textContent = "Майстори с високи оценки";
+      limit = Math.min(6,recommended.length || professionals.length);
+      moreProfiles.hidden = limit >= professionals.length;
+    }
+    count.textContent = limit < professionals.length
+      ? `Показани профили: ${limit} от ${professionals.length}`
+      : `${professionals.length} ${professionals.length === 1 ? "резултат" : "резултата"}`;
     if (!professionals.length) {
       const empty = document.createElement("div");
       empty.className = "empty-state";
@@ -402,8 +570,9 @@ async function renderProfessionals() {
       grid.append(empty);
       return;
     }
-    professionals.forEach((pro) => {
+    professionals.forEach((pro,index) => {
       const card = document.createElement("article");
+      card.hidden = index >= limit;
       card.className = "pro-card";
       const avatar = document.createElement("div");
       avatar.className = "avatar blue";
@@ -447,10 +616,20 @@ async function renderProfessionals() {
       description.className = "professional-description";
       description.textContent = pro.description.trim();
       identity.append(name, serviceLabel);
+      const reviews = (pro.reviews || []).filter(r => !r.isDemo);
+      const info = document.createElement("div");
+      info.className = "profile-details";
+      const details = [];
+      if (pro.isDemo) details.push("Демо профил");
+      if (reviews.length) details.push("★ " + (reviews.reduce((sum,r) => sum+r.rating,0)/reviews.length).toFixed(1) + " (" + reviews.length + ")");
+      if (pro.portfolioCount) details.push("Проекти: " + pro.portfolioCount);
+      info.textContent = details.join(" · ");
+      if (details.length) identity.append(info);
       card.append(avatar, identity, profile, description);
       grid.append(card);
     });
   } catch (error) {
+    if (version !== searchVersion) return;
     count.textContent = "0 резултата";
     const empty = document.createElement("div");
     empty.className = "empty-state";
@@ -789,7 +968,7 @@ document.querySelectorAll(".main-nav a").forEach((link) => link.addEventListener
   window.requestAnimationFrame(() => target.scrollIntoView({behavior:"smooth", block:"start"}));
 }));
 window.addEventListener("popstate", () => {
-  const activeHref = window.location.hash || "#platform";
+  const activeHref = window.location.hash || "#home";
   document.querySelectorAll(".main-nav a").forEach((item) => {
     item.classList.toggle("active", item.hash === activeHref);
   });
@@ -803,7 +982,7 @@ document.querySelectorAll(".step").forEach((step) => step.addEventListener("clic
   });
   const progress = document.querySelector(".steps-progress");
   progress.setAttribute("aria-valuenow", String(stepNumber));
-  progress.style.setProperty("--step-progress", `${((stepNumber - 1) / 3) * 100}%`);
+  progress.style.setProperty("--step-progress", `${((stepNumber - 1) / 2) * 100}%`);
 }));
 const benefitActions = {
   search: "Използвай търсачката, за да филтрираш майстори по услуга и град.",
@@ -1002,9 +1181,21 @@ document.querySelector("#search-form").addEventListener("submit", (event) => {
   document.querySelector("#professionals").scrollIntoView({behavior:"smooth"});
 });
 
+const categoryPhotos = {
+  "ВиК услуги":"03", "Електро услуги":"05", "Боядисване":"09", "Строителство":"10",
+  "Ремонти":"14", "Монтажи":"18", "Дограма и остъкляване":"20", "Почистване":"22"
+};
+categoryCards.forEach(card => {
+  const photo = document.createElement("img");
+  photo.src = "images/projects/project_" + categoryPhotos[card.dataset.category] + ".jpg";
+  photo.alt = "";
+  photo.loading = "lazy";
+  card.prepend(photo);
+});
 categoryCards.forEach((card) => card.addEventListener("click", () => {
   updateServicePicker(card.dataset.category);
   renderProfessionals();
+  document.querySelector("#professionals").scrollIntoView();
 }));
 
 document.querySelectorAll("[data-scroll-to]").forEach((button) => button.addEventListener("click", () => {
@@ -1055,5 +1246,5 @@ contactTopic.addEventListener("change", () => {
 });
 contactTopic.dispatchEvent(new Event("change"));
 document.querySelectorAll("[data-toast]").forEach((button) => button.addEventListener("click", () => showToast(button.dataset.toast)));
-renderProfessionals();
+renderProfessionals(true);
 updateHeaderUser();
