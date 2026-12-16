@@ -9,15 +9,16 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="dashboard.css?v=20261129-profile-photo-both-roles" />
-    <link rel="stylesheet" href="ui-refresh.css?v=20261129-unified-icon-backgrounds" />
+    <link rel="stylesheet" href="ui-refresh.css?v=20261216-buttons1" />
     <link rel="stylesheet" href="availability-calendar.css?v=20261125-availability-period" />
+    <link rel="stylesheet" href="account.css?v=3" />
   </head>
   <body data-dashboard="client">
     <a class="skip-link" href="#main-content">Към основното съдържание</a>
     <header class="dashboard-header">
       <a class="brand" href="index.html" aria-label="Начална страница">
         <span class="brand-mark"><img src="images/logo.png" alt="" /></span>
-        <span class="brand-name">StroiHub</span>
+        <span class="brand-name">Stroi<span>Hub</span></span>
       </a>
       <nav class="header-links" aria-label="Навигация в клиентския профил">
         <a class="active" href="#overview" aria-current="page"><span class="dashboard-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/></svg></span>Начало</a>
@@ -36,9 +37,11 @@
     <div class="dashboard-layout">
       <main class="dashboard-main" id="main-content" tabindex="-1">
         <section class="welcome-panel" id="overview">
+          <a class="account-avatar" href="#profile" aria-label="Редактирай профила" data-user-initials></a>
           <div class="welcome-copy">
-            <h1>Здравейте, <span data-first-name></span>!</h1>
-            <p>Добре дошли отново в StroiHub.</p>
+            <h1>Здравейте<span data-first-name></span>!</h1>
+            <p>Клиентски профил</p>
+
           </div>
         </section>
 
@@ -120,7 +123,7 @@
                 <span id="client-profile-photo-initials" aria-hidden="true"></span>
               </div>
               <div class="profile-photo-controls">
-                <label for="client-profile-photo-input">Профилна снимка</label>
+                <label for="client-profile-photo-input">Избери снимка</label>
                 <input id="client-profile-photo-input" name="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp" />
                 <small>JPG, PNG или WebP · до 2 MB</small>
                 <p class="form-feedback" id="profile-photo-feedback" role="status" aria-live="polite"></p>
@@ -198,6 +201,6 @@
     <script src="service-icons.js?v=20261129-service-icon-design" defer></script>
     <script src="availability-calendar.js?v=20261125-availability-period" defer></script>
     <script src="generated-avatars.js?v=20261129-generated-professional-photos" defer></script>
-    <script src="dashboard.js?v=20261129-profile-photo-both-roles" defer></script>
+    <script src="dashboard.js?v=20261216-account" defer></script>
   </body>
 </html>

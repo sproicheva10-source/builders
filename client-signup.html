@@ -10,15 +10,16 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="dashboard.css?v=20261122-professional-portraits" />
     <link rel="stylesheet" href="auth-pages.css?v=20261128-registration-stars" />
-    <link rel="stylesheet" href="ui-refresh.css?v=20261122-preview-5" />
+    <link rel="stylesheet" href="ui-refresh.css?v=20261216-buttons1" />
     <script src="auth-pages.js?v=20261129-country-code-without-plus" defer></script>
     <script src="location-select.js?v=20261118-region-cities-v2" defer></script>
     <script src="client-registration.js" defer></script>
+    <link rel="stylesheet" href="auth-layout.css?v=2" />
   </head>
   <body class="auth-page professional-signup-page">
     <a class="skip-link" href="#main-content">Към формата за регистрация</a>
-    <header class="auth-page-header">
-      <a class="brand" href="index.html" aria-label="Начална страница"><span class="brand-mark"><img src="images/logo.png" alt="" /></span></a>
+    <header class="auth-mast">
+      <a href="index.html" aria-label="StroiHub – начало"><img src="images/logo.png" width="46" height="46" alt="" /><span>Stroi<span>Hub</span></span></a>
     </header>
     <main class="auth-page-main" id="main-content" tabindex="-1">
       <section class="auth-page-card professional-signup-card">
@@ -75,7 +76,7 @@
 
           <div class="registration-controls">
             <button class="button button-outline" type="button" data-registration-back hidden>Назад</button>
-            <button class="button button-primary" type="button" data-registration-next>Продължи</button>
+            <button class="button button-primary" type="button" data-registration-next>Продължи <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
             <button class="button button-primary auth-page-submit" type="submit" data-registration-submit hidden>Създай профил</button>
           </div>
           <p class="auth-page-status" role="status" aria-live="polite"></p>

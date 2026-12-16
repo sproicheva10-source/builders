@@ -185,18 +185,40 @@ function updateProfessionalSummary(form) {
 function initializeSectionNavigation() {
   const links = [...document.querySelectorAll(".header-links a[href^='#']")];
   const sections = links.map((link) => document.querySelector(link.hash)).filter(Boolean);
-  if (!("IntersectionObserver" in window)) return;
-  const observer = new IntersectionObserver((entries) => {
-    const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-    if (!visible) return;
-    links.forEach((link) => {
-      const active = link.hash === `#${visible.target.id}`;
-      link.classList.toggle("active", active);
-      if (active) link.setAttribute("aria-current", "page");
-      else link.removeAttribute("aria-current");
+  if (!sections.length) return;
+  const header = document.querySelector(".dashboard-header");
+  let current, pending = false;
+  function syncSection() {
+    pending = false;
+    const top = header && getComputedStyle(header).position === "sticky" ? header.offsetHeight : 0;
+    const visible = sections.filter(section => section.getClientRects().length);
+    const target = visible.find(section => "#" + section.id === location.hash);
+    const atEnd = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+    let active = visible.filter(section => section.getBoundingClientRect().top <= top + 65).pop() || visible[0];
+    // Several short sections can share the last scroll position.
+    if (atEnd && window.scrollY > 0) {
+      active = target && target.getBoundingClientRect().top >= top - 4 ? target : visible.at(-1);
+    }
+    if (!active || active === current) return;
+    current = active;
+    links.forEach(link => {
+      const selected = link.hash === "#" + active.id;
+      link.classList.toggle("active", selected);
+      if (selected) {
+        link.setAttribute("aria-current", "page");
+        const nav = link.parentElement;
+        if (nav.scrollWidth > nav.clientWidth) nav.scrollLeft = link.offsetLeft - (nav.clientWidth - link.offsetWidth) / 2;
+      } else link.removeAttribute("aria-current");
     });
-  }, {rootMargin:"-20% 0px -65% 0px", threshold:[0, .2, .5]});
-  sections.forEach((section) => observer.observe(section));
+  }
+  function scheduleSync() {
+    if (!pending) requestAnimationFrame(syncSection);
+    pending = true;
+  }
+  for (const event of ["scroll", "resize", "hashchange"]) window.addEventListener(event, scheduleSync, {passive:true});
+  if ("ResizeObserver" in window) new ResizeObserver(scheduleSync).observe(document.querySelector(".dashboard-main"));
+  syncSection();
+
 }
 
 function initializeLogout() {
@@ -408,8 +430,7 @@ function renderProfessionalCards(service = "", city = "") {
       request.addEventListener("click", () => openRequestDialog(professional));
       actions.append(profileLink, favorite, request);
     }
-    content.append(actions);
-    card.append(image, content);
+    card.append(image, content, actions);
     grid.append(card);
   });
   const emptyState = document.querySelector("#no-results");

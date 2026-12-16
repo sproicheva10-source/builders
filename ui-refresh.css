@@ -1275,3 +1275,85 @@ body[data-dashboard="client"] #categories .category-tile-icon{
     grid-template-columns:1fr;
   }
 }
+
+/* Consistent button feedback across public pages and account screens. */
+body {
+  --action-radius: 10px;
+  --action-shadow: 0 2px 4px #07193512;
+  --action-raised: 0 5px 12px #07193524;
+}
+body :is(.button,.auth-button,.legal-home,.account-primary-action,.admin-action,.examples button,#platform a) {
+  border-radius:var(--action-radius);
+  box-shadow:var(--action-shadow);
+  font-family:"DM Sans",Arial,sans-serif;
+  font-weight:700;
+}
+body :is(.button,.auth-button,.legal-home,.account-primary-action,.admin-action,.examples button,#platform a,.role-choice,.favorite-button,.text-button,.link-button,.section-link,.registration-step,.header-links a,.account-nav-item,.admin-tab,.auth-tab,.menu-button,.dialog-close,.auth-close,.scene-controls button,.profile-photo-controls label) {
+  touch-action:manipulation;
+  transition:background-color .16s ease,color .16s ease,border-color .16s ease,
+    box-shadow .18s ease,transform .16s ease,scale .12s ease;
+}
+body :is(button:enabled,.button[href],.auth-button[href],.role-choice,.legal-home,.profile-photo-controls label) {
+  cursor:pointer;
+}
+body :is(button,.button,.auth-button,.role-choice,.legal-home,.header-links a,#platform a):focus-visible {
+  outline:3px solid #16649d;
+  outline-offset:3px;
+  box-shadow:0 0 0 3px white;
+}
+body :is(button:disabled,button[aria-disabled=true]) {
+  cursor:not-allowed;
+  box-shadow:none;
+}
+body.home-page .auth-button,body[data-profile-page] .public-profile-header .header-user .auth-button {
+  border-radius:var(--action-radius);
+  font-weight:700;
+  box-shadow:var(--action-shadow);
+}
+body.home-page .register-button,body[data-profile-page] .public-profile-header .header-user .register-button {
+  background:#ffca42;color:#071935;border:1px solid #efb52a;
+}
+body.home-page .login-button,body[data-profile-page] .public-profile-header .header-user .login-button {
+  color:#071935;border:1px solid #9faec1;background:white;
+}
+#search-form>.button,#platform a,#contact .button,#professional-profile #send-request,
+body.auth-page .auth-page-card .button-primary,body[data-dashboard] .dashboard-main .button-primary {
+  border-radius:var(--action-radius);
+  box-shadow:0 2px 4px #07193512,inset 0 -2px 0 #82530029;
+}
+body.home-page #search-form>.button{font-family:"DM Sans",Arial,sans-serif}
+body.home-page .comparison .examples button{min-height:44px;font-weight:700}
+body.home-page .examples button[aria-pressed=true]{box-shadow:inset 0 -2px 0 #82530029}
+@media (hover:hover) and (pointer:fine) {
+  body :is(.button,.auth-button,.legal-home,.admin-action,.account-primary-action,#platform a):not(:disabled,[aria-disabled=true]):hover {
+    transform:translateY(-1px);
+    box-shadow:var(--action-raised);
+  }
+  body.home-page .register-button:hover,body[data-profile-page] .public-profile-header .header-user .register-button:hover,
+  body.home-page #search-form>.button:enabled:hover,#platform a:hover,#contact .button:enabled:hover,
+  #professional-profile #send-request:enabled:hover,body.auth-page .auth-page-card .button-primary:enabled:hover,
+  body[data-dashboard] .dashboard-main .button-primary:enabled:hover {
+    background:#ffda75;color:#071935;box-shadow:var(--action-raised),inset 0 -2px 0 #82530025;
+  }
+  body.home-page .login-button:hover,body[data-profile-page] .public-profile-header .header-user .login-button:hover {
+    background:#edf3fa;border-color:#536b88;
+  }
+  body.home-page .examples button[aria-pressed=false]:hover {
+    background:#ffffff15;border-color:#ffca42;
+  }
+  #more-profiles:not([hidden]):hover{background:#193860}
+  body :is(.link-button,.text-button,.section-link):not(:disabled):hover {
+    text-decoration:underline;text-underline-offset:4px;
+  }
+}
+body :is(button:enabled,.button[href],.auth-button[href],.role-choice,.legal-home,.header-links a,#platform a,.profile-photo-controls label):not([aria-disabled=true]):active{
+  scale:.975;
+  transition-duration:65ms;
+}
+@media (prefers-reduced-motion:reduce) {
+  body :is(button,.button,.auth-button,.role-choice,.legal-home,.header-links a,#platform a,.profile-photo-controls label) {
+    transition:none!important;
+    scale:none!important;
+  }
+  body :is(.button,.auth-button,.role-choice,.legal-home,.admin-action,#platform a):hover{transform:none}
+}

@@ -1,0 +1,146 @@
+/* Professional dashboard only */
+body[data-dashboard="professional"]{
+  --dashboard-ink:var(--ink);--dashboard-muted:var(--secondary);
+  --dashboard-blue-dark:#163963;--dashboard-line:var(--line);
+  --dashboard-blue:#184971;
+}
+body[data-dashboard] .dashboard-main{max-width:1250px;padding-top:24px}
+body[data-dashboard] .dashboard-section{
+  min-width:0;margin-top:22px;padding:clamp(18px,2vw,28px);
+  border:1px solid var(--line);border-radius:16px;background:white;box-shadow:none;
+}
+body[data-dashboard] .section-title{
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:12px;margin:0 0 18px;
+}
+body[data-dashboard] .section-title h2{
+  display:flex;align-items:center;gap:11px;margin:0;
+  font:800 clamp(19px,1.6vw,23px)/1.3 Manrope,sans-serif;
+}
+.section-symbol{display:flex;color:#335679}
+.section-symbol svg{width:24px;height:24px}
+.section-total{
+  display:inline-grid;place-items:center;min-width:28px;min-height:28px;
+  padding:0 7px;border-radius:8px;background:#eaf1fa;color:#18385b;
+  font:700 14px "DM Sans",sans-serif;font-variant-numeric:tabular-nums;
+}
+body[data-dashboard] .dashboard-section .button{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:10px 16px;font:700 14px/1.35 "DM Sans",sans-serif;
+  min-height:42px;border-radius:9px;white-space:normal;
+}
+body[data-dashboard] .dashboard-section [hidden]{display:none}
+body[data-dashboard] .dashboard-section .button-outline{
+  background:white;color:var(--ink);border:1px solid #acbfd3;box-shadow:none;
+}
+body[data-dashboard] .dashboard-section .button-outline:hover{background:#edf4fc}
+.dashboard-section .text-button{font-size:14px;color:#164879;min-height:38px}
+.dashboard-section [data-remove-service],.dashboard-section [data-remove-portfolio]{color:#a52d3b}
+body[data-dashboard] .dashboard-section .empty-copy{
+  grid-column:1/-1;margin:0;padding:22px 18px;text-align:left;
+  font:15px/1.55 "DM Sans",sans-serif;color:var(--secondary);
+  background:#f5f8fc;border:0;border-radius:10px;
+}
+#reviews{border:0;box-shadow:none;background:none;padding:0}
+.rating-summary{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--secondary)}
+.rating-summary strong:not(:empty){background:#fff3ca;border-radius:7px;padding:5px 10px;color:var(--ink)}
+#professional-reviews-list{gap:0}
+#reviews .review-card{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;padding:18px 0;border-top:1px solid var(--line);border-bottom:0}
+#reviews .review-card p{grid-column:1/-1;margin:0}
+#reviews .review-card p,#reviews .review-identity strong{font-size:15px;line-height:1.55}
+#reviews .review-identity span,#reviews .review-rating{font-size:13px;color:var(--secondary)}
+#reviews .review-avatar-placeholder{background:var(--ink);color:white}
+#requests .request-list,#service-list{gap:0}
+#requests .incoming-request,#service-list .managed-service{
+  padding:20px 0;border:0;border-top:1px solid var(--line);
+  border-radius:0;box-shadow:none;overflow-wrap:anywhere;
+}
+#requests .incoming-request:last-child,#service-list .managed-service:last-child{padding-bottom:0}
+.dashboard-section :is(.incoming-request,.managed-service,.portfolio-card) h3{
+  font:800 17px/1.4 Manrope,sans-serif;color:var(--ink);overflow-wrap:anywhere;
+}
+.dashboard-section :is(.incoming-request,.managed-service,.portfolio-card) p{
+  font-size:14px;line-height:1.6;color:var(--secondary);overflow-wrap:anywhere;
+}
+.dashboard-section :is(.service-tag,.status){font-size:12px;font-weight:700}
+.dashboard-section .service-tag{color:#22466d;background:#edf4fc}
+.dashboard-section :is(.request-meta,.managed-service small,.portfolio-card small){font-size:13px;color:var(--secondary)}
+#requests .request-actions{gap:10px;flex-wrap:wrap}
+#requests .incoming-request .request-description{color:var(--ink);font-size:16px}
+#portfolio-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr));gap:18px}
+#portfolio-grid .portfolio-card{display:block;border:1px solid var(--line);box-shadow:none;border-radius:12px}
+#portfolio-grid .portfolio-card>img{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover}
+#portfolio-grid .portfolio-card>div{padding:16px}
+#portfolio-grid .portfolio-card-actions{border-top:1px solid var(--line);padding-top:6px;justify-content:space-between}
+body[data-dashboard] .dashboard-section .inline-form{
+  margin-top:18px;padding:22px;gap:16px;background:#f4f7fb;border:0;border-radius:12px;box-shadow:none;
+}
+.dashboard-section .inline-form h3{font:800 19px Manrope,sans-serif}
+.dashboard-section .inline-form :is(label,legend){font-size:14px;color:var(--ink);min-width:0}
+.dashboard-section .inline-form :is(input:not([type=checkbox],[type=radio]),select,textarea){
+  width:100%;min-width:0;min-height:46px;font:400 16px "DM Sans",sans-serif;
+  background-color:white;border:1px solid #aebed0;border-radius:9px;color:var(--ink);
+}
+.dashboard-section .inline-form :disabled{opacity:.68}
+.dashboard-section .inline-form fieldset{min-width:0}
+#service-options .choice-option{display:flex;align-items:center;gap:8px;min-height:40px;padding:7px 12px;border:1px solid #c9d6e4;border-radius:8px;background:white;cursor:pointer}
+#service-options .choice-option:has(:checked){background:#fff4d2;border-color:#d49d14}
+#service-options input[type=checkbox]{accent-color:var(--ink);width:17px;height:17px}
+#service-form-wrap .service-experience-actions,#project-form-wrap .project-period-actions{
+  grid-template-columns:1fr 1fr;gap:16px;
+}
+#service-form-wrap .service-form-actions,#project-form-wrap .project-form-actions{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+#profile-settings .profile-photo-editor{padding:4px 0 18px}
+#profile-settings .settings-toggle{cursor:pointer;font-weight:500;line-height:1.45}
+#profile-settings .settings-toggle input{width:18px;height:18px;flex:none}
+#profile-settings .form-feedback{font-size:14px}
+body[data-dashboard] .dashboard-footer{font-size:14px;color:var(--secondary);padding-block:22px;gap:16px}
+body[data-dashboard] .dashboard-footer a{color:#204873;font-size:14px}
+@media(min-width:1001px){
+  body[data-dashboard] #public-profile-menu-link{margin-top:12px;border-top:1px solid #314766;border-radius:0;padding-top:17px}
+  body[data-dashboard] .header-links{flex-shrink:0}
+}
+@media(max-width:700px){
+  body[data-dashboard] .dashboard-section{padding:16px;margin-top:16px}
+  body[data-dashboard] .section-title{gap:12px;margin-bottom:14px}
+  body[data-dashboard] .section-title h2{font-size:18px;gap:8px}
+  .section-symbol svg{width:20px;height:20px}
+  body[data-dashboard] .dashboard-section .button{font-size:14px;padding:10px 12px}
+  body[data-dashboard] .dashboard-section .empty-copy{padding:14px;font-size:14px}
+  #service-list .managed-service{grid-template-columns:56px minmax(0,1fr);align-items:start;gap:12px}
+  #service-list .managed-service img{width:56px;height:56px}
+  #service-list .managed-service-actions{grid-column:1/-1;justify-content:flex-end;gap:18px}
+  #reviews .review-card{grid-template-columns:minmax(0,1fr)}
+  #requests .request-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  #requests .request-actions .button:last-child:nth-child(odd){grid-column:1/-1}
+  #requests .request-card-heading{flex-wrap:wrap;gap:10px}
+  body[data-dashboard] .dashboard-section .inline-form{padding:14px;grid-template-columns:minmax(0,1fr)}
+  #service-form-wrap .service-experience-actions,#project-form-wrap .project-period-actions{grid-template-columns:minmax(0,1fr)}
+  .dashboard-section .inline-form :is(.service-form-actions,.project-form-actions){min-width:0}
+  .dashboard-section .inline-form .button{min-width:0}
+  #professional-profile-form{grid-template-columns:minmax(0,1fr)}
+  .dashboard-footer{flex-wrap:wrap}
+}
+@media(max-width:480px){
+  .section-title>[data-toggle-panel],.incoming-request-tools,.incoming-request-tools .button{width:100%}
+}
+.dashboard-header .header-user-copy small{color:#d0dfef}
+#requests .availability-calendar-legend{font-size:13px;color:var(--secondary)}
+#requests .request-offer-form{min-width:0}
+@media(max-width:480px){
+  #requests .request-offer-form{padding:12px 8px}
+  #requests .availability-calendar{padding:8px;min-width:0}
+}
+
+/* Keep the visible villa inside the banner, including the pool and roof. */
+body[data-dashboard="professional"] .welcome-panel{
+  min-height:clamp(200px,16.5vw,242px);
+  padding-right:42%;
+}
+body[data-dashboard="professional"] .welcome-panel::after{
+  width:40%;height:116%;top:-7%;right:1%;
+}
+@media(max-width:700px){
+  body[data-dashboard="professional"] .welcome-panel{min-height:180px;padding-right:48%}
+  body[data-dashboard="professional"] .welcome-panel::after{width:49%;right:0}
+}

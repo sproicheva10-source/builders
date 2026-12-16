@@ -2266,24 +2266,30 @@ static void SaveData(IDbContextFactory<StroiHubDbContext> dbFactory, AppData dat
 {
     using var db = dbFactory.CreateDbContext();
     using var transaction = db.Database.BeginTransaction();
-    db.Users.RemoveRange(db.Users.ToList());
-    db.Projects.RemoveRange(db.Projects.ToList());
-    db.Listings.RemoveRange(db.Listings.ToList());
-    db.PortfolioProjects.RemoveRange(db.PortfolioProjects.ToList());
-    db.Messages.RemoveRange(db.Messages.ToList());
-    db.Favorites.RemoveRange(db.Favorites.ToList());
-    db.Reviews.RemoveRange(db.Reviews.ToList());
-    db.SaveChanges();
-
-    db.Users.AddRange(data.Users);
-    db.Projects.AddRange(data.Projects);
-    db.Listings.AddRange(data.Listings);
-    db.PortfolioProjects.AddRange(data.PortfolioProjects);
-    db.Messages.AddRange(data.Messages);
-    db.Favorites.AddRange(data.Favorites);
-    db.Reviews.AddRange(data.Reviews);
+    SyncRows(db.Users, data.Users, user => user.Id);
+    SyncRows(db.Projects, data.Projects, project => project.Id);
+    SyncRows(db.Listings, data.Listings, listing => listing.Id);
+    SyncRows(db.PortfolioProjects, data.PortfolioProjects, project => project.Id);
+    SyncRows(db.Messages, data.Messages, message => message.Id);
+    SyncRows(db.Favorites, data.Favorites, favorite => (favorite.UserId, favorite.ProfessionalId));
+    SyncRows(db.Reviews, data.Reviews, review => review.Id);
     db.SaveChanges();
     transaction.Commit();
+
+    // AppData is the complete snapshot for this single server instance.
+    void SyncRows<TEntity, TKey>(DbSet<TEntity> table, List<TEntity> rows, Func<TEntity, TKey> key)
+        where TEntity : class where TKey : notnull
+    {
+        var pending = rows.ToDictionary(key);
+        foreach (var stored in table.ToList())
+        {
+            if (pending.Remove(key(stored), out var current))
+                db.Entry(stored).CurrentValues.SetValues(current);
+            else
+                table.Remove(stored);
+        }
+        table.AddRange(pending.Values);
+    }
 }
 
 static string HashPassword(string password)

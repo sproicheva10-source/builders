@@ -9,26 +9,29 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="dashboard.css?v=20261122-professional-portraits" />
     <link rel="stylesheet" href="auth-pages.css?v=20261122-responsive-accessibility-2" />
-    <link rel="stylesheet" href="ui-refresh.css?v=20261122-preview-5" />
+    <link rel="stylesheet" href="ui-refresh.css?v=20261216-buttons1" />
     <script src="auth-pages.js?v=20261128-no-project-upload" defer></script>
+    <link rel="stylesheet" href="auth-layout.css?v=2" />
   </head>
   <body class="auth-page login-page">
     <a class="skip-link" href="#main-content">Към формата за вход</a>
+    <header class="auth-mast">
+      <a href="index.html" aria-label="StroiHub – начало"><img src="images/logo.png" width="46" height="46" alt="" /><span>Stroi<span>Hub</span></span></a>
+    </header>
     <main class="auth-page-main" id="main-content" tabindex="-1">
       <section class="auth-page-card">
         <div class="login-heading">
-          <a class="brand login-brand" href="index.html" aria-label="Начална страница"><span class="brand-mark"><img src="images/logo.png" alt="" /></span></a>
-          <h1>Вход</h1>
+          <h1>Вход в StroiHub</h1>
         </div>
         <p class="login-intro">Влез, за да управляваш профила и проектите си.</p>
         <form class="auth-page-form" data-auth-form="login">
-          <label>Имейл адрес<input required type="email" name="email" maxlength="254" autocomplete="email" /></label>
+          <label>Имейл адрес<input required type="email" name="email" placeholder="name@example.com" maxlength="254" autocomplete="email" /></label>
           <label>Парола<div class="password-field"><input required type="password" name="password" minlength="6" autocomplete="current-password" /><button type="button" data-toggle-password aria-label="Покажи паролата" aria-pressed="false">Покажи</button></div></label>
           <label class="checkbox-row"><input type="checkbox" name="remember" checked /> Запомни ме на това устройство</label>
-          <button class="button button-primary auth-page-submit" type="submit">Вход</button>
+          <button class="button button-primary auth-page-submit" type="submit">Влез <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
           <p class="auth-page-status" role="status" aria-live="polite"></p>
         </form>
-        <p class="auth-page-links"><a href="signup.html">Създай профил</a></p>
+        <p class="auth-page-links">Нямаш профил? <a href="signup.html">Създай профил</a></p>
       </section>
     </main>
   </body>

@@ -389,12 +389,11 @@ function setupExamples() {
   const summary = document.querySelector("#example-summary");
   const examples = {
     kitchen:{rendered:true, title:"Кухня", text:summary.textContent},
-    bath:{model:true, title:"Баня", text:"Виж как се променя банята с нови плочки, шкаф с мивка и стъклена душ преграда."},
-    lighting:{model:true, title:"Дневна", text:"Сравни дневната с една крушка и с новото осветление над масата и по стените."},
+    bath:{images:["images/bathroom-0.webp","images/bathroom-rough.webp"], title:"Баня", text:"Проследи изграждането на банята от голи стени и ВиК изводи до напълно обзаведено помещение с душ и стъклена преграда."},
+    lighting:{images:["images/living-room-0.webp","images/living-room-rough.webp"], title:"Дневна", text:"Виж как едно празно помещение се превръща в модерна дневна с декоративна каменна стена, скрито осветление и стилно обзавеждане."},
     villa:{images:["images/villa.png?v=4","images/plan.png"],text:"Проследи промяната от архитектурния чертеж до готовата къща."}
   };
-  let key = "kitchen", turn = 0, viewer;
-  const angles = [-.43,-.19,.16,.34,.49];
+  let key = "kitchen", turn = 0;
   const kitchenSplit = slider.defaultValue;
   controls.hidden = false;
   function updateSplit() {
@@ -407,21 +406,12 @@ function setupExamples() {
     const item = examples[key];
     // Both sides of a kitchen view are rendered from the same Blender camera.
     const suffix = item.rendered ? "-" + (turn + 2) : "";
-    let images = item.images || ["after","before"].map(state => "images/"+key+"-"+state+suffix+".webp");
-    if (item.model && turn && viewer) {
-      try {
-        images = viewer.render(key,angles[turn+2]);
-      } catch {
-        viewer.release();
-        viewer = null;
-        turn = 0;
-      }
-    }
-    controls.hidden = !item.rendered && !(item.model && viewer);
+    const images = item.images || ["after","before"].map(state => "images/"+key+"-"+state+suffix+".webp");
+    controls.hidden = !item.rendered;
     controls.querySelector('[data-turn="-1"]').disabled = turn === -2;
     controls.querySelector('[data-turn="1"]').disabled = turn === 2;
     // Avoid mixing camera angles while the second image is still loading.
-    if (item.rendered) {
+    if (key !== "villa") {
       try {
         await Promise.all(images.map(src => {
           const image = new Image();
@@ -444,10 +434,8 @@ function setupExamples() {
     showAngle();
   }));
   buttons.forEach(button => button.addEventListener("click", () => {
-    viewer?.release();
     key = button.dataset.example;
     view.classList.toggle("villa-comparison",key==="villa");
-    view.classList.toggle("kitchen-comparison",key==="kitchen");
     const item = examples[key];
     turn = 0;
     summary.textContent = item.text;
@@ -458,20 +446,6 @@ function setupExamples() {
     showAngle();
     buttons.forEach(item => item.setAttribute("aria-pressed",String(item===button)));
   }));
-  // Load WebGL only near the section. Posters keep the slider usable on its own.
-  if (!("IntersectionObserver" in window)) return;
-  const observer = new IntersectionObserver(async ([entry]) => {
-    if (!entry.isIntersecting) return;
-    observer.disconnect();
-    try {
-      const {createViewer} = await import("./service-scenes.js?v=4");
-      viewer = createViewer();
-      controls.hidden = !examples[key].model && !examples[key].rendered;
-    } catch {
-      controls.hidden = !examples[key].rendered;
-    }
-  },{rootMargin:"200px"});
-  observer.observe(view);
 }
 setupExamples();
 const headerBar = document.querySelector(".site-header");
@@ -1241,7 +1215,10 @@ contactTopic.addEventListener("change", () => {
   customTopicField.hidden = !isCustomTopic;
   customTopic.disabled = !isCustomTopic;
   customTopic.required = isCustomTopic;
-  if (isCustomTopic) customTopic.focus();
+  if (isCustomTopic) requestAnimationFrame(() => {
+    // Let the browser return focus from the topic picker first.
+    if (!customTopic.disabled && document.activeElement === contactTopic) customTopic.focus();
+  });
   else customTopic.value = "";
 });
 contactTopic.dispatchEvent(new Event("change"));

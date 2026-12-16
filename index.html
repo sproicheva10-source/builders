@@ -8,11 +8,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=20261129-vector-location-search" />
-    <link rel="stylesheet" href="ui-refresh.css?v=20261216-villa" />
+    <link rel="stylesheet" href="styles.css?v=20261216-search-button" />
+    <link rel="stylesheet" href="ui-refresh.css?v=20261216-buttons1" />
     <script type="module" src="villa.js?v=4"></script>
     <link rel="stylesheet" href="availability-calendar.css?v=20261125-availability-period" />
-    <link rel="stylesheet" href="home.css?v=10" />
+    <link rel="stylesheet" href="home.css?v=20" />
   </head>
   <body id="top" class="home-page">
     <a class="skip-link" href="#main-content">Към основното съдържание</a>
@@ -392,13 +392,13 @@
           <div class="examples" role="group" aria-label="Примери за услуги">
             <button type="button" aria-pressed="true" data-example="kitchen">Монтаж на кухня</button>
             <button type="button" aria-pressed="false" data-example="bath">Ремонт на баня</button>
-            <button type="button" aria-pressed="false" data-example="lighting">Осветление</button>
+            <button type="button" aria-pressed="false" data-example="lighting">Ремонт на дневна</button>
             <button type="button" aria-pressed="false" data-example="villa">Строителство в 3D</button>
           </div>
           <a href="#services">Избери услуга</a>
         </div>
         <div class="comparison-stage">
-          <div class="compare-view kitchen-comparison">
+          <div class="compare-view">
             <img loading="lazy" src="images/kitchen-after-2.webp" alt="Г-образна кухня със сиви шкафове, графитен плот и осветена витрина">
             <img loading="lazy" src="images/kitchen-before-2.webp" alt="Кухня преди монтажа">
             <span>Преди</span><span>След</span>
@@ -421,27 +421,36 @@
       </section>
 
       <div id="home-stats" hidden></div>
-      <section class="about-section about-interactive" id="about" aria-label="За нас">
+      <section class="about-section" id="about" aria-labelledby="about-title">
         <div class="about-panel" id="about-panel-story">
           <div class="about-story-copy" id="platform">
-            <h3>За StroiHub</h3>
-            <p>StroiHub свързва хората, които търсят помощ за дома, с местни майстори. Ако предлагаш услуги, можеш да покажеш работата си със снимки, да посочиш къде работиш и да получаваш запитвания от клиенти.</p>
-            <a href="professional-signup.html">Създай профил на майстор</a>
-            <p>Авторите на проекта са Николай Гьошев от 10. клас и София Пройчева от 8. клас. И двамата са ученици в ПМГ „Константин Величков“.</p>
+            <h2 id="about-title">За Stroi<span>Hub</span></h2>
+            <p class="about-lead">Всяко преобразяване на дома започва с правилния човек.</p>
+            <p>В StroiHub можеш да намериш майстори в твоя район, да разгледаш работата им и да избереш с кого да осъществиш проекта си.</p>
+            <p>Ако си майстор, покажи завършените си обекти, посочи къде работиш и получавай запитвания от клиенти.</p>
+            <a href="professional-signup.html">Създай профил на майстор <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
           </div>
-          <img class="about-panel-image" src="images/authors-at-work.jpg" alt="Екип планира ремонт" />
+          <div class="about-photo">
+            <img src="images/authors-at-work.jpg" loading="lazy" width="1408" height="768" alt="Майстор и клиент обсъждат чертежите за ремонт на жилище" />
+          </div>
+        </div>
+        <div class="about-credits">
+          <h3>Автори на проекта</h3>
+          <p><strong>Николай Гьошев</strong> · 10. клас</p>
+          <p><strong>София Пройчева</strong> · 8. клас</p>
+          <p>ПМГ „Константин Величков“</p>
         </div>
       </section>
 
       <section class="faq-section" id="faq">
-        <div class="faq-heading"><span class="faq-accent"></span><h2>Често задавани въпроси</h2></div>
+        <div class="faq-heading"><h2>Често задавани въпроси</h2><a href="#contact">Задай въпрос <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></div>
         <div class="faq-layout">
           <div class="faq-list">
-          <details><summary><span class="faq-question"><span class="faq-icon" aria-hidden="true">1</span><span>Как да създам профил като майстор/клиент?</span></span></summary><p>Избери „Регистрирай се“ и посочи дали си клиент или майстор. Попълни име, имейл, телефон и населено място. Майсторите добавят категория, услуги, описание на опита и райони за работа; клиентите посочват основните си данни и предпочитано населено място. Приемете общите условия и политиката за поверителност, потвърдете регистрацията и влезте в профила си.</p></details>
-          <details><summary><span class="faq-question"><span class="faq-icon" aria-hidden="true">2</span><span>Как да открия майстор за моя проект?</span></span></summary><p>Избери категория услуга и населено място в търсачката. Разгледай профилите и прецизирай търсенето според конкретната работа. Преди да се свържеш, подготви кратко описание на проекта, желания срок и приблизителния бюджет.</p></details>
-          <details><summary><span class="faq-question"><span class="faq-icon" aria-hidden="true">3</span><span>Как да сравня различните майстори?</span></span></summary><p>Сравни предлаганите услуги, опита, района на работа и снимките от предишни проекти. Задай въпрос за срокове, материали, гаранции и допълнителни разходи и поискайте писмена оферта с ясен обхват.</p></details>
-          <details><summary><span class="faq-question"><span class="faq-icon" aria-hidden="true">4</span><span>Как да се свържа с избрания майстор?</span></span></summary><p>Отвори профила на майстора и използвай наличната възможност за връзка или запитване. Опиши работата, населеното място, желания срок и приложи снимки или приблизителни размери, ако има такива. Уточни цената, включените услуги и сроковете за изпълнение.</p></details>
-          <details><summary><span class="faq-question"><span class="faq-icon" aria-hidden="true">5</span><span>Къде мога да задам въпрос или да изпратя предложение?</span></span></summary><p>Посети раздела <a href="#contact">„Свържи се с нас“</a> и попълни контактната форма. Избери подходяща тема и опиши въпроса, идеята или предложението си, за да се свържем с теб.</p></details>
+          <details><summary><span class="faq-question"><span>Как да създам профил като майстор/клиент?</span></span></summary><p>Избери „Регистрирай се“ и посочи дали си клиент или майстор. Попълни име, имейл, телефон и населено място. Майсторите добавят категория, услуги, описание на опита и райони за работа; клиентите посочват основните си данни и предпочитано населено място. Приемете общите условия и политиката за поверителност, потвърдете регистрацията и влезте в профила си.</p></details>
+          <details><summary><span class="faq-question"><span>Как да открия майстор за моя проект?</span></span></summary><p>Избери категория услуга и населено място в търсачката. Разгледай профилите и прецизирай търсенето според конкретната работа. Преди да се свържеш, подготви кратко описание на проекта, желания срок и приблизителния бюджет.</p></details>
+          <details><summary><span class="faq-question"><span>Как да сравня различните майстори?</span></span></summary><p>Сравни предлаганите услуги, опита, района на работа и снимките от предишни проекти. Задай въпрос за срокове, материали, гаранции и допълнителни разходи и поискайте писмена оферта с ясен обхват.</p></details>
+          <details><summary><span class="faq-question"><span>Как да се свържа с избрания майстор?</span></span></summary><p>Отвори профила на майстора и използвай наличната възможност за връзка или запитване. Опиши работата, населеното място, желания срок и приложи снимки или приблизителни размери, ако има такива. Уточни цената, включените услуги и сроковете за изпълнение.</p></details>
+          <details><summary><span class="faq-question"><span>Къде мога да задам въпрос или да изпратя предложение?</span></span></summary><p>Посети раздела <a href="#contact">„Свържи се с нас“</a> и попълни контактната форма. Избери подходяща тема и опиши въпроса, идеята или предложението си, за да се свържем с теб.</p></details>
           </div>
         </div>
       </section>
@@ -449,15 +458,14 @@
       <section class="contact-section" id="contact">
         <div class="contact-info">
           <div class="contact-copy"><h2>Свържи се с нас</h2><p>Имаш въпрос или предложение? Изпрати ни съобщение и ще се свържем с теб.</p></div>
-          <img class="contact-visual-image" src="images/contact-illustration-new.jpg" alt="Илюстрация за контакти и съобщения" />
-        </div>
+          </div>
         <form class="contact-form" id="contact-form">
           <label class="contact-field"><span>Име</span><input required type="text" name="name" autocomplete="name" placeholder="Име и фамилия" /></label>
           <label class="contact-field"><span>Имейл</span><input required type="email" name="email" autocomplete="email" placeholder="name@example.com" /></label>
           <label class="contact-field contact-field-full"><span>Тема</span><select name="topic" id="contact-topic"><option value="Общ въпрос">Общ въпрос</option><option value="Регистрация">Регистрация</option><option value="Профили">Профили</option><option value="Предложение">Предложение</option><option value="Технически проблем">Технически проблем</option><option value="Друго">Друго</option></select></label>
           <label class="contact-field contact-field-full" id="contact-custom-topic-field" hidden><span>Напиши своя тема</span><input type="text" name="topicOther" id="contact-custom-topic" placeholder="Въведи тема" disabled /></label>
           <label class="contact-field contact-field-full"><span>Съобщение</span><textarea required name="message" placeholder="С какво можем да помогнем?"></textarea></label>
-          <button class="button button-primary" type="submit">Изпрати съобщението</button>
+          <button class="button button-primary" type="submit">Изпрати съобщението <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
           <p class="form-status" id="contact-status" role="status"></p>
         </form>
       </section>
@@ -598,6 +606,6 @@
     <script src="service-icons.js?v=20261129-service-icon-design"></script>
     <script src="generated-avatars.js?v=20261129-profile-photo-category-match"></script>
     <script src="availability-calendar.js?v=20261125-availability-period"></script>
-    <script src="app.js?v=20261216-home10"></script>
+    <script src="app.js?v=20261216-home15"></script>
   </body>
 </html>

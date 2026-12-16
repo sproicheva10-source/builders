@@ -361,7 +361,7 @@
 }
 /* Final Hero polish: stronger search focus, clear button hierarchy, and image cohesion. */
 .hero-search-panel{border:1px solid #101d2d!important;box-shadow:0 16px 34px #020f3d4d!important}
-.hero-search-panel .button{background:#f9c928!important;color:#172b4d!important;border:1px solid #f9c928!important}
+.hero-search-panel .button{background:#ffca42;color:#071935;border:1px solid #efb52a}
 .hero-actions .button-primary{background:#f9c928!important;color:#172b4d!important;border:1px solid #f9c928!important}
 .hero-actions .button-outline{background:transparent!important;color:#fff!important;border:2px solid #fff!important}
 .hero-art{isolation:isolate}

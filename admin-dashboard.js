@@ -21,7 +21,7 @@ function setFeedback(message) {
 function escapeHtml(value) {
   const element = document.createElement("span");
   element.textContent = value ?? "";
-  return element.innerHTML;
+  return element.innerHTML.replaceAll('"', "&quot;");
 }
 
 async function loadSummary() {
@@ -37,13 +37,13 @@ async function loadUsers() {
     counts[item.role] = (counts[item.role] || 0) + 1;
     return counts;
   }, {});
-  const highestRoleCount = Math.max(1, ...Object.values(roleCounts));
+  roleCounts.professional = (roleCounts.professional || 0) + (roleCounts.company || 0);
   ["client","professional","admin"].forEach((role) => {
     const row = document.querySelector(`[data-role-row="${role}"]`);
     if (!row) return;
     const count = roleCounts[role] || 0;
-    row.querySelector("strong").textContent = count;
-    row.querySelector("i").style.width = `${Math.max(count ? 8 : 0, count / highestRoleCount * 100)}%`;
+    row.querySelector("strong").textContent = count + " · " + Math.round(100 * count / Math.max(users.length, 1)) + "%";
+    row.querySelector("i").style.width = `${count / Math.max(users.length, 1) * 100}%`;
   });
 
   document.querySelector("#admin-recent-users").innerHTML = users.slice(0, 5).map((item) => {
@@ -89,14 +89,41 @@ async function loadProjects() {
     </tr>`).join("") || '<tr><td colspan="5">Няма проекти.</td></tr>';
 }
 
+function filterRows(section) {
+  const term = section.querySelector("input").value.trim().toLowerCase();
+  const labels = [...section.querySelectorAll("th")].map(th => th.textContent);
+  const rows = [...section.querySelectorAll("tbody tr")].filter(row => row.cells.length > 1);
+  let count = 0;
+  for (const row of rows) {
+    const text = [...row.cells].map((cell, index) => {
+      cell.dataset.label = labels[index];
+      if (cell.querySelector("button")) return "";
+      return cell.querySelector("select")?.value ?? cell.textContent;
+    }).join(" ").toLowerCase();
+    row.hidden = !text.includes(term);
+    if (!row.hidden) count++;
+  }
+  section.querySelector("output").textContent = count + " от " + rows.length;
+  section.querySelector(".no-results").hidden = !rows.length || count > 0;
+}
+document.querySelectorAll(".admin-section").forEach(section => {
+  section.querySelector("input").addEventListener("input", () => filterRows(section));
+});
+
 async function refreshAll() {
   await Promise.all([loadSummary(), loadUsers(), loadListings(), loadProjects()]);
+  document.querySelectorAll(".admin-section").forEach(filterRows);
 }
 
 document.querySelectorAll("[data-admin-tab]").forEach((tab) => {
   tab.addEventListener("click", () => {
     document.querySelectorAll("[data-admin-tab]").forEach((item) => item.classList.remove("active"));
     tab.classList.add("active");
+    document.querySelector("[aria-current]")?.removeAttribute("aria-current");
+    tab.setAttribute("aria-current","page");
+    document.querySelector("#overview").hidden = tab.dataset.adminTab !== "overview";
+    document.querySelector("#admin-feedback").textContent = "";
+    window.scrollTo(0,0);
     document.querySelectorAll("[data-admin-section]").forEach((section) => {
       section.hidden = section.dataset.adminSection !== tab.dataset.adminTab;
     });
@@ -107,6 +134,8 @@ document.querySelector("[data-open-users]")?.addEventListener("click", () => {
   document.querySelector('[data-admin-tab="users"]')?.click();
 });
 
+document.querySelector("#admin-details-dialog").addEventListener("close", () => document.querySelector("main").prepend(document.querySelector("#admin-feedback")));
+
 async function openDetails(title, html, saveOptions = null) {
   const dialog = document.querySelector("#admin-details-dialog");
   document.querySelector("#admin-details-title").textContent = title;
@@ -115,6 +144,8 @@ async function openDetails(title, html, saveOptions = null) {
   saveButton.hidden = !saveOptions;
   saveButton.dataset.url = saveOptions?.url || "";
   saveButton.dataset.method = saveOptions?.method || "PUT";
+  document.querySelector("#admin-details-form").append(document.querySelector("#admin-feedback"));
+  setFeedback("");
   dialog.showModal();
 }
 
@@ -170,6 +201,7 @@ document.addEventListener("change", async (event) => {
       method:"PUT",
       body:JSON.stringify({status:select.value})
     });
+    filterRows(select.closest(".admin-section"));
     setFeedback("Статусът е обновен.");
   } catch (error) { setFeedback(error.message); }
 });
@@ -192,6 +224,7 @@ document.querySelector("#admin-details-form").addEventListener("submit", async (
 });
 
 document.querySelector("[data-admin-logout]").addEventListener("click", () => {
+  fetch("/api/auth/logout", {method:"POST", headers:getHeaders(), keepalive:true}).catch(() => {});
   localStorage.removeItem("stroihub_token");
   localStorage.removeItem("stroihub_user");
   sessionStorage.removeItem("stroihub_token");

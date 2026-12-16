@@ -19,6 +19,23 @@ const profileToast = document.querySelector("#dashboard-toast");
 const profileHeaderUser = document.querySelector("#profile-header-user");
 const leaveReviewButton = document.querySelector("#leave-review");
 
+const directoryLink = document.querySelector(".directory-link");
+if (getStoredProfileUser()?.role === "client" && (sessionStorage.getItem("stroihub_token") || localStorage.getItem("stroihub_token"))) {
+  directoryLink.href = "client-dashboard.html#specialists";
+}
+
+const projectPreview = document.querySelector("#project-preview");
+function openProjectPhoto(image, title) {
+  const fullImage = projectPreview.querySelector("img");
+  fullImage.src = image.src;
+  fullImage.alt = image.alt;
+  projectPreview.querySelector("#preview-title").textContent = title;
+  projectPreview.showModal();
+}
+projectPreview.addEventListener("click", event => {
+  if (event.target === projectPreview) projectPreview.close();
+});
+
 function getRepairTaskIconDataUrl(service, category) {
   const task = `${service || ""} ${category || ""}`.toLocaleLowerCase("bg");
   const palette = {background:"#eef8fc", foreground:"#0786c7"};
@@ -377,6 +394,7 @@ async function loadProfessionalProfile() {
         Object.assign(document.createElement("small"), {textContent:listing.city})
       );
       card.append(image, copy);
+      if (listing.service === listing.title || !listing.title) copy.querySelector(".service-tag").remove();
       profileListings.append(card);
     });
     if (!profile.listings.length) {
@@ -390,8 +408,8 @@ async function loadProfessionalProfile() {
     (profile.portfolio || []).forEach((project) => {
       const card = document.createElement("article");
       card.className = "portfolio-card public-profile-gallery-card public-profile-project-card";
-      const imageFrame = document.createElement("div");
       const useTaskIcon = isGenericProjectImage(project.image);
+      const imageFrame = document.createElement(useTaskIcon ? "div" : "button");
       imageFrame.className = `gallery-image-frame${useTaskIcon ? " project-image-placeholder" : ""}`;
       const image = document.createElement("img");
       image.src = useTaskIcon
@@ -404,6 +422,11 @@ async function loadProfessionalProfile() {
       imageFrame.append(image);
       const copy = document.createElement("div");
       copy.className = "public-profile-gallery-copy";
+      if (!useTaskIcon) {
+        imageFrame.type = "button";
+        imageFrame.setAttribute("aria-label", "Увеличи снимката на " + project.title);
+        imageFrame.addEventListener("click", () => openProjectPhoto(image, project.title));
+      }
       const budget = project.budget == null
         ? "Не е посочен"
         : `${Number(project.budget).toLocaleString("bg-BG", {maximumFractionDigits:2})} €`;
@@ -431,6 +454,11 @@ async function loadProfessionalProfile() {
       const card = document.createElement(canOpenPhoto ? "a" : "article");
       card.className = "portfolio-card public-profile-gallery-card public-profile-photo-card";
       if (canOpenPhoto) {
+        card.addEventListener("click", event => {
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          openProjectPhoto(image, image.alt);
+        });
         card.href = photo;
         card.target = "_blank";
         card.rel = "noopener noreferrer";
@@ -461,7 +489,7 @@ async function loadProfessionalProfile() {
     listingSection.hidden = false;
     const portfolioCount = (profile.portfolio || []).length + (profile.portfolioPhotos || []).length;
     portfolioCaption.textContent = portfolioCount
-      ? `Разгледайте реализирани проекти и снимки (${portfolioCount})`
+      ? String(portfolioCount)
       : "";
     if (!portfolioCount) {
       portfolioList.append(
