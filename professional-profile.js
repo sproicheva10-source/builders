@@ -18,6 +18,53 @@ const portfolioCaption = document.querySelector("#profile-portfolio-caption");
 const profileToast = document.querySelector("#dashboard-toast");
 const profileHeaderUser = document.querySelector("#profile-header-user");
 const leaveReviewButton = document.querySelector("#leave-review");
+const profileWork = document.querySelector(".profile-work");
+const cover = document.querySelector(".profile-cover");
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+cover.addEventListener("pointermove", event => {
+  if (reduceMotion.matches || event.pointerType !== "mouse") return;
+  const bounds = cover.getBoundingClientRect();
+  cover.style.setProperty("--pan", ((event.clientX - bounds.left) / bounds.width - .5) * 12 + "px");
+});
+cover.addEventListener("pointerleave", () => cover.style.removeProperty("--pan"));
+
+// Highlight the relevant building element on the drawing.
+function showTradeDetail(service) {
+  const details = [
+    [/ламинат|подов|паркет|настил|плочк/i, "M650 170L787 187 1050 170M680 169L712 178M735 175L758 183M830 181L854 178M888 178L910 175M945 174L972 171"],
+    [/стък|дограм|прозор/i, "M798 101V63L925 59V98ZM821 62V100M847 62V100M872 61V99M898 60V98"],
+    [/покрив|изолац/i, "M665 34L808 18 1033 39 785 48ZM701 38L843 21M744 43L895 26"],
+    [/електро|освет|контакт/i, "M805 119V133L797 140H813L805 133M848 117V131L840 138H856L848 131M894 116V130L886 137H902L894 130"],
+    [/бояди|мазил|фасад/i, "M650 161V103L784 117V180M949 113L965 112V166L949 167Z"]
+  ];
+  const match = details.find(([pattern]) => pattern.test(service));
+  if (match) document.querySelector("#trade-detail").setAttribute("d", match[1]);
+}
+const viewButtons = document.querySelectorAll(".profile-tabs button");
+function selectView(view) {
+  profileWork.dataset.view = view;
+  for (const button of viewButtons) {
+    button.setAttribute("aria-pressed", String(button.dataset.view === view));
+  }
+}
+for (const button of viewButtons) {
+  button.addEventListener("click", () => selectView(button.dataset.view));
+}
+document.querySelector("#profile-score").addEventListener("click", () => selectView("reviews"));
+document.querySelector("#share-profile").addEventListener("click", async () => {
+  const url = new URL(location.href);
+  url.hash = "";
+  try {
+    if (navigator.share) {
+      await navigator.share({title:document.title,url:url.href});
+    } else {
+      await navigator.clipboard.writeText(url.href);
+      showProfileToast("Връзката към профила е копирана.");
+    }
+  } catch (error) {
+    if (error.name !== "AbortError") window.prompt("Копирай връзката към профила", url.href);
+  }
+});
 
 const directoryLink = document.querySelector(".directory-link");
 if (getStoredProfileUser()?.role === "client" && (sessionStorage.getItem("stroihub_token") || localStorage.getItem("stroihub_token"))) {
@@ -153,46 +200,54 @@ function formatReviewDate(value) {
 function renderProfileReviews(reviews) {
   profileReviewsList.replaceChildren();
   const realReviews = reviews.filter((review) => !review.isDemo);
-  const demoCount = reviews.length - realReviews.length;
-  profileReviewsSummary.replaceChildren();
+  const order = document.querySelector("#public-review-order");
+  order.hidden = reviews.length < 2;
+  const score = document.querySelector("#profile-score");
+  score.hidden = !realReviews.length;
+  profileReviewsSummary.hidden = !realReviews.length;
   if (realReviews.length) {
     const average = realReviews.reduce((sum, review) => sum + review.rating, 0) / realReviews.length;
-    profileReviewsSummary.append(
-      Object.assign(document.createElement("strong"), {textContent:`Оценка ${average.toFixed(1)} / 5`}),
-      Object.assign(document.createElement("span"), {textContent:`(${realReviews.length} ${realReviews.length === 1 ? "отзив" : "отзива"})`})
-    );
-  } else if (demoCount) {
-    profileReviewsSummary.append(
-      Object.assign(document.createElement("span"), {className:"review-summary-note",textContent:"Отзиви от клиенти"})
-    );
-  } else {
-    profileReviewsSummary.append(
-      Object.assign(document.createElement("span"), {className:"review-summary-note",textContent:"Все още няма отзиви"})
-    );
+    score.textContent = average.toFixed(1) + " (" + realReviews.length + ")";
+    score.setAttribute("aria-label", `Оценка ${average.toFixed(1)} от 5, отзиви: ${realReviews.length}`);
+    profileReviewsSummary.querySelector("strong").textContent = average.toLocaleString("bg-BG",{minimumFractionDigits:1,maximumFractionDigits:1});
+    profileReviewsSummary.querySelector(".public-stars").style.setProperty("--filled", average * 20 + "%");
+    profileReviewsSummary.querySelector(".public-count").textContent = realReviews.length === 1 ? "1 отзив" : realReviews.length + " отзива";
+    const distribution = profileReviewsSummary.querySelector(".public-distribution");
+    distribution.replaceChildren();
+    for (let grade = 5; grade >= 1; grade--) {
+      const count = realReviews.filter(review => review.rating === grade).length;
+      const row = document.createElement("div");
+      const bar = document.createElement("span");
+      bar.style.setProperty("--filled", count / realReviews.length * 100 + "%");
+      row.append(grade + " ★", bar, String(count));
+      distribution.append(row);
+    }
   }
   if (!reviews.length) {
     profileReviewsList.append(
       Object.assign(document.createElement("p"), {
         className:"empty-state public-profile-empty-reviews",
-        textContent:"Все още няма публикувани отзиви."
+        textContent:"Все още няма отзиви. След приключена заявка можеш да споделиш мнението си за работата на майстора."
       })
     );
     profileReviewsSection.hidden = false;
     return;
   }
-  reviews.forEach((review) => {
+  const cards = reviews.map((review) => {
     const card = document.createElement("article");
     card.className = "review-card public-profile-review-card";
     const heading = document.createElement("div");
     heading.className = "public-review-top";
     const rating = document.createElement("span");
-    rating.className = "review-rating";
-    rating.textContent = `Оценка ${review.rating} / 5`;
+    rating.className = "public-stars";
+    rating.textContent = "★★★★★";
+    rating.style.setProperty("--filled", review.rating * 20 + "%");
+    rating.setAttribute("role","img");
     rating.setAttribute("aria-label", `Оценка ${review.rating} от 5`);
     const date = document.createElement("span");
     date.className = "review-date";
     date.textContent = formatReviewDate(review.createdAt);
-    heading.append(rating, date);
+    date.title = new Date(review.createdAt).toLocaleDateString("bg-BG",{dateStyle:"long"});
 
     const comment = document.createElement("p");
     comment.textContent = review.comment;
@@ -200,13 +255,18 @@ function renderProfileReviews(reviews) {
       ? document.createElement("img")
       : document.createElement("span");
     avatar.className = "review-avatar";
+    function showInitials() {
+      const placeholder = document.createElement("span");
+      placeholder.className = "review-avatar review-avatar-placeholder";
+      placeholder.textContent = review.author.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join("").toLocaleUpperCase("bg-BG");
+      placeholder.setAttribute("aria-hidden", "true");
+      return placeholder;
+    }
     if (review.authorPhoto) {
+      avatar.loading = "lazy";
+      avatar.onerror = () => avatar.replaceWith(showInitials());
       avatar.src = review.authorPhoto;
-      avatar.alt = `Профилна снимка на ${review.author}`;
-    } else {
-      avatar.classList.add("review-avatar-placeholder");
-      avatar.textContent = review.author.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toLocaleUpperCase("bg-BG");
-      avatar.setAttribute("aria-label", `Профил на ${review.author}`);
+      avatar.alt = "";
     }
     const identity = document.createElement("div");
     identity.className = "public-review-identity";
@@ -215,21 +275,31 @@ function renderProfileReviews(reviews) {
     const verification = document.createElement("span");
     if (!review.isDemo) {
       verification.className = "review-verified";
-      verification.textContent = "Проверен клиент";
+      verification.textContent = "✓ Проверен клиент";
+    } else {
+      verification.textContent = "Демо отзив";
     }
     identity.append(author, verification);
+    const reviewer = document.createElement("div");
+    reviewer.className = "public-review-author";
+    reviewer.append(review.authorPhoto ? avatar : showInitials(), identity);
+    heading.append(reviewer, date);
+    card.append(heading, rating, comment);
     const project = [review.service, review.city].filter(Boolean).join(" · ");
     if (project) {
-      identity.append(
+      card.append(
         Object.assign(document.createElement("small"), {className:"review-project",textContent:project})
       );
     }
-    const reviewer = document.createElement("div");
-    reviewer.className = "public-review-author";
-    reviewer.append(avatar, identity);
-    card.append(heading, comment, reviewer);
-    profileReviewsList.append(card);
+    return {card, review};
   });
+  function sortCards() {
+    const direction = order.value === "high" ? -1 : order.value === "low" ? 1 : 0;
+    cards.sort((a,b) => direction * (a.review.rating - b.review.rating) || Date.parse(b.review.createdAt) - Date.parse(a.review.createdAt));
+    profileReviewsList.replaceChildren(...cards.map(item => item.card));
+  }
+  order.onchange = sortCards;
+  sortCards();
   profileReviewsSection.hidden = false;
 }
 
@@ -265,7 +335,7 @@ leaveReviewButton?.addEventListener("click", async () => {
   if (user.role !== "client") {
     profileReviewFeedback.textContent = "Само клиентски профил може да остави отзив за майстор.";
     reviewComposeSection.hidden = false;
-    reviewComposeSection.scrollIntoView({behavior:"smooth", block:"center"});
+    reviewComposeSection.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block:"center"});
     return;
   }
 
@@ -278,7 +348,7 @@ leaveReviewButton?.addEventListener("click", async () => {
     if (!projects.length) {
       profileReviewFeedback.textContent = "Отзив може да се добави след приключена услуга, свързана с твоята заявка.";
       reviewComposeSection.hidden = false;
-      reviewComposeSection.scrollIntoView({behavior:"smooth", block:"center"});
+      reviewComposeSection.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block:"center"});
       return;
     }
     const selector = profileReviewForm.elements.projectId;
@@ -288,7 +358,7 @@ leaveReviewButton?.addEventListener("click", async () => {
     });
     profileReviewFeedback.textContent = "";
     reviewComposeSection.hidden = false;
-    reviewComposeSection.scrollIntoView({behavior:"smooth", block:"center"});
+    reviewComposeSection.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block:"center"});
   } catch (error) {
     profileReviewFeedback.textContent = error.message;
     reviewComposeSection.hidden = false;
@@ -322,8 +392,7 @@ profileReviewForm.addEventListener("submit", async (event) => {
 
 async function loadProfessionalProfile() {
   if (!profileId) {
-    profileStatus.textContent = "Липсва идентификатор на профила.";
-    profileStatus.classList.add("error");
+    location.replace("/professional-profile");
     return;
   }
   try {
@@ -344,20 +413,13 @@ async function loadProfessionalProfile() {
       ...(Array.isArray(profile.services) ? profile.services : []),
       ...profile.listings.map((listing) => listing.service)
     ].filter(Boolean))];
-    const profileFactValues = [
-      {text:profile.experience !== null && profile.experience !== undefined ? `${profile.experience} г. опит` : ""},
-      {text:profile.primaryCategory || "", primary:true},
-      ...services.map((service) => ({text:service}))
-    ].filter((fact) => fact.text);
-    profileFacts.replaceChildren(...profileFactValues.map((fact) =>
-      Object.assign(document.createElement("span"), {
-        className:`profile-fact${fact.primary ? " profile-fact-primary" : ""}`,
-        textContent:fact.text
-      })
-    ));
+    document.querySelector("#profile-specialty").textContent = services[0] || profile.primaryCategory || "";
+    showTradeDetail(services[0] || profile.primaryCategory || "");
+    profileFacts.textContent = profile.experience == null ? "" : `${profile.experience} г. опит`;
     document.querySelector("#profile-description").textContent = profile.description || firstListing?.description || "";
     const additionalCategories = (profile.categories || []).filter((category) => category !== profile.primaryCategory);
     const profileDetails = [
+      services.length > 1 ? `Още услуги: ${services.slice(1).join(", ")}` : "",
       profile.workPreference ? `Предпочита да работи ${profile.workPreference.toLowerCase()}` : "",
       additionalCategories.length ? `Категории: ${additionalCategories.join(", ")}` : "",
       profile.additionalCities ? `Работи и в: ${profile.additionalCities}` : ""
@@ -373,6 +435,7 @@ async function loadProfessionalProfile() {
       link.textContent = "Професионална страница";
       profileDetailsElement.append(link);
     }
+    document.querySelector("#profile-about").hidden = !profileDetailsElement.textContent && !document.querySelector("#profile-description").textContent;
     profileImage.src = profile.profilePhoto
       || getGeneratedProfessionalPhotoUrl(requestedServiceCategory || firstListing?.serviceCategory || profile.primaryCategory, profile.id || profileId);
     renderProfileReviews(Array.isArray(profile.reviews) ? profile.reviews : []);
@@ -395,6 +458,9 @@ async function loadProfessionalProfile() {
       );
       card.append(image, copy);
       if (listing.service === listing.title || !listing.title) copy.querySelector(".service-tag").remove();
+      if (listing.description === document.querySelector("#profile-description").textContent) {
+        copy.querySelector("p").classList.add("repeated-description");
+      }
       profileListings.append(card);
     });
     if (!profile.listings.length) {
@@ -515,7 +581,14 @@ async function loadProfessionalProfile() {
       }
       location.href = `client-dashboard.html?professionalId=${encodeURIComponent(profile.id)}`;
     });
-    document.querySelector("#favorite-profile").addEventListener("click", async (event) => {
+    const favorite = document.querySelector("#favorite-profile");
+    function updateFavorite(saved) {
+      favorite.classList.toggle("saved",saved);
+      favorite.title = saved ? "Премахни от любими" : "Добави в любими";
+      favorite.querySelector("span").textContent = favorite.title;
+    }
+    updateFavorite(false);
+    favorite.addEventListener("click", async (event) => {
       const button = event.currentTarget;
       button.disabled = true;
       try {
@@ -533,7 +606,7 @@ async function loadProfessionalProfile() {
         });
         const saved = await saveResponse.json().catch(() => ({}));
         if (!saveResponse.ok) throw new Error(saved.message || "Промяната не беше запазена.");
-        button.querySelector("span").textContent = saved.includes(profile.id) ? "Премахни от любими" : "Добави в любими";
+        updateFavorite(saved.includes(profile.id));
         showProfileToast(saved.includes(profile.id) ? "Профилът е добавен в любимите." : "Профилът е премахнат от любимите.");
       } catch (error) {
         showProfileToast(error.message);
@@ -545,9 +618,7 @@ async function loadProfessionalProfile() {
       const favoriteResponse = await fetch("/api/account/favorites", {headers:profileAuthHeaders()});
       if (favoriteResponse.ok) {
         const favorites = await favoriteResponse.json();
-        document.querySelector("#favorite-profile span").textContent = favorites.includes(profile.id)
-          ? "Премахни от любими"
-          : "Добави в любими";
+        updateFavorite(favorites.includes(profile.id));
       }
     }
   } catch (error) {

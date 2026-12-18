@@ -9,10 +9,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css?v=20261216-search-button" />
-    <link rel="stylesheet" href="ui-refresh.css?v=20261216-buttons1" />
-    <script type="module" src="villa.js?v=4"></script>
+    <link rel="stylesheet" href="ui-refresh.css?v=20261217-selects" />
+    <script type="module" src="villa.js?v=12"></script>
     <link rel="stylesheet" href="availability-calendar.css?v=20261125-availability-period" />
-    <link rel="stylesheet" href="home.css?v=20" />
+    <link rel="stylesheet" href="home.css?v=30" />
+    <link rel="stylesheet" href="site-motion.css?v=2" />
+    <link rel="stylesheet" href="confirm-exit.css?v=1" />
+    <script defer src="site-motion.js?v=6"></script>
   </head>
   <body id="top" class="home-page">
     <a class="skip-link" href="#main-content">Към основното съдържание</a>
@@ -22,10 +25,10 @@
         <span>Stroi<span>Hub</span></span>
       </a>
       <nav class="main-nav" id="main-nav" aria-label="Основна навигация">
-        <a class="active" href="#home">Начало</a>
+        <a class="active" href="#home" aria-current="location">Начало</a>
         <a href="#services">Услуги</a>
-        <a href="#professionals">Майстори</a>
         <a href="#how-it-works">Как работи?</a>
+        <a href="#professionals">Майстори</a>
         <a href="#about">За нас</a>
         <a href="#faq">ЧЗВ</a>
         <a href="#contact">Контакти</a>
@@ -34,7 +37,12 @@
         <a class="auth-button login-button" href="login.html">Вход</a>
         <a class="auth-button register-button" href="signup.html">Регистрирай се</a>
       </div>
-      <button class="menu-button" type="button" aria-label="Отвори меню" aria-controls="main-nav" aria-expanded="false">☰</button>
+      <button class="menu-button" type="button" aria-label="Отвори меню" aria-controls="main-nav" aria-expanded="false">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M3 5h18M3 12h18M3 19h18"/>
+          <path d="M5 5l14 14M19 5L5 19"/>
+        </svg>
+      </button>
     </header>
 
     <main id="main-content" tabindex="-1">
@@ -344,8 +352,7 @@
           </form>
         </div>
         <div class="hero-art villa">
-          <img src="images/villa.png?v=4" alt="Модерна двуетажна къща с панорамни прозорци, тераса и басейн" />
-          <button type="button" hidden aria-label="Пауза на строежа"></button>
+          <img src="images/villa.webp" alt="Модерна двуетажна къща с панорамни прозорци, тераса и басейн" />
           <button type="button" class="lighting" hidden>Ден</button>
         </div>
       </section>
@@ -366,13 +373,32 @@
         </div>
       </section>
 
-      <section class="steps-section" id="how-it-works">
-        <div class="steps-intro"><h2>Как работи StroiHub?</h2></div>
-        <div class="steps">
-          <div class="steps-progress" role="progressbar" aria-label="Напредък през стъпките" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1"><span></span></div>
-          <button class="step active" type="button" data-step="1" aria-pressed="true"><span>01</span><h3>Избери услуга</h3><p>Посочи какво търсиш и къде.</p></button>
-          <button class="step" type="button" data-step="2" aria-pressed="false"><span>02</span><h3>Сравни профили</h3><p>Разгледай проектите и оценките на майсторите.</p></button>
-          <button class="step" type="button" data-step="3" aria-pressed="false"><span>03</span><h3>Свържи се</h3><p>Влез като клиент и уточни цената и срока с избрания майстор.</p></button>
+      <section id="how-it-works" aria-labelledby="guide-title">
+        <div class="steps-intro"><h2 id="guide-title">Как работи StroiHub?</h2></div>
+        <div class="guide-list">
+          <button type="button" aria-pressed="true"><b>01</b><span><strong>Избери услуга</strong>Посочи какъв ремонт планираш и в кой град.</span></button>
+          <button type="button" aria-pressed="false"><b>02</b><span><strong>Сравни майстори</strong>Разгледай проектите и отзивите на клиенти.</span></button>
+          <button type="button" aria-pressed="false"><b>03</b><span><strong>Свържи се</strong>Влез като клиент и уточни цената и срока с майстора.</span></button>
+        </div>
+        <div class="guide-stage">
+          <svg viewBox="0 0 640 400" aria-hidden="true" fill="none" stroke="currentColor">
+            <path d="M-20 174 214 27l122 77 94-59 230 138M-20 187 214 40l122 77 94-59 230 138M35 154v202h550V147M45 150v194h530V143M0 356h640M0 366h640M73 332V195h92v137zM119 195v137M73 237h92M478 332V195h72v137zM514 195v137M478 237h72M198 77h32v35h-32zM214 77v35M0 119h640M35 12v376M585 12v376"/>
+            <path stroke-dasharray="6 6" d="M214 0v400M430 0v400M0 332h640M0 45h640"/>
+            <path d="M30 381h560M30 386l10-10m540 10 10-10M15 158v202m-5-10 10 10m-10-207 10 10"/>
+          </svg>
+          <div class="guide-demo" aria-hidden="true">
+            <div class="guide-search"><strong>Какво търсиш?</strong>
+              <div><span>Боядисване</span><span>София</span><b><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></b></div>
+              <svg class="guide-pointer" width="38" height="42" viewBox="0 0 38 42"><path d="M3 3 33 21 21 24 29 36 22 40 14 27 5 36Z" fill="#071935" stroke="white" stroke-width="2"/></svg>
+            </div>
+          </div>
+          <div class="guide-demo" aria-hidden="true" hidden>
+            <div class="guide-match"><img loading="lazy" src="images/projects/project_09.jpg" alt=""><strong>Иван П.</strong><span>★ 4,8</span></div>
+            <div class="guide-match"><img loading="lazy" src="images/projects/project_10.jpg" alt=""><strong>Петър В.</strong><span>★ 4,9</span></div>
+          </div>
+          <div class="guide-demo guide-chat" aria-hidden="true" hidden>
+            <span>Кога можем да направим оглед?</span><span>В събота в 10 ч. удобно ли е?</span><span>Да, благодаря!  ✓</span>
+          </div>
         </div>
       </section>
 
@@ -381,6 +407,7 @@
           <div><h2 id="profiles-title">Майстори</h2></div>
           <div class="result-count" id="result-count" role="status">Зареждане…</div>
         </div>
+        <div id="craft-filters" role="group" aria-label="Филтрирай майсторите по услуга"></div>
         <div class="professional-grid" id="professional-grid"></div>
         <button type="button" class="button" id="more-profiles" aria-controls="professional-grid" hidden>Виж всички майстори</button>
       </section>
@@ -443,6 +470,38 @@
       </section>
 
       <section class="faq-section" id="faq">
+        <div class="faq-plan" id="house-plan">
+        <svg viewBox="0 0 1080 840" aria-hidden="true" focusable="false">
+          <defs>
+            <clipPath id="house-outline">
+              <path d="M0 0H1080V530L965 517 965 556 912 526 779 603 217 542 217 496 0 496Z"/>
+            </clipPath>
+            <linearGradient id="slab-light" x1="30%" y1="0%" x2="42%" y2="100%">
+              <stop stop-color="#4686b4" stop-opacity=".54"/>
+              <stop offset="1" stop-color="#aed6f2" stop-opacity="0"/>
+            </linearGradient>
+            <filter id="plan-ink" color-interpolation-filters="sRGB">
+              <!-- Keep the bright blueprint lines and drop the solid base. -->
+              <feColorMatrix values="0 0 0 0 .11  0 0 0 0 .49  0 0 0 0 .78  0 0 1.7 0 -.72"/>
+              <feComposite in2="SourceAlpha" operator="in"/>
+            </filter>
+          </defs>
+          <g class="plan-base" stroke="#77abd2" stroke-width="1.5" stroke-linejoin="round">
+            <path fill="none" d="M32 602V639L779 728V692M779 728 1048 575V537"/>
+            <path fill="url(#slab-light)" d="M32 602 301 449 1048 537 779 692Z"/>
+            <path fill="none" stroke="#ddf4ff" d="M106 596 168 560 565 608 503 644Z M106 596v9l397 48 62-37v-8 M503 644v9 M607 667 678 625 807 641 736 683Z M637 650v-17l71-41 82 10v17l-71 41-82-10 82 10v-17l71-41 M637 633l82 10 M165 550 217 520 M165 550l620 74 168-97"/>
+          </g>
+          <g class="plan-details">
+            <image href="images/plan.png?v=2" width="1080" height="840" clip-path="url(#house-outline)" filter="url(#plan-ink)"/>
+          </g>
+          <g class="plan-lines" fill="none" stroke="#398bc4" stroke-width="2" stroke-linejoin="round">
+            <path pathLength="1" d="M217 542 779 603 912 526 M217 542V395 M779 603V475 M912 526V407"/>
+            <path pathLength="1" d="M166 392 341 289 967 353 807 461Z M166 392V370L807 439 953 344"/>
+            <path pathLength="1" d="M216 361V221 M714 416V264 M856 339V224"/>
+            <path pathLength="1" d="M169 214 344 115 895 182 716 282Z M169 214V192L344 93 895 160 716 260 169 192"/>
+          </g>
+        </svg>
+        </div>
         <div class="faq-heading"><h2>Често задавани въпроси</h2><a href="#contact">Задай въпрос <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></div>
         <div class="faq-layout">
           <div class="faq-list">
@@ -564,7 +623,7 @@
               <form class="account-settings-form account-work-form" id="account-project-form" hidden>
                 <h4>Нова заявка за проект</h4>
                 <label>Име за контакт<input required type="text" name="name" autocomplete="name" maxlength="100" /></label>
-                <label>Телефон<input required type="tel" name="phone" autocomplete="tel" maxlength="40" /></label>
+                <label>Телефон<input readonly type="tel" name="phone" autocomplete="off" placeholder="Добави телефон в профила си" title="Телефонът се променя от профила ти." /></label>
                 <label>Избери майстор<select name="professionalId" required><option value="">Зареждане на майсторите…</option></select></label>
                 <label>Описание на проекта<textarea required name="description" rows="4" maxlength="2000" placeholder="Опиши накратко от каква услуга имаш нужда"></textarea></label>
                 <label>Избран период<input class="availability-calendar-date" name="preferredPeriodDisplay" readonly placeholder="Избери начало и край на периода" /></label>
@@ -606,6 +665,7 @@
     <script src="service-icons.js?v=20261129-service-icon-design"></script>
     <script src="generated-avatars.js?v=20261129-profile-photo-category-match"></script>
     <script src="availability-calendar.js?v=20261125-availability-period"></script>
-    <script src="app.js?v=20261216-home15"></script>
+    <script src="confirm-exit.js?v=1"></script>
+    <script src="app.js?v=20261218-confirm"></script>
   </body>
 </html>

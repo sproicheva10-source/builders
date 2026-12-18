@@ -10,11 +10,13 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="dashboard.css?v=20261122-professional-portraits" />
     <link rel="stylesheet" href="auth-pages.css?v=20261128-registration-stars" />
-    <link rel="stylesheet" href="ui-refresh.css?v=20261216-buttons1" />
+    <link rel="stylesheet" href="ui-refresh.css?v=20261217-selects" />
     <script src="auth-pages.js?v=20261129-country-code-without-plus" defer></script>
     <script src="location-select.js?v=20261118-region-cities-v2" defer></script>
-    <script src="client-registration.js" defer></script>
-    <link rel="stylesheet" href="auth-layout.css?v=2" />
+    <script src="client-registration.js?v=20261217-motion1" defer></script>
+    <link rel="stylesheet" href="auth-layout.css?v=11" />
+    <script type="module" src="agreement.js?v=4"></script>
+    <link rel="stylesheet" href="site-motion.css?v=1" />
   </head>
   <body class="auth-page professional-signup-page">
     <a class="skip-link" href="#main-content">Към формата за регистрация</a>
@@ -84,5 +86,115 @@
         <p class="auth-page-links"><a href="signup.html">← Назад към избора на профил</a><a href="login.html">Вече имаш профил? Вход</a></p>
       </section>
     </main>
+    <aside class="agreement" data-role="client" aria-label="Клиент изпраща заявка за ремонт от телефона си">
+      <svg viewBox="0 0 800 720" role="img" aria-labelledby="deal-title" xmlns="http://www.w3.org/2000/svg">
+        <title id="deal-title">Клиент изпраща заявка за ремонт от телефона си</title>
+        <defs>
+          <linearGradient id="sky" x2="0" y2="1">
+            <stop stop-color="#2373a4"/><stop offset="1" stop-color="#a8def1"/>
+          </linearGradient>
+          <linearGradient id="gold" x2=".8" y2="1">
+            <stop stop-color="#ffe277"/><stop offset=".6" stop-color="#ffbf27"/><stop offset="1" stop-color="#e88a17"/>
+          </linearGradient>
+          <linearGradient id="shirt" x2=".6" y2="1">
+            <stop stop-color="#5caad2"/><stop offset="1" stop-color="#216494"/>
+          </linearGradient>
+          <linearGradient id="coat" x2=".3" y2="1">
+            <stop stop-color="#f78a5c"/><stop offset="1" stop-color="#ca4835"/>
+          </linearGradient>
+          <linearGradient id="skin" x2="0" y2="1">
+            <stop stop-color="#ffbf85"/><stop offset="1" stop-color="#df794c"/>
+          </linearGradient>
+          <clipPath id="crop"><path d="M25 25H775V566Q775 647 400 647T25 566Z"/></clipPath>
+        </defs>
+        <circle cx="400" cy="374" r="301" fill="url(#sky)"/>
+        <g fill="none" stroke="#78b8db" opacity=".55">
+          <circle cx="400" cy="374" r="314" stroke-dasharray="2 8" stroke-width="2"/>
+          <path d="M63 374H737M400 46V81M390 60H410M80 365V384M720 365V384"/>
+        </g>
+        <g fill="#e1f6ff" opacity=".53">
+          <path d="M253 179q0-12 21-12a25 25 0 0 1 46-5q24 0 25 17zM478 140q4-11 20-10a17 17 0 0 1 32 2q12 0 14 8z"/>
+        </g>
+        <g stroke="#d3eeff" opacity=".42" stroke-width="3" fill="none" stroke-linejoin="round">
+          <path d="M292 430V227H516V214H292L354 151L486 214M354 151V214H277V227H307V430M308 227L292 248L308 267L292 286L308 305M471 228V263L476 270L470 277L465 271"/>
+          <path d="M280 476V381H322V462M486 485V351H533M495 373H533M495 392H533M495 411H533"/>
+        </g>
+        <g clip-path="url(#crop)">
+          <g transform="translate(-103 -8)">
+            <!-- Client -->
+          <path fill="#25233a" d="M598 183C638 117 711 161 695 222C679 284 774 301 711 398L626 394Z"/>
+          <path fill="#493049" d="M643 183Q694 163 681 237Q677 264 707 287C675 280 654 244 666 210Q672 181 643 183Z"/>
+          <path fill="#fff3db" d="M563 347L632 334 685 659H507L511 437Z"/>
+          <path fill="url(#coat)" d="M621 322Q713 341 724 414L757 665H575L593 461Z"/>
+          <path fill="#bf493a" d="M568 341Q520 356 508 430L481 655H532L557 442Z"/>
+          <path fill="#ff9766" d="M629 318L674 377 644 396 656 414 580 551Z"/>
+          <path fill="#ff936a" d="M565 340L527 382 536 397 515 415 539 481Z"/>
+          <path fill="#dc8256" d="M570 290L562 351Q565 385 619 343L623 246Z"/>
+          <path d="M557 366Q575 414 611 367" stroke="#da9c27" stroke-width="3" fill="none"/>
+          <circle cx="579" cy="392" r="6" fill="#efb937"/>
+          <g class="client-head">
+            <path fill="#29243a" d="M520 252Q488 166 573 150Q663 140 662 223Q661 272 617 300Z"/>
+            <path fill="#ffb881" d="M526 212Q560 185 605 209L620 263Q608 298 573 315Q538 334 526 302L523 275Q502 273 510 262L523 242Z"/>
+            <path fill="#29243a" d="M506 225Q509 158 585 164Q648 167 652 223L616 259Q584 239 573 194Q560 220 506 225Z"/>
+            <path fill="#59405c" d="M518 204Q539 164 591 168Q551 173 541 194Z"/>
+            <path fill="#ffb580" d="M601 254C624 219 641 270 610 278Z"/>
+            <circle cx="612" cy="279" r="9" fill="none" stroke="#ffd14e" stroke-width="5"/>
+            <path d="M537 237q12-8 25 0" fill="none" stroke="#45293a" stroke-width="6" stroke-linecap="round"/>
+            <path fill="#202238" d="M540 248l16-1q-2 15-10 12q-6-1-6-11"/>
+            <path d="M526 286q14 6 27-4q-12 22-27 4" fill="#b63639"/>
+            <path d="M529 286q12 4 22-3" stroke="#fff4e3" stroke-width="3" fill="none"/>
+            <ellipse cx="562" cy="267" rx="12" ry="6" fill="#ed8868" opacity=".7"/>
+          </g>
+
+            <g class="phone-arm">
+              <g class="right-arm">
+            <path fill="#ffb881" d="M640 495L448 440 425 489 603 565Z"/>
+            <path fill="#fff5df" d="M494 439L459 511 515 533 542 458Z"/>
+            <path fill="url(#coat)" d="M731 490Q736 602 645 596L482 526 516 437 632 474 647 422Z"/>
+            <path fill="#af4038" d="M489 508L634 563Q671 581 716 543Q695 613 629 592L482 526Z"/>
+            <g fill="#ffd075"><circle cx="522" cy="517" r="6"/><circle cx="543" cy="526" r="6"/></g>
+
+              <path fill="#ffb881" d="M458 445L429 413 393 412 376 444Q378 470 433 493Z"/>
+              <g transform="rotate(-13 402 414)">
+                <rect x="359" y="350" width="81" height="134" rx="14" fill="#14273e"/>
+                <rect x="362" y="349" width="81" height="134" rx="14" fill="#0b1c34" stroke="#516987" stroke-width="2"/>
+                <rect x="367" y="354" width="71" height="123" rx="10" fill="#f3faff"/>
+                <rect x="390" y="357" width="25" height="6" rx="3" fill="#0b1c34"/>
+                <rect x="373" y="369" width="59" height="36" rx="5" fill="#c6e8fa"/>
+                <path fill="#ffc438" d="M389 386L402 375 415 386V400H389Z"/>
+                <path fill="none" stroke="#153453" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5" d="M385 388L402 374 419 388M398 400V391H406V400"/>
+                <path stroke="#527498" stroke-width="4" stroke-linecap="round" d="M380 412H427M380 420H409"/>
+                <rect x="378" y="430" width="53" height="25" rx="7" fill="#ffca42"/>
+                <path fill="#102c49" d="M397 434L416 442 397 451 400 444 409 442 400 441Z"/>
+                <path stroke="#14273e" stroke-width="3" stroke-linecap="round" d="M393 471H413"/>
+                <g fill="#ffb881" stroke="#e28c62" stroke-width="2">
+                  <rect x="350" y="407" width="29" height="14" rx="7"/>
+                  <rect x="349" y="422" width="36" height="14" rx="7"/>
+                  <rect x="351" y="437" width="36" height="14" rx="7"/>
+                  <rect x="357" y="452" width="32" height="14" rx="7"/>
+                </g>
+                <path class="thumb" fill="#ffb881" d="M435 453L434 412Q447 386 455 400L456 451Z"/>
+              </g>
+            </g>
+          </g>
+          <path fill="url(#coat)" d="M644 404Q661 334 709 377Q729 396 731 500L711 544 634 511Z"/>
+          <path fill="none" stroke="#bb473a" stroke-linecap="round" stroke-width="6" d="M641 447L632 481 654 493"/>
+
+          </g>
+        </g>
+        <g class="request">
+          <path fill="#174a70" opacity=".27" d="M203 187H357Q376 187 376 206V309Q376 329 356 329H329L330 358 292 329H203Q182 329 182 309V207Q182 187 203 187Z"/>
+          <path fill="#fffdf5" d="M199 178H353Q372 178 372 197V300Q372 320 352 320H325L326 349 288 320H199Q178 320 178 300V198Q178 178 199 178Z"/>
+          <text x="202" y="217" fill="#153453" font-family="Arial,sans-serif" font-weight="700" font-size="26">Заявка</text>
+          <path fill="#ffcd47" d="M202 258L230 235 258 258V291H202Z"/>
+          <path fill="none" stroke="#153453" stroke-linejoin="round" stroke-linecap="round" stroke-width="7" d="M194 260L230 230 266 260M220 291V268H240V291"/>
+          <path stroke="#89aabe" stroke-width="8" stroke-linecap="round" d="M285 251H347M285 270H328M285 289H304"/>
+          <g class="sent">
+            <circle cx="356" cy="301" r="32" fill="#087e6b" stroke="#fffdf5" stroke-width="6"/>
+            <path fill="none" stroke="white" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" d="M343 301l9 9 18-21"/>
+          </g>
+        </g>
+      </svg>
+    </aside>
   </body>
 </html>

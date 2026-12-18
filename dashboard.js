@@ -2,16 +2,6 @@ const dashboardRole = document.body.dataset.dashboard;
 const isProfessionalDashboard = dashboardRole === "professional";
 const toast = document.querySelector("#dashboard-toast");
 const storagePrefix = `stroihub_${dashboardRole}_dashboard`;
-const serviceImages = {
-  "ВиК услуги": "images/services/plumbing_services.jpg",
-  "Електро услуги": "images/services/electrical_services.jpg",
-  "Боядисване": "images/services/painting.jpg",
-  "Строителство": "images/services/construction.jpg",
-  "Ремонти": "images/services/repairs.jpg",
-  "Монтажи": "images/services/montage.jpg",
-  "Дограма и остъкляване": "images/services/glazing.jpg",
-  "Почистване": "images/services/cleaning.jpg"
-};
 let toastTimeout;
 let professionals = [];
 let favoriteIds = [];
@@ -183,48 +173,13 @@ function updateProfessionalSummary(form) {
 }
 
 function initializeSectionNavigation() {
-  const links = [...document.querySelectorAll(".header-links a[href^='#']")];
-  const sections = links.map((link) => document.querySelector(link.hash)).filter(Boolean);
-  if (!sections.length) return;
-  const header = document.querySelector(".dashboard-header");
-  let current, pending = false;
-  function syncSection() {
-    pending = false;
-    const top = header && getComputedStyle(header).position === "sticky" ? header.offsetHeight : 0;
-    const visible = sections.filter(section => section.getClientRects().length);
-    const target = visible.find(section => "#" + section.id === location.hash);
-    const atEnd = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
-    let active = visible.filter(section => section.getBoundingClientRect().top <= top + 65).pop() || visible[0];
-    // Several short sections can share the last scroll position.
-    if (atEnd && window.scrollY > 0) {
-      active = target && target.getBoundingClientRect().top >= top - 4 ? target : visible.at(-1);
-    }
-    if (!active || active === current) return;
-    current = active;
-    links.forEach(link => {
-      const selected = link.hash === "#" + active.id;
-      link.classList.toggle("active", selected);
-      if (selected) {
-        link.setAttribute("aria-current", "page");
-        const nav = link.parentElement;
-        if (nav.scrollWidth > nav.clientWidth) nav.scrollLeft = link.offsetLeft - (nav.clientWidth - link.offsetWidth) / 2;
-      } else link.removeAttribute("aria-current");
-    });
-  }
-  function scheduleSync() {
-    if (!pending) requestAnimationFrame(syncSection);
-    pending = true;
-  }
-  for (const event of ["scroll", "resize", "hashchange"]) window.addEventListener(event, scheduleSync, {passive:true});
-  if ("ResizeObserver" in window) new ResizeObserver(scheduleSync).observe(document.querySelector(".dashboard-main"));
-  syncSection();
-
+  if (isProfessionalDashboard) professionalWorkspace.init(isPreviewMode);
+  else clientWorkspace.init();
 }
 
 function initializeLogout() {
-  document.querySelectorAll("[data-logout]").forEach((button) => button.addEventListener("click", () => {
-    const shouldLeave = window.confirm("Да излезеш ли от профила?");
-    if (!shouldLeave) return;
+  document.querySelectorAll("[data-logout]").forEach((button) => button.addEventListener("click", async () => {
+    if (!await confirmExit()) return;
     const token = localStorage.getItem("stroihub_token") || sessionStorage.getItem("stroihub_token");
     fetch("/api/auth/logout", {method:"POST", headers:{Authorization:`Bearer ${token}`}})
       .then((response) => {
@@ -307,7 +262,7 @@ function renderFavorites() {
     button.textContent = selected ? "♥" : "♡";
   });
   if (!list) return;
-  list.replaceChildren();
+  clientWorkspace.clearCards(list);
   const savedProfessionals = professionals.filter((professional, index, entries) =>
     favoriteIds.includes(professional.id) && entries.findIndex((entry) => entry.id === professional.id) === index
   );
@@ -316,19 +271,7 @@ function renderFavorites() {
     return;
   }
   savedProfessionals.forEach((professional) => {
-    const entry = document.createElement("article");
-    entry.className = "favorite-entry";
-    const image = document.createElement("img");
-    image.src = professional.profilePhoto
-      || getGeneratedProfessionalPhotoUrl(professional.serviceCategories?.[0], professional.id);
-    image.alt = "";
-    const copy = document.createElement("div");
-    copy.append(createTextElement("strong", "", professional.name), createTextElement("small", "", `${professional.service} · ${professional.city}`));
-    const remove = createTextElement("button", "", "Премахни");
-    remove.type = "button";
-    remove.addEventListener("click", () => { void toggleFavorite(professional.id); });
-    entry.append(image, copy, remove);
-    list.append(entry);
+    list.append(createClientCard(professional));
   });
 }
 
@@ -379,12 +322,26 @@ function renderProfessionalCards(service = "", city = "") {
       )) &&
     (!city || professional.city.toLocaleLowerCase("bg").includes(city.toLocaleLowerCase("bg")))
   );
-  grid.replaceChildren();
-  filtered.forEach((professional) => {
+  clientWorkspace.clearCards(grid);
+  filtered.forEach(professional => grid.append(createClientCard(professional)));
+  const emptyState = document.querySelector("#no-results");
+  if (emptyState) {
+    emptyState.hidden = filtered.length > 0;
+    emptyState.textContent = professionals.length
+      ? "Не открихме специалисти по тези критерии. Промени населеното място или избери друга категория."
+      : "Все още няма публикувани профили. Опитай отново по-късно.";
+  }
+  const feedback = document.querySelector("#search-feedback");
+  if (feedback) feedback.textContent = `Намерени профили: ${filtered.length}.`;
+  renderFavorites();
+}
+
+function createClientCard(professional) {
     const card = document.createElement("article");
-    card.className = "professional-card";
+    card.className = "maker";
     const image = document.createElement("img");
     image.className = "professional-image";
+    image.loading = "lazy";
     image.src = professional.profilePhoto
       || getGeneratedProfessionalPhotoUrl(professional.serviceCategories?.[0], professional.id);
     image.alt = professional.profilePhoto
@@ -405,15 +362,14 @@ function renderProfessionalCards(service = "", city = "") {
       content.append(createTextElement("p", "rating-line", `Оценка ${average.toFixed(1)} / 5 · ${ratings.length} отзива`));
     }
     content.append(
-      createTextElement("p", "", professional.city),
-      createTextElement("p", "professional-description", professional.description)
+      createTextElement("p", "maker-city", professional.city)
     );
     const actions = document.createElement("div");
     actions.className = "card-actions";
     const profileLink = createTextElement("a", "client-profile-link", "Виж профила");
     profileLink.href = `professional-profile.html?id=${encodeURIComponent(professional.id)}`;
     if (isPreviewMode) {
-      const loginLink = createTextElement("a", "button button-outline button-small", "Вход за любими и запитвания");
+      const loginLink = createTextElement("a", "button button-outline button-small", "Вход за заявка");
       loginLink.href = "login.html";
       actions.append(profileLink, loginLink);
     } else {
@@ -431,18 +387,8 @@ function renderProfessionalCards(service = "", city = "") {
       actions.append(profileLink, favorite, request);
     }
     card.append(image, content, actions);
-    grid.append(card);
-  });
-  const emptyState = document.querySelector("#no-results");
-  if (emptyState) {
-    emptyState.hidden = filtered.length > 0;
-    emptyState.textContent = professionals.length
-      ? "Не открихме специалисти по тези критерии. Промени населеното място или избери друга категория."
-      : "Все още няма публикувани профили. Опитай отново по-късно.";
-  }
-  const feedback = document.querySelector("#search-feedback");
-  if (feedback) feedback.textContent = `Намерени профили: ${filtered.length}.`;
-  renderFavorites();
+    clientWorkspace.decorate(card, professional);
+    return card;
 }
 
 function loadSearchCities(select, feedback) {
@@ -483,7 +429,12 @@ async function openRequestDialog(professional) {
   selectedRequestProfessional = professional;
   clientRequestCalendar.clear("Зареждане на свободните дати…");
   form.elements.professionalId.value = professional.id;
-  form.elements.professionalName.value = `${professional.name} · ${professional.service}, ${professional.city}`;
+  form.querySelector("#request-name").textContent = professional.name;
+  const portrait = form.querySelector("#request-portrait");
+  const fallback = () => getGeneratedProfessionalPhotoUrl(professional.serviceCategories?.[0], professional.id);
+  portrait.onerror = () => { portrait.onerror = null; portrait.src = fallback(); };
+  portrait.src = professional.profilePhoto || fallback();
+  delete feedback.dataset.periodError;
   serviceSelect.replaceChildren(new Option("Зареждане на услугите…", ""));
   citySelect.replaceChildren(new Option("Зареждане на населените места…", ""));
   serviceSelect.disabled = true;
@@ -491,11 +442,17 @@ async function openRequestDialog(professional) {
   submit.disabled = true;
   feedback.textContent = "Зареждане на профила на майстора…";
   feedback.classList.remove("error");
-  const profile = getMatchingUser();
-  form.elements.phone.value = profile?.phone || "";
+  form.elements.phone.value = getMatchingUser()?.phone || "";
   dialog.showModal();
+  dialog.scrollTop = 0;
+  form.querySelector(".request-body").scrollTop = 0;
   try {
-    const professionalProfile = await apiRequest(`/api/professionals/${encodeURIComponent(professional.id)}`);
+    const [professionalProfile, account] = await Promise.all([
+      apiRequest(`/api/professionals/${encodeURIComponent(professional.id)}`),
+      apiRequest("/api/account", {headers:apiHeaders()})
+    ]);
+    if (selectedRequestProfessional !== professional) return;
+    form.elements.phone.value = account.user.phone?.trim() || "";
     const listings = Array.isArray(professionalProfile.listings) ? professionalProfile.listings : [];
     const services = [...new Set(listings.map((listing) => listing.service).filter(Boolean))];
     const cities = Array.isArray(professionalProfile.cities) ? professionalProfile.cities : [];
@@ -503,22 +460,22 @@ async function openRequestDialog(professional) {
       throw new Error("Този майстор няма активни услуги или населени места за избор.");
     }
 
-    serviceSelect.replaceChildren(
-      new Option("Избери услуга", ""),
-      ...services.map((service) => new Option(service, service))
-    );
+    serviceSelect.replaceChildren(...services.map(service => new Option(service, service)));
     serviceSelect.disabled = false;
     serviceSelect.value = services.includes(professional.service) ? professional.service : services[0];
-    citySelect.replaceChildren(
-      new Option("Избери населено място", ""),
-      ...cities.map((city) => new Option(city, city))
-    );
+    citySelect.replaceChildren(...cities.map(city => new Option(city, city)));
     citySelect.disabled = false;
     citySelect.value = cities.includes(professional.city) ? professional.city : cities[0];
     clientRequestCalendar.setUnavailableDates(professionalProfile.busyDates);
+    if (!form.elements.phone.value) {
+      feedback.textContent = "Добави телефон в профила си, преди да изпратиш заявка.";
+      feedback.classList.add("error");
+      return;
+    }
     feedback.textContent = "";
     submit.disabled = false;
   } catch (error) {
+    if (selectedRequestProfessional !== professional) return;
     selectedRequestProfessional = null;
     form.elements.professionalId.value = "";
     clientRequestCalendar.clear(error.message);
@@ -532,7 +489,9 @@ async function loadClientDirectory() {
   if (grid) grid.replaceChildren(createTextElement("p", "empty-copy", "Зареждане на профилите…"));
   try {
     professionals = await apiRequest("/api/professionals");
-    renderProfessionalCards();
+    clientWorkspace.updateCategories(professionals);
+    const form = document.querySelector("#specialist-search");
+    renderProfessionalCards(form.elements.service.value, form.elements.city.value);
   } catch (error) {
     if (grid) grid.replaceChildren(createTextElement("p", "empty-copy", error.message));
     const emptyState = document.querySelector("#no-results");
@@ -548,7 +507,7 @@ function initializeClientSearch() {
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     renderProfessionalCards(form.elements.service.value, form.elements.city.value);
-    document.querySelector("#specialists")?.scrollIntoView({behavior:"smooth"});
+    location.hash = "specialists";
   });
   document.querySelectorAll("[data-category-filter]").forEach((link) => link.addEventListener("click", () => {
     form.elements.service.value = link.dataset.categoryFilter;
@@ -713,6 +672,14 @@ function initializeClientRequests() {
   const form = document.querySelector("#new-request-form");
   if (!dialog || !requestList || !form) return;
   clientRequestCalendar = createAvailabilityCalendar(form);
+  const feedback = document.querySelector("#request-feedback");
+  form.querySelector("[data-calendar-days]").addEventListener("click", () => {
+    if (feedback.dataset.periodError && form.elements.preferredPeriod.value) {
+      delete feedback.dataset.periodError;
+      feedback.textContent = "";
+      feedback.classList.remove("error");
+    }
+  });
 
   document.querySelectorAll("[data-close-dialog]").forEach((button) => button.addEventListener("click", () => dialog.close()));
   dialog.addEventListener("click", (event) => {
@@ -721,7 +688,6 @@ function initializeClientRequests() {
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const data = new FormData(form);
-    const feedback = document.querySelector("#request-feedback");
     const submit = form.querySelector('button[type="submit"]');
     if (!selectedRequestProfessional || data.get("professionalId") !== selectedRequestProfessional.id) {
       feedback.textContent = "Избери конкретен майстор от профила му, преди да изпратиш заявка.";
@@ -729,8 +695,10 @@ function initializeClientRequests() {
       return;
     }
     if (!data.get("preferredPeriod")) {
+      feedback.dataset.periodError = "true";
       feedback.textContent = "Избери начало и край на свободен период от календара.";
       feedback.classList.add("error");
+      form.querySelector(".request-dates").scrollIntoView({block:"nearest"});
       return;
     }
     submit.disabled = true;
@@ -746,8 +714,7 @@ function initializeClientRequests() {
           city:data.get("city"),
           description:data.get("description"),
           preferredPeriod:data.get("preferredPeriod"),
-          name:document.querySelector("#client-profile-form")?.elements.name.value.trim() || "",
-          phone:data.get("phone")
+          name:document.querySelector("#client-profile-form")?.elements.name.value.trim() || ""
         })
       });
       form.reset();
@@ -766,6 +733,7 @@ function initializeClientRequests() {
 }
 
 function renderClientRequests(requests) {
+  clientWorkspace.updateProjects(requests);
   const list = document.querySelector("#request-list");
   if (!list) return;
   list.replaceChildren();
@@ -855,7 +823,7 @@ function renderClientRequests(requests) {
     } else if (request.status === "Приключено" && request.hasReview) {
       meta.append(createTextElement("span", "review-submitted-status", "Отзивът е публикуван"));
     }
-    card.append(heading, detail, description);
+    card.append(heading, clientWorkspace.progress(requestStatus), detail, description);
     if (offerSummary) card.append(offerSummary);
     card.append(meta);
     list.append(card);
@@ -917,9 +885,11 @@ function renderClientActivity(requests) {
     list.append(empty);
     return;
   }
-  requests.slice(0, 3).forEach((request) => {
+  [...requests].sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt)).forEach((request) => {
     const item = document.createElement("li");
-    item.append(createTextElement("span", "activity-dot", ""));
+    const icon = createTextElement("span", "activity-symbol", request.status === "Приключено" ? "✓" : request.status === "Отказано" ? "×" : "↗");
+    icon.setAttribute("aria-hidden", "true");
+    item.append(icon);
     const content = document.createElement("div");
     const pro = professionals.find((entry) => entry.id === request.professionalId);
     content.append(
@@ -948,6 +918,7 @@ function updateServiceCount() {
   const count = document.querySelector("[data-active-service-count]");
   const services = document.querySelectorAll("#service-list .managed-service");
   if (count) count.textContent = String(services.length);
+  document.querySelector("#listing-total").textContent = services.length === 1 ? "1 услуга" : services.length + " услуги";
 }
 
 function initializeProfessionalProfile() {
@@ -1014,7 +985,7 @@ function initializePanelToggles() {
     if (!panel) return;
     panel.hidden = !panel.hidden;
     if (!panel.hidden) {
-      panel.scrollIntoView({behavior:"smooth", block:"center"});
+      panel.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block:"center"});
       panel.querySelector("input,select")?.focus({preventScroll:true});
     }
   }));
@@ -1106,24 +1077,27 @@ function initializeServices() {
       listings.forEach((listing) => {
         const card = document.createElement("article");
         card.className = "managed-service";
-        const image = document.createElement("img");
-        image.src = serviceImages[listing.serviceCategory] || serviceImages["Строителство"];
-        image.alt = "";
+        const category = listing.serviceCategory || Object.keys(servicesByCategory)
+          .find(key => servicesByCategory[key].includes(listing.service));
+        const image = professionalWorkspace.serviceMark(category);
         const copy = document.createElement("div");
-        copy.append(
-          createTextElement("span", "service-tag", listing.service),
-          createTextElement("h3", "", listing.title || listing.service),
-          createTextElement("p", "", listing.description),
-          createTextElement("small", "", listing.city)
-        );
+        const title = listing.title?.trim() || listing.service;
+        const city = createTextElement("small", "service-location", listing.city);
+        city.prepend(professionalWorkspace.icon("M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0"));
+        copy.append(createTextElement("h3", "", title));
+        if (listing.service && listing.service !== title) copy.append(createTextElement("span","service-tag",listing.service));
+        if (listing.description) copy.append(createTextElement("p", "", listing.description));
+        if (listing.city) copy.append(city);
         const actions = document.createElement("div");
         actions.className = "managed-service-actions";
         const edit = createTextElement("button", "text-button", "Редактирай");
         edit.type = "button";
         edit.dataset.editService = listing.id;
+        edit.prepend(professionalWorkspace.icon("M4 16 16 4a2.8 2.8 0 0 1 4 4L8 20l-5 1ZM14 6l4 4"));
         const remove = createTextElement("button", "text-button", "Премахни");
         remove.type = "button";
         remove.dataset.removeService = listing.id;
+        remove.prepend(professionalWorkspace.icon("M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"));
         actions.append(edit, remove);
         card.append(image, copy, actions);
         list.append(card);
@@ -1147,7 +1121,7 @@ function initializeServices() {
       }
 
       form.dataset.editingListingId = listing.id;
-      heading.textContent = "Редактирай услуги";
+      heading.textContent = "Редактирай услуга";
       submit.textContent = "Запази промените";
       categorySelect.value = category;
       categorySelect.disabled = true;
@@ -1179,8 +1153,8 @@ function initializeServices() {
       }
 
       form.hidden = false;
-      form.scrollIntoView({behavior:"smooth", block:"center"});
-      categorySelect.focus({preventScroll:true});
+      form.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block:"start"});
+      serviceOptions.querySelector("input:checked")?.focus({preventScroll:true});
       return;
     }
     const removeButton = event.target.closest("[data-remove-service]");
@@ -1364,14 +1338,15 @@ function initializePortfolio() {
     grid.replaceChildren(createTextElement("p", "empty-copy", "Зареждане на проектите…"));
     try {
       portfolioProjects = await apiRequest("/api/account/portfolio", {headers:apiHeaders()});
+      document.querySelector("#project-total").textContent = portfolioProjects.length === 1 ? "1 проект" : portfolioProjects.length + " проекта";
       grid.replaceChildren();
       if (!portfolioProjects.length) grid.append(createTextElement("p", "empty-copy", "Все още няма добавени проекти в портфолиото."));
       portfolioProjects.forEach((project) => {
         const card = document.createElement("article");
         card.className = "portfolio-card";
-        const image = document.createElement("img");
-        image.src = project.image || serviceImages[project.serviceCategory] || serviceImages["Строителство"];
-        image.alt = project.title;
+        const image = project.image
+          ? Object.assign(document.createElement("img"), {src:project.image, alt:project.title})
+          : professionalWorkspace.serviceMark(project.serviceCategory || project.category);
         const copy = document.createElement("div");
         const budget = project.budget == null
           ? "Не е посочен"
@@ -1419,7 +1394,7 @@ function initializePortfolio() {
       form.querySelector('[name="budget"]').value = project.budget ?? "";
       form.querySelector('[name="durationDays"]').value = project.durationDays ?? "";
       form.hidden = false;
-      form.scrollIntoView({behavior:"smooth", block:"center"});
+      form.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block:"center"});
       form.querySelector('[name="title"]').focus({preventScroll:true});
       return;
     }
@@ -1505,6 +1480,7 @@ function initializeIncomingRequests() {
       const response = await apiRequest("/api/account/incoming-requests", {headers:apiHeaders()});
       const requests = response.requests;
       const busyDates = response.busyDates;
+      professionalWorkspace.showRecent(requests);
       list.replaceChildren();
       document.querySelectorAll("[data-incoming-request-count]").forEach((count) => {
         count.textContent = String(requests.length);
@@ -1516,6 +1492,8 @@ function initializeIncomingRequests() {
       requests.forEach((request) => {
         const card = document.createElement("article");
         card.className = "request-card incoming-request";
+        card.dataset.queue = professionalWorkspace.queueFor(request.status);
+        card.dataset.requestId = request.id;
         const heading = document.createElement("div");
         heading.className = "request-card-heading";
         const copy = document.createElement("div");
@@ -1529,7 +1507,7 @@ function initializeIncomingRequests() {
               : "status-progress";
         heading.append(copy, createTextElement("span", `status ${badgeClass}`, request.status));
         const date = new Date(request.createdAt).toLocaleDateString("bg-BG");
-        const details = createTextElement("p", "", `${request.city} · ${date} · ${request.phone}`);
+        const details = createTextElement("p", "", [request.city,date,request.phone].filter(Boolean).join(" · "));
         const description = createTextElement("p", "request-description", request.description);
         const meta = document.createElement("div");
         meta.className = "request-meta";
@@ -1680,7 +1658,9 @@ function initializeIncomingRequests() {
         }
         list.append(card);
       });
+      professionalWorkspace.applyFilter();
     } catch (error) {
+      document.querySelector("#recent-list").textContent = error.message;
       list.replaceChildren(createTextElement("p", "empty-copy", error.message));
     } finally {
       loading = false;
@@ -1713,7 +1693,7 @@ function initializeReviewReplies() {
   document.querySelectorAll("[data-review-reply]").forEach((button) => button.addEventListener("click", () => {
     const replyForm = document.querySelector(".reply-form");
     if (replyForm) {
-      replyForm.scrollIntoView({behavior:"smooth", block:"center"});
+      replyForm.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block:"center"});
       replyForm.elements.reply.focus({preventScroll:true});
     }
   }));
@@ -1726,42 +1706,74 @@ async function initializeProfessionalReviews() {
     const result = await apiRequest("/api/account/reviews", {headers:apiHeaders()});
     const average = document.querySelector("[data-average-review]");
     const count = document.querySelector("[data-review-count]");
-    if (average) average.textContent = result.average === null ? "—" : `${result.average.toFixed(1)} / 5`;
-    if (count) count.textContent = `${result.realCount} ${result.realCount === 1 ? "отзив" : "отзива"}`;
+    const real = result.reviews.filter(review => !review.isDemo);
+    const panel = document.querySelector("#score-panel");
+    const bars = document.querySelector("#score-bars");
+    const order = document.querySelector("#review-order");
+    const total = document.querySelector("#review-total");
+    total.textContent = "Все още няма оценки";
+    if (real.length && result.average != null) {
+      average.textContent = result.average.toLocaleString("bg-BG", {minimumFractionDigits:1, maximumFractionDigits:1});
+      count.textContent = `${real.length} ${real.length === 1 ? "отзив" : "отзива"}`;
+      total.textContent = `${average.textContent} / 5 · ${count.textContent}`;
+      panel.querySelector(".score-stars").style.setProperty("--filled", result.average * 20 + "%");
+      for (let score = 5; score >= 1; score--) {
+        const number = real.filter(review => review.rating === score).length;
+        const row = createTextElement("div","score-row","");
+        const track = document.createElement("span");
+        track.style.setProperty("--filled", number / real.length * 100 + "%");
+        row.append(createTextElement("b","",score + " ★"),track,createTextElement("span","",number));
+        bars.append(row);
+      }
+      if (real.length < result.reviews.length) bars.append(createTextElement("small","","Демо отзивите не участват в оценката."));
+      panel.hidden = false;
+    }
     list.replaceChildren();
     if (!result.reviews.length) {
-      list.append(createTextElement("p", "empty-copy", "Все още няма отзиви"));
+      document.querySelector(".feedback-layout").hidden = true;
+      document.querySelector("#feedback-empty").hidden = false;
       return;
     }
-    result.reviews.forEach((review) => {
+    const cards = result.reviews.map((review) => {
       const card = document.createElement("article");
       card.className = "review-card";
       const heading = document.createElement("div");
       heading.className = "review-heading";
-      const avatar = review.authorPhoto
-        ? document.createElement("img")
-        : document.createElement("span");
-      avatar.className = "review-avatar";
+      const initials = review.author.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join("").toLocaleUpperCase("bg-BG");
+      const avatar = createTextElement("span","review-avatar review-avatar-placeholder",initials);
+      avatar.setAttribute("aria-hidden", "true");
       if (review.authorPhoto) {
-        avatar.src = review.authorPhoto;
-        avatar.alt = `Профилна снимка на ${review.author}`;
-      } else {
-        avatar.classList.add("review-avatar-placeholder");
-        avatar.textContent = review.author.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toLocaleUpperCase("bg-BG");
-        avatar.setAttribute("aria-label", `Профил на ${review.author}`);
+        const image = new Image();
+        image.alt = "";
+        image.loading = "lazy";
+        image.onerror = () => { avatar.textContent = initials; };
+        image.src = review.authorPhoto;
+        avatar.replaceChildren(image);
       }
       const identity = document.createElement("div");
       identity.className = "review-identity";
       identity.append(
         createTextElement("strong", "", review.author),
-        createTextElement("span", "", new Date(review.createdAt).toLocaleDateString("bg-BG"))
+        createTextElement("span", "", new Date(review.createdAt).toLocaleDateString("bg-BG", {dateStyle:"long"}))
       );
       heading.append(avatar, identity);
-      const rating = createTextElement("span", "review-rating", `Оценка ${review.rating} / 5`);
+      const rating = createTextElement("span", "score-stars", "★★★★★");
+      rating.style.setProperty("--filled", review.rating * 20 + "%");
+      rating.setAttribute("role","img");
       rating.setAttribute("aria-label", `Оценка ${review.rating} от 5`);
       card.append(heading, rating, createTextElement("p", "", review.comment));
-      list.append(card);
+      const context = [review.service, review.city, review.isDemo && "Демо отзив"].filter(Boolean);
+      if (context.length) card.append(createTextElement("footer","review-context",context.join(" · ")));
+      return {card, rating:review.rating, date:Date.parse(review.createdAt)};
     });
+    function sortReviews() {
+      const direction = order.value === "high" ? -1 : order.value === "low" ? 1 : 0;
+      cards.sort((a,b) => direction * (a.rating - b.rating) || b.date - a.date);
+      list.replaceChildren(...cards.map(entry => entry.card));
+    }
+    order.hidden = cards.length < 2;
+    order.addEventListener("change",sortReviews);
+    sortReviews();
   } catch (error) {
     list.replaceChildren(createTextElement("p", "empty-copy", error.message));
   }

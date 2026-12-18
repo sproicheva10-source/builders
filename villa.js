@@ -1,12 +1,17 @@
 import * as T from './three.module.min.js';
+import { finish as surface, gardenTree, groundShade } from './house-details.js?v=3';
+import { furnish } from './living-area.js';
+import { daylight } from './daylight.js';
+
+const duration=12;
 
 const host = document.querySelector('.villa');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const button = host.querySelector('button');
 const lighting = host.querySelector('.lighting');
-let lightOverride = null, turn = 0, targetTurn = 0;
+const transition=daylight();
+let turn = 0, targetTurn = 0;
 let visible = false;
-let draw, frame, last, elapsed = 0, paused = false;
+let draw, frame, last, elapsed = 0;
 let unavailable = false;
 
 function build(renderer) {
@@ -47,12 +52,14 @@ function build(renderer) {
     group.add(mesh);
     return mesh;
   }
-  const ivory = 0xfaf8ef, stone = 0xc1bcb3, metal = 0x233141, oak = 0xbb7041;
+  const ivory = surface(0xfffcf6), stone = surface(0xc1bcb3), metal = 0x233141;
+  const oak = surface(0xb87544,'oak'), cedar = surface(0xdd995d,'oak');
   const rail = new T.MeshBasicMaterial({color:0x9beaff, transparent:true, opacity:.28, depthWrite:false});
   const light = new T.MeshBasicMaterial({color:0xffdc94});
   const site = stage(-1, -.65);
   box(site, metal, 0, 0, 0, 14, .48, 11);
-  const lawn = box(site, 0x6a985f, 0, .48, 0, 14, .17, 11);
+  const lawn = box(site, surface(0x779c58,'grass',.04), 0, .48, 0, 14, .17, 11);
+  groundShade(site,0,.66,0,18,14);
   const deck = stage(-.3, 0);
   box(deck, stone, 0, 0, -.95, 11.6, .32, 7);
   box(deck, ivory, 0, .32, -.95, 11.7, .08, 7.1);
@@ -81,8 +88,14 @@ function build(renderer) {
         float glint = pow(1.-min(ripple,1.), 5.);
         vec2 edge = min(vUv,1.-vUv)*vec2(3.2,1.);
         float glow = exp(-12.*min(edge.x,edge.y));
-        vec3 blue = mix(vec3(.015,.57,.73), vec3(.002,.25,.52), dusk);
-        gl_FragColor = vec4(blue + vec3(.12,.77,.94)*(glow+.45*glint),1.);
+        vec2 tiles=fract(vUv*vec2(48.,16.)+.08*sin(p));
+        float grout=smoothstep(.01,.08,min(tiles.x,tiles.y));
+        vec3 blue=mix(vec3(.012,.39,.45),vec3(.003,.12,.24),dusk);
+        float lamps=pow(max(0.,cos(vUv.x*25.13)),5.)*exp(-5.*vUv.y);
+        float reflection=smoothstep(.5,.93,vUv.y+.035*sin(p.x*3.));
+        vec3 surface=blue*(.88+.12*grout)+vec3(.09,.47,.58)*(.36*glow+.32*glint+lamps*dusk);
+        surface=mix(surface,vec3(.12,.22,.28)+dusk*vec3(.41,.19,.04)*glint,.52*reflection);
+        gl_FragColor=vec4(surface,1.);
         #include <colorspace_fragment>
       }`
   });
@@ -90,13 +103,39 @@ function build(renderer) {
   box(pool, water, -2.05, 0, 5.19, 7.21, .2, .03);
 
   // Transparent façades reveal furnished rooms when the interior lights turn on.
-  const glass = new T.MeshBasicMaterial({color:0x326884, transparent:true, depthWrite:false});
+  // Keep the furnished rooms visible behind a view-dependent sky reflection.
+  const glass = new T.ShaderMaterial({
+    transparent:true, depthWrite:false, uniforms:{dusk},
+    vertexShader:`
+      varying vec3 reflected,world;
+      void main(){
+        world=(modelMatrix*vec4(position,1.)).xyz;
+        reflected=reflect(vec3(0.,0.,-1.),normalize(normalMatrix*normal))*mat3(viewMatrix);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec3 reflected,world;
+      uniform float dusk;
+      void main(){
+        float s=world.x+world.z+reflected.x*2.;
+        float h=world.y*.13+reflected.y*.36+.052*sin(3.*s)+.027*sin(13.*s);
+        vec3 sky=mix(vec3(.024,.073,.081),vec3(.27,.5,.68),smoothstep(.11,.29,h));
+        float strength=.48+.22*abs(reflected.x);
+        gl_FragColor=vec4(sky*(.53+.22*h)*(1.-.6*dusk),strength-.32*dusk);
+        #include <colorspace_fragment>
+      }`
+  });
   const plaster = new T.MeshStandardMaterial({color:0xead8bb, emissive:0xffae56});
   const linen = new T.MeshStandardMaterial({color:0xffead1, emissive:0xffcb87});
   const lamp = new T.SphereGeometry(.14, 16, 12);
   function interior(group, upstairs) {
     box(group, plaster, -.6, 0, -3.68, 8.5, 2.64, .1);
     box(group, plaster, .6, 0, -1.2, .14, 2.64, 4.9);
+    if(!upstairs){
+      furnish(group,box,-2.36,-1.15,false,0x296260);
+      furnish(group,box,2.88,-1.15,true,0x366978);
+      return;
+    }
     box(group, oak, -2.2, 0, -.99, 5.3, .04, 5.05);
     box(group, metal, -2.3, .07, -.76, 3.4, .26, 1.45);
     box(group, linen, -2.3, .33, -.76, 3.4, .26, 1.46);
@@ -123,13 +162,13 @@ function build(renderer) {
     for (let i=0; i<count; i++) {
       const pane = i*1.1+.55;
       box(wall, metal, i*1.1, 0, 0, .055, 2.64, .11);
-      box(wall, light, pane, 2.46, .11, .65, .025, .02);
+      if(!side) box(wall, light, pane, 2.46, .11, .65, .025, .02);
     }
   }
   function slats(group, x, z, n) {
     box(group, 0x57392c, x+n*.09, 0, z, n*.18, 2.64, .26);
     for (let i=0; i<n; i++)
-      box(group, i%3 ? oak : 0xe59a57, x+.09+i*.18, 0, z+.18, .106, 2.64, .15);
+      box(group, i%3 ? oak : cedar, x+.09+i*.18, 0, z+.18, .106, 2.64, .15);
   }
   function slab(start, level, x, z, w, d) {
     const g = stage(start, level, .55);
@@ -145,8 +184,8 @@ function build(renderer) {
       for (const z of [-3.88, 1.38]) box(frame, ivory, x, 0, z, .29, 2.64, .29);
     box(frame, stone, (right-5)/2, 0, -3.9, right+5, 2.64, .22);
     box(frame, ivory, -5, 0, -.95, .28, 2.64, 5.85);
-    const walls = stage(t+.52, y);
-    interior(stage(t+.3, y), floor);
+    const walls = stage(t+.52, y,.65);
+    interior(stage(t+1.55, y), floor);
     glazing(walls, -4.85, 1.48, floor ? 6 : 5);
     glazing(walls, right+.1, 1.53, 5, true);
     if (!floor) {
@@ -156,6 +195,11 @@ function build(renderer) {
       box(walls, metal, 4.93, 0, 1.58, 2.42, 2.64, .18);
       for (let j=0;j<10;j++) box(walls, 0x49515b,4.93,.23*j,1.7,2.27,.21,.08);
       box(walls, ivory, 5.58, 0, -.99, 1.02, 2.64, 5.13);
+      for(let j=0;j<13;j++)
+        box(walls,j%3?oak:cedar,6.105,0,1.42-j*.16,.08,2.64,.095);
+      box(walls,metal,6.11,.86,-1.81,.06,1.22,1.86);
+      box(walls,glass,6.16,.93,-1.81,.04,1.08,1.72).castShadow=false;
+      box(walls,metal,6.2,.92,-1.81,.07,1.12,.055);
       box(walls, ivory, 5.86, 2.64, -.6, .69, .52, 6.7);
     } else {
       slats(walls, 1.75, 1.44, 12);
@@ -167,6 +211,13 @@ function build(renderer) {
   for (let i=0; i<8; i++)
     box(terrace, rail, -4.16+i*1.13, 0, 2.59, 1.11, .88, .04).castShadow = false;
   box(terrace, metal, -.2, .88, 2.59, 9.02, .04, .05);
+  for(let i=0;i<4;i++)
+    box(terrace,rail,5.55,0,1.99-i*1.12,.04,.88,1.1).castShadow=false;
+  box(terrace,metal,5.55,.88,.31,.05,.04,4.48);
+  box(terrace,rail,4.93,0,2.59,1.22,.88,.04).castShadow=false;
+  box(terrace,metal,4.93,.88,2.59,1.25,.04,.05);
+  for(let i=0;i<13;i++)
+    box(terrace,i%3?oak:cedar,4.69,.005,2.46-i*.355,1.68,.04,.345);
   box(terrace, ivory, 4.95, 0, -2.95, .22, 2.64, 2.1);
   const canopy = stage(5.35, 6.2);
   for (let i=0; i<12; i++)
@@ -190,17 +241,15 @@ function build(renderer) {
 
   const foliage = new T.IcosahedronGeometry(.5, 1);
   const garden = stage(5.65, 0, 1.1);
-  function tree(x,z,h) {
-    box(garden, 0x74503a, x, 0, z, .14, h*.52, .14);
-    box(garden, 0x438456, x, h*.26, z, 1.35, h*.74, 1.4, foliage);
-    box(garden, 0x83b655, x-.25, h*.49, z+.1, 1.12, h*.56, 1.18, foliage);
+  // Rounded crowns overhang the garden edge, clear of the roof and walls.
+  gardenTree(garden,-6.59,-5.12,5.65,1.15,21);
+  gardenTree(garden,-6.68,.56,3.42,.88,39);
+  gardenTree(garden,6.65,-5.18,4.55,1.19,47);
+  gardenTree(garden,6.67,-1.55,2.14,.47,54);
+  for (let i=0; i<12; i++){
+    box(garden, i%2 ? 0x45723d : 0x759645, 6.36, 0, -.2+i*.23, .79, .63+.24*Math.cos(i*2), .58, foliage);
+    box(garden,i%2?0xffbc53:0xffe6c1,6.6,.48+.14*Math.cos(i*2),-.2+i*.23,.11,.13,.12,foliage);
   }
-  tree(-6.19,-3.6,5.6);
-  tree(-6.3,.3,3.8);
-  tree(6.1,-3.85,4.75);
-  tree(6.28,-1.92,3.3);
-  for (let i=0; i<4; i++)
-    box(garden, i%2 ? 0x548c41 : 0x84b859, 6.23, 0, .1+i*.56, .94, .68+i%3*.15, .88, foliage);
   for (let i=0; i<4; i++)
     box(garden, stone, 2.74, 0, 3.85+i*.44, 1.64, .06, .36);
 
@@ -221,6 +270,7 @@ function build(renderer) {
   const car = stage(6.32,.08);
   car.position.set(4.98,.08,3.8);
   car.rotation.y = -.13;
+  groundShade(car,0,.012,0,3.2,5.1);
   box(deck,stone,4.99,0,4.04,2.41,.08,2.91);
   const paint = new T.MeshStandardMaterial({color:0xd9edff,roughness:.24,metalness:.15,emissive:0x111921});
   const tint = new T.MeshStandardMaterial({color:0x10233d,roughness:.14});
@@ -259,11 +309,14 @@ function build(renderer) {
   box(car,trim,0,.26,1.735,1.29,.19,.025);
   box(car,led,0,.411,1.751,1.22,.024,.016);
   box(car,trim,0,.115,1.65,1.38,.065,.22);
+  box(car,paint,0,1.145,-.31,1.05,.034,.65);
+  for(const z of [-.65,.025]) box(car,trim,0,1.127,z,1.06,.04,.035);
   for (const side of [-1,1]) {
     box(car,led,side*.5,.34,1.75,.25,.044,.02);
     box(car,trim,side*.77,.77,.53,.23,.09,.16);
     box(car,trim,side*.76,.14,0,.065,.085,1.64);
     box(car,paint,side*.69,.69,-.27,.048,.045,1.75);
+    box(car,trim,side*.608,.76,-.28,.054,.4,.06).rotation.z=side*.38;
     for (const z of [-1.06,1.08]) {
       box(car,0x090d14,side*.76,0,z,.22,.59,.59,tire);
       box(car,alloy,side*.87,.083,z,.025,.424,.424,tire);
@@ -309,40 +362,12 @@ function build(renderer) {
       }`
   }));
   scene.add(plan);
-  const dimensions = new T.Group();
-  scene.add(dimensions);
-  function dimension(a,b,label) {
-    const line = new T.BufferGeometry().setFromPoints([a,b]);
-    dimensions.add(new T.Line(line,new T.LineBasicMaterial({color:0x79deff})));
-    const sheet = document.createElement('canvas');
-    sheet.width = 256;
-    sheet.height = 80;
-    const pen = sheet.getContext('2d');
-    pen.fillStyle = '#071935';
-    pen.fillRect(0,0,256,80);
-    pen.fillStyle = '#a4edff';
-    pen.font = 'bold 52px Arial';
-    pen.textAlign = 'center';
-    pen.fillText(label,128,59);
-    const sprite = new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(sheet)}));
-    sprite.position.lerpVectors(a,b,.5);
-    sprite.scale.set(2.2,.69,1);
-    dimensions.add(sprite);
-  }
-  dimension(new T.Vector3(-7,.06,5.75),new T.Vector3(7,.06,5.75),'14 м');
-  dimension(new T.Vector3(7.14,.12,-5.5),new T.Vector3(7.14,.12,5.5),'11 м');
-
-  // Fine grain in the timber and mineral surfaces, generated once per scene.
-  for (const color of [oak,stone,ivory]) {
-    const tile = document.createElement('canvas');
-    tile.width = tile.height = 256;
-    const pen = tile.getContext('2d');
-    pen.fillStyle = '#fff';
-    pen.fillRect(0,0,256,256);
-    pen.fillStyle = color === oak ? '#582a1322' : '#75573218';
-    for (let i=0;i<2400;i++)
-      pen.fillRect(Math.random()*256,Math.random()*256,1,color===oak ? 54 : 1.5);
-    materials.get(color).map = new T.CanvasTexture(tile);
+  const fixtures=[];
+  for(const [x,y,z] of [[-2.4,2.4,.4],[-2.4,5.56,.4],[2.94,2.55,2.12],[1.35,5.49,2.1]]){
+    const bulb=new T.PointLight(0xffc382,0,4.4);
+    bulb.position.set(x,y,z);
+    scene.add(bulb);
+    fixtures.push(bulb);
   }
 
   // Soft, additive light around the recessed strips, without a postprocessing pass.
@@ -385,7 +410,7 @@ function build(renderer) {
     const construction = time-.72;
     const orbit = reference ? 1 : ease(time,0,7.6), finish = reference ? 1 : ease(time,6.4,12);
     const angle = .81 - .69*orbit + .31*finish + turn;
-    camera.zoom = .91+.055*orbit+.012*finish;
+    camera.zoom = .91+.055*orbit-.037*finish;
     camera.updateProjectionMatrix();
     camera.position.set(22*Math.sin(angle), 15-8*orbit+1.6*finish, 22*Math.cos(angle));
     camera.lookAt(0, 2.65, 0);
@@ -393,18 +418,17 @@ function build(renderer) {
     lawn.material.color.lerpColors(blueprint,grass,ease(time,.65,2.1));
     scan.value = construction*1.2;
     plan.visible = scan.value < 7.7;
-    dimensions.visible = time < 2.5;
-    const night = dusk.value = lightOverride ?? ease(time,7,10.8);
-    const lit = (lightOverride ?? ease(time,8.2,9.65))*ease(time,6.2,7);
+    const night = dusk.value = transition.sample(ease(time,7,10.8));
+    const lit = transition.sample(ease(time,8.2,9.65),1)*ease(time,6.2,7);
     sky.color.lerpColors(daySky,nightSky,night);
     sky.intensity = 1.94-.85*night;
     sun.color.lerpColors(daySun,nightSun,night);
     sun.intensity = 2.45-1.6*night;
     rim.intensity = 1.8*night;
-    glass.opacity = .68-.51*lit;
-    plaster.emissiveIntensity = .07+1.36*lit;
-    linen.emissiveIntensity = .03+.74*lit;
-    glow.opacity = .55*lit;
+    for(const bulb of fixtures) bulb.intensity=3.1*lit;
+    plaster.emissiveIntensity = .07+.72*lit;
+    linen.emissiveIntensity = .03+.34*lit;
+    glow.opacity = .31*lit;
     light.color.setRGB(.52+.48*lit,.41+.34*lit,.28+.1*lit);
     for (const {group,start,duration} of stages) {
       const p = group === site ? 1 : T.MathUtils.clamp((construction-start)/duration, 0, 1);
@@ -420,20 +444,20 @@ function build(renderer) {
 
 function tick(now) {
   frame = null;
-  if (!paused && last) elapsed = Math.min(12,elapsed+Math.min(now-last,100)/1000);
+  if (last) elapsed = Math.min(duration,elapsed+Math.min(now-last,100)/1000);
   last = now;
   turn += (targetTurn-turn)*.14;
   draw(elapsed);
-  if (!paused && (elapsed < 12 || Math.abs(targetTurn-turn)>.001)) frame = requestAnimationFrame(tick);
-  if (elapsed >= 12) button.setAttribute('aria-label', 'Повтори строежа');
-  button.classList.toggle('play', paused || elapsed >= 12);
+  if (transition.active || elapsed < duration || Math.abs(targetTurn-turn)>.001) frame = requestAnimationFrame(tick);
   lighting.hidden = elapsed < 7;
-  lighting.textContent = (lightOverride ?? Number(elapsed>9)) ? '☀ Ден' : '☾ Нощ';
+  const label=transition.night ? '☀ Ден' : '☾ Нощ';
+  if(lighting.textContent!==label) lighting.textContent=label;
 }
 
 function sync() {
   if (unavailable) return;
   cancelAnimationFrame(frame);
+  frame=null;
   last = 0;
   const active = visible && !document.hidden && !motion.matches;
   if (active && !draw) {
@@ -451,40 +475,29 @@ function sync() {
       unavailable = true;
       cancelAnimationFrame(frame);
       canvas.remove();
-      lighting.hidden = button.hidden = true;
+      lighting.hidden = true;
       host.classList.remove('rendered');
     });
     host.prepend(canvas);
   }
   host.classList.toggle('rendered', !!draw && !motion.matches);
-  button.hidden = !draw || motion.matches;
-  lighting.hidden = button.hidden || elapsed < 7;
-  if (active && !paused && elapsed < 12) frame = requestAnimationFrame(tick);
+  lighting.hidden = !draw || motion.matches || elapsed < 7;
+  if (active && (transition.active || elapsed < duration)) frame = requestAnimationFrame(tick);
 }
 
 host.addEventListener('pointermove', event => {
-  if (!visible || !draw || unavailable || paused || motion.matches || elapsed < 7 || event.pointerType !== 'mouse') return;
+  if (!visible || !draw || unavailable || motion.matches || elapsed < 7 || event.pointerType !== 'mouse') return;
   const rect = host.getBoundingClientRect();
   targetTurn = ((event.clientX-rect.left)/rect.width-.5)*.49;
   if (!frame) frame = requestAnimationFrame(tick);
 });
 host.addEventListener('pointerleave', () => {
   targetTurn = 0;
-  if (draw && !frame && !motion.matches && !paused && !unavailable && visible && !document.hidden) frame = requestAnimationFrame(tick);
+  if (draw && !frame && !motion.matches && !unavailable && visible && !document.hidden) frame = requestAnimationFrame(tick);
 });
 lighting.addEventListener('click', () => {
-  lightOverride = (lightOverride ?? Number(elapsed>9)) ? 0 : 1;
+  transition.toggle(motion.matches);
   if (!frame) frame = requestAnimationFrame(tick);
-});
-button.addEventListener('click', () => {
-  if (elapsed >= 12) {
-    elapsed = turn = targetTurn = 0;
-    lightOverride = null;
-  }
-  else paused = !paused;
-  button.classList.toggle('play', paused);
-  button.setAttribute('aria-label', paused ? 'Продължи строежа' : 'Пауза на строежа');
-  sync();
 });
 new IntersectionObserver(([entry]) => {
   visible = entry.isIntersecting;

@@ -7,14 +7,31 @@ body.auth-page{
 }
 body.professional-signup-page{--pane:max(65%,800px)}
 
-.auth-page::after{
-  content:"";position:fixed;inset:0 0 0 var(--pane);
-  /* Cover the pane at the original 1199:656 ratio and pan as the window changes. */
-  background:url("images/living-room-0.webp") left center no-repeat;
-  background-size:cover;
-  background-position-x:clamp(-155px,110px - 12vw,-8px);
-  background-size:max(calc(100% + 155px),calc(182.78dvh + clamp(0px,14vw - 130px,160px))) auto;
-  pointer-events:none;
+.auth-page .villa{
+  position:fixed;inset:0 0 0 var(--pane);overflow:hidden;
+  background:radial-gradient(ellipse at 48% 47%,#194c76,#0a2747 60%,var(--ink));
+}
+.auth-page .villa :is(img,canvas){
+  position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
+  filter:drop-shadow(0 14px 14px #0004);
+}
+.auth-page .villa.rendered img{display:none}
+.auth-page .villa button{
+  position:absolute;bottom:24px;right:24px;width:44px;height:44px;
+  background:var(--ink);border:1px solid #ffffff70;border-radius:24px;
+  color:white;cursor:pointer;padding:0;
+}
+.auth-page .villa button:hover{border-color:var(--gold)}
+.auth-page .villa button:focus-visible{outline-color:var(--gold)}
+.auth-page .villa .lighting::before{display:none}
+.auth-page .villa .lighting{right:24px;width:auto;padding:0 15px;font:600 14px "DM Sans",sans-serif}
+.agreement{
+  position:fixed;inset:0 0 0 var(--pane);display:grid;place-items:center;
+  background:radial-gradient(ellipse at 48% 47%,#194c76,#0a2747 60%,var(--ink));
+}
+.agreement>svg{display:block;width:100%;height:100%;position:absolute;inset:0}
+@media(max-width:780px){
+  .login-page .agreement{position:relative;inset:auto;flex:none;height:clamp(218px,29svh,310px);margin-top:16px}
 }
 .auth-mast,.auth-page .auth-page-main{
   width:var(--pane);padding-inline:clamp(32px,5vw,110px);
@@ -105,24 +122,18 @@ body.professional-signup-page{--pane:max(65%,800px)}
 @media(max-width:1050px){
   body.professional-signup-page{--pane:100%}
   .professional-signup-page .auth-page-main{order:1}
-  .professional-signup-page::after{
-  position:static;order:0;flex:none;
-  height:clamp(88px,18svh,190px);
-  margin-top:16px;
-  background-size:cover;
-  background-position:center 38%;
+  .professional-signup-page .agreement{
+    position:relative;inset:auto;flex:none;height:clamp(195px,26svh,255px);margin-top:16px;
+  }
 }
-}
-
 @media(max-width:780px){
+  .auth-page .villa{
+    position:relative;inset:auto;flex:none;height:clamp(156px,22svh,215px);margin-top:16px;
+  }
+  .auth-page .villa button{right:8px;bottom:8px}
+  .auth-page .villa .lighting{right:auto;left:8px;padding:0 9px}
   .auth-page .auth-page-main{order:1}
-  .auth-page::after{
-  position:static;order:0;flex:none;
-  height:clamp(88px,18svh,190px);
-  margin-top:16px;
-  background-size:cover;
-  background-position:center 38%;
-}
+
   body.auth-page{--pane:100%}
   .auth-mast,.auth-page .auth-page-main{padding-inline:22px}
   body.auth-page .auth-mast{padding:22px 22px 0}

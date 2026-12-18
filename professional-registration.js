@@ -39,7 +39,7 @@ function setStep(step) {
   status.textContent = "";
   status.classList.remove("error");
   registrationPanels[step].querySelector("input,select,textarea,button")?.focus({preventScroll:true});
-  window.scrollTo({top:0,behavior:"smooth"});
+  window.scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
 }
 
 function selectedCategories() {

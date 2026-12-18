@@ -82,6 +82,24 @@ var activeTokens = new Dictionary<string, string>();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapGet("/", () => Results.Redirect("/index.html"));
+app.MapGet("/professional-profile", (HttpRequest request) =>
+{
+    var query = request.QueryString;
+    if (string.IsNullOrWhiteSpace(request.Query["id"]))
+    {
+        lock (dataLock)
+        {
+            var demo = data.Users
+                .Where(user => user.Role == "professional" && IsDemoProfessional(user))
+                .OrderByDescending(user => user.Name == "Тодор Димитров")
+                .ThenBy(user => user.Name)
+                .FirstOrDefault();
+            if (demo is null) return Results.Redirect("/index.html#professionals");
+            query = QueryString.Create("id", demo.Id);
+        }
+    }
+    return Results.Redirect("/professional-profile.html" + query);
+});
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
@@ -820,13 +838,12 @@ app.MapPost("/api/projects", (HttpRequest httpRequest, ProjectRequest request) =
     var city = request.City?.Trim() ?? "";
     var preferredPeriod = request.PreferredPeriod?.Trim() ?? "";
     if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length > 100 ||
-        string.IsNullOrWhiteSpace(request.Phone) || request.Phone.Trim().Length > 40 ||
         string.IsNullOrWhiteSpace(request.Description) || request.Description.Trim().Length > 2000 ||
         string.IsNullOrWhiteSpace(professionalId) || professionalId.Length > 64 ||
         string.IsNullOrWhiteSpace(service) || service.Length > 100 ||
         string.IsNullOrWhiteSpace(city) || city.Length > 80 ||
         preferredPeriod.Length > 100)
-        return Results.BadRequest(new { message = "Избери майстор и попълни валидни име, телефон и описание на проекта." });
+        return Results.BadRequest(new { message = "Избери майстор и попълни валидни име и описание на проекта." });
     if (!TryParsePreferredPeriod(preferredPeriod, out var requestedStart, out var requestedEnd) ||
         requestedStart < DateOnly.FromDateTime(DateTime.Today) ||
         requestedEnd <= requestedStart ||
@@ -838,6 +855,8 @@ app.MapPost("/api/projects", (HttpRequest httpRequest, ProjectRequest request) =
         var user = data.Users.FirstOrDefault(candidate => candidate.Id == userId);
         if (user is null) return Results.NotFound(new { message = "Профилът не е намерен." });
         if (user.Role != "client") return Results.StatusCode(StatusCodes.Status403Forbidden);
+        if (string.IsNullOrWhiteSpace(user.Phone) || user.Phone.Trim().Length > 40)
+            return Results.BadRequest(new { message = "Добави телефон в профила си, преди да изпратиш заявка." });
         var professional = data.Users.FirstOrDefault(candidate =>
             candidate.Id == professionalId && (candidate.Role is "professional" or "company"));
         if (professional is null)
@@ -859,7 +878,7 @@ app.MapPost("/api/projects", (HttpRequest httpRequest, ProjectRequest request) =
             Id = Guid.NewGuid().ToString("N"),
             UserId = userId,
             Name = request.Name.Trim(),
-            Phone = request.Phone.Trim(),
+            Phone = user.Phone.Trim(),
             Description = request.Description.Trim(),
             Service = service,
             City = city,
@@ -2336,7 +2355,7 @@ record RegisterRequest(
     bool PrivacyAccepted = false);
 record LoginRequest(string Email, string Password);
 record AccountUpdateRequest(string Name, string Email, string? Phone, string? City, string? ProfileDescription, int? Experience, string? ProfilePhoto = null);
-record ProjectRequest(string Name, string Phone, string Description, string? Service, string? City, string? PreferredPeriod, string? ProfessionalId);
+record ProjectRequest(string Name, string Description, string? Service, string? City, string? PreferredPeriod, string? ProfessionalId);
 record FavoritesRequest(List<string> ProfessionalIds);
 record RequestStatusUpdate(string Status);
 record IncomingRequestUpdate(string Status, string? ProposedPeriod = null, decimal? OfferedPrice = null);

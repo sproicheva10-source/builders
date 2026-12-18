@@ -1,0 +1,36 @@
+#exit-prompt{
+  position:fixed;inset:0;margin:auto;padding:0;width:min(410px,92vw);
+  max-height:90dvh;overflow:auto;border:0;border-radius:20px;
+  color:#0b2141;background:white;box-shadow:0 24px 80px #03142f52;
+  font:15px/1.5 "Segoe UI",Arial,sans-serif;text-align:center;
+}
+#exit-prompt::backdrop{background:#04173199;backdrop-filter:blur(4px)}
+#exit-prompt .exit-art{
+  display:grid;place-items:center;height:108px;color:white;
+  background:linear-gradient(115deg,#0b2141,#164974);
+}
+#exit-prompt .exit-art svg{
+  width:64px;height:64px;fill:none;stroke:currentColor;stroke-width:3;
+  stroke-linejoin:round;stroke-linecap:round;
+}
+#exit-prompt h2{margin:22px 16px 8px;font:700 22px/1.25 "Segoe UI",Arial,sans-serif;color:inherit}
+#exit-prompt p{margin:0 26px;color:#51647b;overflow-wrap:anywhere;text-wrap:pretty}
+#exit-prompt .exit-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:24px}
+#exit-prompt button{
+  font:600 15px "Segoe UI",Arial,sans-serif;color:#0b2141;cursor:pointer;
+  background:white;border:1px solid #c8d6e5;border-radius:11px;min-height:46px;padding:8px;
+}
+#exit-prompt button:hover{background:#edf4fb}
+#exit-prompt button[value=confirm]{background:#ffca42;border-color:#ffca42}
+#exit-prompt button[value=confirm]:hover{background:#ffbb16}
+#exit-prompt button:focus-visible{outline:2px solid #2275b6;outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){
+  #exit-prompt[open]{animation:exit-appear .2s ease-out}
+  #exit-prompt .exit-arrow{animation:exit-slide .5s ease-out}
+  @keyframes exit-appear{from{opacity:0;transform:translateY(8px) scale(.98)}}
+  @keyframes exit-slide{from{opacity:0;transform:translateX(-10px)}}
+}
+@media(max-width:420px){
+  #exit-prompt h2{font-size:20px}
+  #exit-prompt .exit-actions{padding:20px 16px}
+}

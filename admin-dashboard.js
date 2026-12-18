@@ -38,17 +38,23 @@ async function loadUsers() {
     return counts;
   }, {});
   roleCounts.professional = (roleCounts.professional || 0) + (roleCounts.company || 0);
-  ["client","professional","admin"].forEach((role) => {
-    const row = document.querySelector(`[data-role-row="${role}"]`);
-    if (!row) return;
-    const count = roleCounts[role] || 0;
-    row.querySelector("strong").textContent = count + " · " + Math.round(100 * count / Math.max(users.length, 1)) + "%";
-    row.querySelector("i").style.width = `${count / Math.max(users.length, 1) * 100}%`;
+  const total = users.length || 1;
+  const percent = role => 100 * (roleCounts[role] || 0) / total;
+  const ring = document.querySelector(".ring");
+  ring.style.setProperty("--clients", percent("client") + "%");
+  ring.style.setProperty("--trades", (percent("client") + percent("professional")) + "%");
+  ring.classList.toggle("populated", users.length > 0);
+  document.querySelectorAll("[data-role-row]").forEach(row => {
+    const role = row.dataset.roleRow;
+    row.querySelector("dd").innerHTML = (roleCounts[role] || 0) + " <span>" + Math.round(percent(role)) + "%</span>";
   });
 
   document.querySelector("#admin-recent-users").innerHTML = users.slice(0, 5).map((item) => {
     const initials = escapeHtml((item.name || "?").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase());
-    return `<div class="admin-recent-user"><span class="admin-recent-avatar">${initials}</span><div><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.email)}</small></div><span class="admin-role ${escapeHtml(item.role)}">${escapeHtml(item.role === "professional" ? "Специалист" : item.role === "company" ? "Фирма" : item.role === "client" ? "Клиент" : "Админ")}</span></div>`;
+    const name = escapeHtml(item.name || item.email || "Без име");
+    const profile = item.role === "admin" ? `<strong>${name}</strong>`
+      : `<button class="profile-link" type="button" data-view-user="${escapeHtml(item.id)}">${name}</button>`;
+    return `<div class="admin-recent-user"><span class="admin-recent-avatar">${initials}</span><div>${profile}<small>${escapeHtml(item.email)}</small></div><span class="admin-role ${escapeHtml(item.role)}">${escapeHtml(item.role === "professional" ? "Специалист" : item.role === "company" ? "Фирма" : item.role === "client" ? "Клиент" : "Админ")}</span></div>`;
   }).join("") || '<div class="empty-copy">Няма потребители.</div>';
 
   document.querySelector("#admin-users").innerHTML = users.map((item) => `
@@ -73,6 +79,12 @@ async function loadListings() {
     </tr>`).join("") || '<tr><td colspan="5">Няма обяви.</td></tr>';
 }
 
+const projectStatuses = [
+  ["sent", "Изпратено"], ["accepted", "Прието"], ["declined", "Отказано"],
+  ["discussion", "В процес на обсъждане"], ["completed", "Приключено"],
+  ["proposal", "Предложение от майстора"]
+];
+
 async function loadProjects() {
   const projects = await apiRequest("/api/admin/projects");
   document.querySelector("#admin-projects").innerHTML = projects.map((item) => `
@@ -81,8 +93,10 @@ async function loadProjects() {
       <td>${escapeHtml(item.service)}</td>
       <td>${escapeHtml(item.city)}</td>
       <td>
-        <select class="admin-status" data-project-status="${escapeHtml(item.id)}">
-          ${["Изпратено","Прието","Отказано","В процес на обсъждане","Приключено",...(item.status === "Предложение от майстора" ? ["Предложение от майстора"] : [])].map((status) => `<option${status === "Предложение от майстора" ? " disabled" : ""}${status === item.status ? " selected" : ""}>${status}</option>`).join("")}
+        <select class="admin-status" data-project-status="${escapeHtml(item.id)}"
+                aria-label="Статус на проект за ${escapeHtml(item.service)} — ${escapeHtml(item.client)}">
+          ${projectStatuses.filter(([key,label]) => key !== "proposal" || item.status === label)
+            .map(([key,label]) => `<option data-state="${key}"${key === "proposal" ? " disabled" : ""}${label === item.status ? " selected" : ""}>${label}</option>`).join("")}
         </select>
       </td>
       <td>${escapeHtml(item.professional)}</td>
@@ -110,18 +124,37 @@ document.querySelectorAll(".admin-section").forEach(section => {
   section.querySelector("input").addEventListener("input", () => filterRows(section));
 });
 
+const refreshButton = document.querySelector("#refresh");
 async function refreshAll() {
-  await Promise.all([loadSummary(), loadUsers(), loadListings(), loadProjects()]);
-  document.querySelectorAll(".admin-section").forEach(filterRows);
+  refreshButton.disabled = true;
+  try {
+    await Promise.all([loadSummary(), loadUsers(), loadListings(), loadProjects()]);
+    document.querySelectorAll(".admin-section").forEach(filterRows);
+    const time = new Date().toLocaleTimeString("bg-BG", {hour:"2-digit",minute:"2-digit"});
+    document.querySelector("#sync-time").textContent = "Обновено в " + time;
+  } finally {
+    refreshButton.disabled = false;
+  }
 }
+refreshButton.addEventListener("click", () => {
+  setFeedback("");
+  refreshAll().catch(error => setFeedback(error.message));
+});
 
+const foldNav = document.querySelector("#fold-nav");
+foldNav.addEventListener("click", () => {
+  const folded = document.body.classList.toggle("folded");
+  foldNav.setAttribute("aria-expanded", String(!folded));
+  foldNav.setAttribute("aria-label", folded ? "Разгъни менюто" : "Свий менюто");
+});
 document.querySelectorAll("[data-admin-tab]").forEach((tab) => {
+  tab.title = tab.getAttribute("aria-label");
   tab.addEventListener("click", () => {
     document.querySelectorAll("[data-admin-tab]").forEach((item) => item.classList.remove("active"));
     tab.classList.add("active");
     document.querySelector("[aria-current]")?.removeAttribute("aria-current");
     tab.setAttribute("aria-current","page");
-    document.querySelector("#overview").hidden = tab.dataset.adminTab !== "overview";
+
     document.querySelector("#admin-feedback").textContent = "";
     window.scrollTo(0,0);
     document.querySelectorAll("[data-admin-section]").forEach((section) => {
@@ -130,14 +163,54 @@ document.querySelectorAll("[data-admin-tab]").forEach((tab) => {
   });
 });
 
-document.querySelector("[data-open-users]")?.addEventListener("click", () => {
-  document.querySelector('[data-admin-tab="users"]')?.click();
+document.querySelectorAll("[data-open]").forEach(button => {
+  button.addEventListener("click", () => {
+    const tab = document.querySelector('[data-admin-tab="' + button.dataset.open + '"]');
+    tab.click();
+    tab.focus({preventScroll:true});
+  });
 });
 
 document.querySelector("#admin-details-dialog").addEventListener("close", () => document.querySelector("main").prepend(document.querySelector("#admin-feedback")));
 
-async function openDetails(title, html, saveOptions = null) {
+const detailIcons = {
+  email: "M3 5h18v14H3z M3 6l9 7 9-7",
+  phone: "M5 3h4l2 5-3 2a15 15 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2Z",
+  city: "M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
+  owner: "M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 7 0 0 1 16 0",
+  description: "M5 3h10l4 4v14H5Z M9 9h3m-3 4h6m-6 4h6",
+  listing: "M3 3h9l9 9-9 9-9-9Z M8 8h.1"
+};
+function detailIcon(key) {
+  return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${detailIcons[key]}"/></svg>`;
+}
+
+function showPreview(item, isUser) {
+  const roles = {client:"Клиент", professional:"Специалист", company:"Фирма", admin:"Администратор"};
+  const title = isUser ? item.name || "Без име" : item.title || "Обява";
+  const subtitle = isUser ? roles[item.role] || item.role : item.service;
+  const mark = isUser
+    ? escapeHtml(title.trim().split(/\s+/).slice(0,2).map(word => word[0]).join("").toUpperCase())
+    : detailIcon("listing");
+  const fields = isUser
+    ? [["email","Имейл"],["phone","Телефон"],["city","Град"]]
+    : [["owner","Специалист"],["city","Град"],["description","Описание"]];
+  const rows = fields.map(([key,label]) => `<div class="detail-row">
+    <dt>${detailIcon(key)}${label}</dt>
+    <dd>${escapeHtml(item[key]?.trim() || "Няма данни")}</dd>
+  </div>`).join("");
+  openDetails(isUser ? "Потребителски профил" : "Детайли за обявата", `
+    <div class="detail-identity">
+      <span class="detail-mark" aria-hidden="true">${mark}</span>
+      <div><h3>${escapeHtml(title)}</h3><span>${escapeHtml(subtitle)}</span></div>
+    </div>
+    <dl class="admin-details-grid">${rows}</dl>`, null, isUser);
+}
+
+function openDetails(title, html, saveOptions = null, isProfile = false) {
   const dialog = document.querySelector("#admin-details-dialog");
+  dialog.classList.toggle("preview", !saveOptions);
+  dialog.toggleAttribute("data-profile-preview", isProfile);
   document.querySelector("#admin-details-title").textContent = title;
   document.querySelector("#admin-details-content").innerHTML = html;
   const saveButton = document.querySelector("#admin-details-save");
@@ -147,6 +220,7 @@ async function openDetails(title, html, saveOptions = null) {
   document.querySelector("#admin-details-form").append(document.querySelector("#admin-feedback"));
   setFeedback("");
   dialog.showModal();
+  dialog.scrollTop = 0;
 }
 
 async function getCollectionItem(url) {
@@ -167,7 +241,7 @@ document.addEventListener("click", async (event) => {
         const item = (await getCollectionItem("/api/admin/users")).find((entry) => entry.id === (viewUser || editUser).dataset[viewUser ? "viewUser" : "editUser"]);
         if (!item) throw new Error("Потребителят не е намерен.");
         if (viewUser) {
-          await openDetails("Потребител", `<dl class="admin-details-grid"><dt>Име</dt><dd>${escapeHtml(item.name)}</dd><dt>Имейл</dt><dd>${escapeHtml(item.email)}</dd><dt>Роля</dt><dd>${escapeHtml(item.role)}</dd><dt>Телефон</dt><dd>${escapeHtml(item.phone)}</dd><dt>Град</dt><dd>${escapeHtml(item.city)}</dd></dl>`);
+          showPreview(item, true);
         } else {
           await openDetails("Редактиране на потребител", `<div class="admin-edit-grid"><label>Име<input name="name" value="${escapeHtml(item.name)}"></label><label>Имейл<input name="email" type="email" value="${escapeHtml(item.email)}"></label><label>Телефон<input name="phone" value="${escapeHtml(item.phone)}"></label><label>Град<input name="city" value="${escapeHtml(item.city)}"></label></div>`, {url:`/api/admin/users/${encodeURIComponent(item.id)}`, method:"PUT"});
         }
@@ -175,7 +249,7 @@ document.addEventListener("click", async (event) => {
         const item = (await getCollectionItem("/api/admin/listings")).find((entry) => entry.id === (viewListing || editListing).dataset[viewListing ? "viewListing" : "editListing"]);
         if (!item) throw new Error("Обявата не е намерена.");
         if (viewListing) {
-          await openDetails("Обява", `<dl class="admin-details-grid"><dt>Услуга</dt><dd>${escapeHtml(item.service)}</dd><dt>Заглавие</dt><dd>${escapeHtml(item.title)}</dd><dt>Специалист</dt><dd>${escapeHtml(item.owner)}</dd><dt>Град</dt><dd>${escapeHtml(item.city)}</dd><dt>Описание</dt><dd>${escapeHtml(item.description)}</dd></dl>`);
+          showPreview(item, false);
         } else {
           await openDetails("Редактиране на обява", `<div class="admin-edit-grid"><label>Услуга<input name="service" value="${escapeHtml(item.service)}"></label><label>Заглавие<input name="title" value="${escapeHtml(item.title)}"></label><label>Град<input name="city" value="${escapeHtml(item.city)}"></label><label>Описание<textarea name="description">${escapeHtml(item.description)}</textarea></label></div>`, {url:`/api/admin/listings/${encodeURIComponent(item.id)}`, method:"PUT"});
         }
@@ -196,19 +270,42 @@ document.addEventListener("click", async (event) => {
 document.addEventListener("change", async (event) => {
   const select = event.target.closest("[data-project-status]");
   if (!select) return;
+  const previous = select.querySelector("option[selected]") || select.options[0];
+  select.disabled = true;
   try {
     await apiRequest(`/api/admin/projects/${encodeURIComponent(select.dataset.projectStatus)}/status`, {
       method:"PUT",
       body:JSON.stringify({status:select.value})
     });
+    previous.defaultSelected = false;
+    select.selectedOptions[0].defaultSelected = true;
     filterRows(select.closest(".admin-section"));
     setFeedback("Статусът е обновен.");
-  } catch (error) { setFeedback(error.message); }
+  } catch (error) {
+    select.value = previous.value;
+    setFeedback(error.message);
+  } finally {
+    select.disabled = false;
+  }
 });
 
+async function confirmProfileClose(event) {
+  const dialog = document.querySelector("#admin-details-dialog[data-profile-preview]");
+  if (!dialog) return;
+  event.preventDefault();
+  if (await confirmExit(dialog.querySelector("h3").textContent)) dialog.close();
+}
+
+document.querySelector("#admin-details-dialog").addEventListener("cancel", confirmProfileClose);
+document.querySelector("#admin-details-dialog").addEventListener("keydown", event => {
+  const dialog = event.currentTarget;
+  if (event.key !== "Escape" || !dialog.hasAttribute("data-profile-preview")) return;
+  event.preventDefault();
+  if (!event.repeat) dialog.querySelector(".admin-dialog-close").click();
+});
 document.querySelector("#admin-details-form").addEventListener("submit", async (event) => {
   const submitter = event.submitter;
-  if (!submitter || submitter.value !== "save") return;
+  if (!submitter || submitter.value !== "save") return confirmProfileClose(event);
   event.preventDefault();
   const saveButton = document.querySelector("#admin-details-save");
   const form = event.currentTarget;
@@ -223,7 +320,8 @@ document.querySelector("#admin-details-form").addEventListener("submit", async (
   }
 });
 
-document.querySelector("[data-admin-logout]").addEventListener("click", () => {
+document.querySelector("[data-admin-logout]").addEventListener("click", async () => {
+  if (!await confirmExit()) return;
   fetch("/api/auth/logout", {method:"POST", headers:getHeaders(), keepalive:true}).catch(() => {});
   localStorage.removeItem("stroihub_token");
   localStorage.removeItem("stroihub_user");
@@ -235,6 +333,9 @@ document.querySelector("[data-admin-logout]").addEventListener("click", () => {
 if (!token || !user || user.role !== "admin") {
   location.replace("login.html");
 } else {
-  document.querySelector("[data-user-name]").textContent = user.name || "Администратор";
+  const displayName = user.name?.trim() || "Администратор";
+  document.querySelector("[data-user-initials]").textContent = displayName.split(/\s+/).slice(0,2).map(word => word[0]).join("").toUpperCase();
+  document.querySelector("[data-user-name]").textContent = displayName;
+  document.querySelector(".header-user-copy small").hidden = displayName === "Администратор";
   refreshAll().catch((error) => setFeedback(error.message));
 }

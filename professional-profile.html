@@ -10,10 +10,12 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="dashboard.css?v=20261128-service-icon-size" />
     <link rel="stylesheet" href="auth-pages.css?v=20261122-responsive-accessibility-2" />
-    <link rel="stylesheet" href="ui-refresh.css?v=20261216-buttons1" />
+    <link rel="stylesheet" href="ui-refresh.css?v=20261217-selects" />
     <script src="generated-avatars.js?v=20261129-profile-photo-category-match" defer></script>
-    <script src="professional-profile.js?v=20261216-gallery" defer></script>
-    <link rel="stylesheet" href="public-profile.css?v=1" />
+    <script src="professional-profile.js?v=20261217-motion1" defer></script>
+    <link rel="stylesheet" href="public-profile.css?v=20261217-public-reviews" />
+    <link rel="stylesheet" href="site-motion.css?v=1" />
+    <script defer src="site-motion.js?v=1"></script>
   </head>
   <body class="professional-profile-page" data-profile-page>
     <a class="skip-link" href="#main-content">Към основното съдържание</a>
@@ -28,16 +30,56 @@
       </a>
       <p class="form-feedback" id="profile-feedback" role="status" aria-live="polite">Зареждане на профила…</p>
       <section class="panel profile-summary public-profile-summary" id="professional-profile" hidden>
-        <img class="profile-photo" id="profile-image" src="images/platform-overview.jpg" alt="" />
+        <div class="profile-cover" aria-hidden="true">
+          <svg viewBox="0 0 1160 200" preserveAspectRatio="xMaxYMid slice" fill="none" stroke="#88cdf8" stroke-width="1.2">
+            <defs>
+              <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" stroke="#7ab5e0" opacity=".19"/></pattern>
+              <pattern id="hatch" width="6" height="8" patternUnits="userSpaceOnUse"><path d="M0 0V8" stroke="#84c9ff"/></pattern>
+              <g id="fir"><path d="M0 0V-97M-28-4L0-95 28-4ZM-21-26L0-86 21-26M-15-51L0-91 15-51"/></g>
+            </defs>
+            <path fill="url(#grid)" stroke="none" d="M0 0H1160V200H0Z"/>
+            <g opacity=".45">
+              <path d="M-20 32H472V186H-20M270 32V93H472M360 32V93M319 94V185M189 32V96H-10M42 96V182M223 32V9M62 7V39M472 8V37M61 18H473M180 11V23M270 11V23M360 11V23" stroke-width="2"/>
+              <path d="M-5 38H182V90H-5M196 37H264V99H313V180H196ZM276 38H354V87H276ZM366 38H466V87H366ZM325 100H466V180H325Z"/>
+              <path d="M-10 62H181M87 38V90M202 81H248V118H202ZM202 128H248V169H202ZM214 42H245V56H214ZM255 71h8M277 62H353M313 38V86M381 42H457V64H381ZM337 109H412V173H337ZM420 109H458V172H420ZM337 119H412M337 129H412M337 139H412M337 149H412M337 159H412M374 110V172"/>
+              <path d="M266 105v34a34 34 0 0 0 34-34M429 102v35a35 35 0 0 0 35-35M222 32V3M10 158H505M598 23H1125M559 179H1160M745 0V200M972 0V200M1052 0V200" stroke-dasharray="6 5"/>
+              <use href="#fir" transform="translate(579 161) scale(.71)"/><use href="#fir" transform="translate(616 164) scale(1.09)"/>
+              <use href="#fir" transform="translate(1087 167) scale(1.12)"/><use href="#fir" transform="translate(1139 172) scale(.79)"/>
+            </g>
+            <g class="house-drawing" stroke-linejoin="round">
+              <path fill="#123d64" d="M647 166V96L748 78 1046 103V167L788 183Z"/>
+              <path fill="#0c2d50" d="M647 166V96L788 111V183Z"/>
+              <path d="M661 163V110L763 122V175ZM680 112V165M701 115V168M721 117V170M742 120V172M801 176V119L941 114V168ZM824 118V175M849 117V174M873 116V172M898 115V171M922 115V169M971 166V114L1035 111V163ZM991 113V165M1013 112V164"/>
+              <path fill="url(#hatch)" d="M949 113L965 112V166L949 167Z"/>
+              <path fill="#1c527e" d="M625 91L785 104 1063 95V106L785 117 625 101Z"/>
+              <path fill="#103557" d="M688 96V42L802 27 1013 46V97L785 104Z"/>
+              <path fill="#17476f" d="M688 42L785 53V104L688 96Z"/>
+              <path d="M699 94V54L768 62V100ZM717 56V95M734 58V97M751 59V99M798 101V63L925 59V98ZM821 62V100M847 62V100M872 61V99M898 60V98M969 97V57L1003 56V96Z"/>
+              <path fill="url(#hatch)" d="M935 58L960 57V97L935 98Z"/>
+              <path fill="#215782" d="M665 34L808 18 1033 39 785 48Z"/>
+              <path fill="#103450" d="M665 34L785 48 1033 39V48L785 58 665 43Z"/>
+              <path d="M785 48V117M785 117V182M632 91V73L785 84 1053 78V94M647 74V92M692 77V96M742 81V100M788 84V104M832 83V102M883 82V100M936 81V99M987 80V98M1028 79V96M600 161L789 184 1128 162M583 181L787 194 1146 174"/>
+              <path stroke="#ffcb58" stroke-width="2.2" d="M666 43L785 58 1033 48M626 101L785 117 1062 106M800 176L941 168"/>
+            </g>
+            <path id="trade-detail" stroke="#ffcb58" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+            <g stroke="#ffcf66" opacity=".86">
+              <path d="M502 32V186M494 32H511M494 186H511M498 36L506 28M498 190L506 182M621 57V19M1058 57V19M621 25H715M928 25H1058M616 30L626 20M1053 30L1063 20M527 155H549M538 144V166"/>
+              <circle cx="538" cy="155" r="6"/>
+            </g>
+          </svg>
+        </div>
+        <img class="profile-photo" id="profile-image" width="154" height="154" src="images/platform-overview.jpg" alt="" />
         <div class="profile-summary-copy public-profile-copy">
           <h1 id="profile-name"></h1>
+          <p id="profile-specialty"></p>
+          <div class="profile-meta">
           <p class="profile-location" id="profile-location">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z" /><circle cx="12" cy="9" r="2.4" /></svg>
             <span id="profile-location-text"></span>
           </p>
           <div class="profile-facts" id="profile-facts"></div>
-          <p class="profile-description" id="profile-description"></p>
-          <p class="profile-description profile-details" id="profile-details"></p>
+          <a id="profile-score" href="#profile-reviews" hidden></a>
+          </div>
         </div>
         <div class="card-actions public-profile-actions">
           <button class="button button-primary" type="button" id="send-request">
@@ -48,16 +90,26 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 4.2-8.8 10-8.8 10s-8.8-5.8-8.8-10a4.7 4.7 0 0 1 8.8-2.3 4.7 4.7 0 0 1 8.8 2.3Z" /></svg>
             <span>Добави в любими</span>
           </button>
-          <button class="button button-outline public-profile-review-button" type="button" id="leave-review">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z" /></svg>
-            <span>Остави отзив</span>
+          <button class="button button-outline" id="share-profile" type="button" aria-label="Сподели профила" title="Сподели профила">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="M9 10.5l6-4m-6 7 6 4"/></svg>
           </button>
         </div>
+        <nav class="profile-tabs" aria-label="Раздели в профила">
+          <button type="button" data-view="overview" aria-pressed="true">Преглед</button>
+          <button type="button" data-view="services" aria-pressed="false">Услуги</button>
+          <button type="button" data-view="portfolio" aria-pressed="false">Портфолио</button>
+          <button type="button" data-view="reviews" aria-pressed="false">Отзиви</button>
+        </nav>
       </section>
 
-      <div class="profile-work">
+      <div class="profile-work" data-view="overview">
+        <section class="dashboard-section public-profile-section" id="profile-about" hidden>
+          <div class="section-title"><h2>За мен</h2></div>
+          <p class="profile-description" id="profile-description"></p>
+          <p class="profile-description profile-details" id="profile-details"></p>
+        </section>
         <section class="dashboard-section public-profile-section" id="profile-services" hidden>
-          <div class="section-title"><div><h2>Услуги и обслужван район</h2></div></div>
+          <div class="section-title"><div><h2>Услуги и райони</h2></div></div>
           <div class="professional-grid" id="profile-listings"></div>
         </section>
 
@@ -74,9 +126,23 @@
         <section class="dashboard-section public-profile-section public-profile-reviews" id="profile-reviews" hidden>
           <div class="section-title">
             <div><h2>Отзиви от клиенти</h2></div>
-            <div class="review-summary" id="profile-reviews-summary"></div>
           </div>
+          <div id="profile-reviews-summary" hidden>
+            <div class="public-score">
+              <span>Средна оценка</span>
+              <strong></strong>
+              <span class="public-stars" aria-hidden="true">★★★★★</span>
+              <span class="public-count"></span>
+            </div>
+            <div class="public-distribution"></div>
+          </div>
+          <select id="public-review-order" aria-label="Подреди отзивите" hidden>
+            <option value="recent">Най-нови първо</option>
+            <option value="high">Най-висока оценка</option>
+            <option value="low">Най-ниска оценка</option>
+          </select>
           <div class="profile-reviews-list" id="profile-reviews-list"></div>
+          <button class="button button-outline" type="button" id="leave-review">Остави отзив</button>
           <section class="review-compose" id="review-compose" hidden>
             <div class="section-title">
               <div><h2>Остави мнение</h2></div>
