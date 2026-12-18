@@ -149,9 +149,8 @@
 
 
 .home-page .main-nav a.active{color:#006997}
-.home-page .footer-bottom p{color:#e1ebf8}
 .home-page .site-header.scrolled{background:#ffffffed;backdrop-filter:blur(16px);box-shadow:0 6px 26px #02173217}
-#home,.home-page .site-footer{
+#home{
   background-color:var(--navy);
   background-image:linear-gradient(90deg,#80caff0c 1px,transparent 1px),linear-gradient(#80caff0c 1px,transparent 1px),radial-gradient(ellipse at 82% 45%,#174b78,transparent 57%);
   background-size:48px 48px,48px 48px,100% 100%;
@@ -232,8 +231,6 @@
 .compare-view::after{content:"↔";top:50%;transform:translate(-50%,-50%);width:42px;height:42px;border-radius:50%;text-align:center;line-height:42px;color:#071935;font-size:24px}
 .compare-view span{position:absolute;left:0;top:0}
 .compare-view span+span{left:auto;right:0}
-.home-page .site-footer a,.home-page .site-footer .footer-wordmark{color:white}
-.home-page .footer-bottom{background:#051127;color:#cbd9ee}
 @media(max-width:1100px){
   #home{display:flex;flex-direction:column;min-height:0;padding:0 5vw 20px}
   #home .hero-copy{max-width:690px;padding:46px 0 12px}

@@ -44,19 +44,6 @@ const clientWorkspace = (() => {
   }
 
   function init() {
-    const designButtons = document.querySelectorAll("#client-design button");
-    function applyDesign(value) {
-      document.documentElement.classList.toggle("classic-client", value === "classic");
-      for (const button of designButtons) button.setAttribute("aria-pressed", String(button.value === value));
-    }
-    applyDesign(document.documentElement.classList.contains("classic-client") ? "classic" : "modern");
-    for (const button of designButtons) {
-      button.addEventListener("click", () => {
-        applyDesign(button.value);
-        try { localStorage.setItem("stroihub_client_design", button.value); }
-        catch { showToast("Избраният дизайн ще важи само до презареждане."); }
-      });
-    }
     for (const link of nav.children) {
       link.title = link.textContent.trim();
       link.setAttribute("aria-label",link.title);

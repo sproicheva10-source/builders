@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Клиентски профил в StroiHub — намерете специалисти и следете заявките си." />
     <title>Моят профил</title>
+    <link rel="icon" type="image/svg+xml" href="images/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
@@ -12,13 +13,7 @@
     <link rel="stylesheet" href="ui-refresh.css?v=20261217-selects" />
     <link rel="stylesheet" href="availability-calendar.css?v=20261125-availability-period" />
     <link rel="stylesheet" href="account.css?v=3" />
-    <script>
-      try {
-        if (localStorage.getItem("stroihub_client_design") === "classic")
-          document.documentElement.classList.add("classic-client");
-      } catch {}
-    </script>
-    <link rel="stylesheet" href="client-workspace.css?v=7" />
+    <link rel="stylesheet" href="client-workspace.css?v=8" />
     <link rel="stylesheet" href="site-motion.css?v=3" />
     <link rel="stylesheet" href="confirm-exit.css?v=1" />
     <script defer src="site-motion.js?v=1"></script>
@@ -135,10 +130,6 @@
         <section class="dashboard-section profile-settings panel" id="profile">
           <div class="section-title">
             <h2>Профил и настройки</h2>
-            <div id="client-design" role="group" aria-label="Дизайн на клиентския панел">
-              <button type="button" value="modern" aria-pressed="true">Нов дизайн</button>
-              <button type="button" value="classic" aria-pressed="false">Стар дизайн</button>
-            </div>
           </div>
           <form class="settings-form" id="client-profile-form">
             <div class="profile-photo-editor full-field">
@@ -253,8 +244,9 @@
     <script src="service-icons.js?v=20261129-service-icon-design" defer></script>
     <script src="availability-calendar.js?v=20261125-availability-period" defer></script>
     <script src="generated-avatars.js?v=20261129-generated-professional-photos" defer></script>
-    <script src="client-workspace.js?v=3" defer></script>
+    <script src="client-workspace.js?v=4" defer></script>
     <script src="confirm-exit.js?v=1" defer></script>
-    <script src="dashboard.js?v=20261218-confirm" defer></script>
+    <script src="auth-session.js?v=1"></script>
+    <script src="dashboard.js?v=security1" defer></script>
   </body>
 </html>

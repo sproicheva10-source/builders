@@ -67,7 +67,7 @@ document.querySelector("#share-profile").addEventListener("click", async () => {
 });
 
 const directoryLink = document.querySelector(".directory-link");
-if (getStoredProfileUser()?.role === "client" && (sessionStorage.getItem("stroihub_token") || localStorage.getItem("stroihub_token"))) {
+if (getStoredProfileUser()?.role === "client" && (StroiSession.user())) {
   directoryLink.href = "client-dashboard.html#specialists";
 }
 
@@ -129,7 +129,7 @@ function isGenericProjectImage(image) {
 }
 
 function updateProfileHeader() {
-  const token = localStorage.getItem("stroihub_token") || sessionStorage.getItem("stroihub_token");
+  const signedIn = StroiSession.user();
   const storedUser = localStorage.getItem("stroihub_user") || sessionStorage.getItem("stroihub_user");
   let user = null;
   try {
@@ -138,7 +138,7 @@ function updateProfileHeader() {
     user = null;
   }
   const action = document.createElement("a");
-  if (token && user) {
+  if (signedIn && user) {
     action.className = "button button-outline button-small";
     action.href = user.role === "professional" || user.role === "company"
       ? "professional-dashboard.html"
@@ -171,9 +171,9 @@ function showProfileToast(message) {
 }
 
 function profileAuthHeaders() {
-  const token = localStorage.getItem("stroihub_token") || sessionStorage.getItem("stroihub_token");
-  if (!token) throw new Error("Влез в профила си, за да запазваш любими специалисти.");
-  return {Authorization:`Bearer ${token}`};
+  const signedIn = StroiSession.user();
+  if (!signedIn) throw new Error("Влез в профила си, за да запазваш любими специалисти.");
+  return {"X-StroiHub":"1"};
 }
 
 function getStoredProfileUser() {
@@ -204,21 +204,24 @@ function renderProfileReviews(reviews) {
   order.hidden = reviews.length < 2;
   const score = document.querySelector("#profile-score");
   score.hidden = !realReviews.length;
-  profileReviewsSummary.hidden = !realReviews.length;
-  if (realReviews.length) {
-    const average = realReviews.reduce((sum, review) => sum + review.rating, 0) / realReviews.length;
-    score.textContent = average.toFixed(1) + " (" + realReviews.length + ")";
-    score.setAttribute("aria-label", `Оценка ${average.toFixed(1)} от 5, отзиви: ${realReviews.length}`);
+  const ratings = realReviews.length ? realReviews : reviews;
+  profileReviewsSummary.hidden = !ratings.length;
+  if (ratings.length) {
+    const average = ratings.reduce((sum, review) => sum + review.rating, 0) / ratings.length;
+    if (realReviews.length) {
+      score.textContent = average.toFixed(1) + " (" + realReviews.length + ")";
+      score.setAttribute("aria-label", `Оценка ${average.toFixed(1)} от 5, отзиви: ${realReviews.length}`);
+    }
     profileReviewsSummary.querySelector("strong").textContent = average.toLocaleString("bg-BG",{minimumFractionDigits:1,maximumFractionDigits:1});
     profileReviewsSummary.querySelector(".public-stars").style.setProperty("--filled", average * 20 + "%");
-    profileReviewsSummary.querySelector(".public-count").textContent = realReviews.length === 1 ? "1 отзив" : realReviews.length + " отзива";
+    profileReviewsSummary.querySelector(".public-count").textContent = ratings.length === 1 ? "1 отзив" : ratings.length + " отзива";
     const distribution = profileReviewsSummary.querySelector(".public-distribution");
     distribution.replaceChildren();
     for (let grade = 5; grade >= 1; grade--) {
-      const count = realReviews.filter(review => review.rating === grade).length;
+      const count = ratings.filter(review => review.rating === grade).length;
       const row = document.createElement("div");
       const bar = document.createElement("span");
-      bar.style.setProperty("--filled", count / realReviews.length * 100 + "%");
+      bar.style.setProperty("--filled", count / ratings.length * 100 + "%");
       row.append(grade + " ★", bar, String(count));
       distribution.append(row);
     }
@@ -283,8 +286,11 @@ function renderProfileReviews(reviews) {
     const reviewer = document.createElement("div");
     reviewer.className = "public-review-author";
     reviewer.append(review.authorPhoto ? avatar : showInitials(), identity);
-    heading.append(reviewer, date);
-    card.append(heading, rating, comment);
+    const details = document.createElement("div");
+    details.className = "review-details";
+    details.append(rating, date);
+    heading.append(reviewer, details);
+    card.append(heading, comment);
     const project = [review.service, review.city].filter(Boolean).join(" · ");
     if (project) {
       card.append(
@@ -304,10 +310,10 @@ function renderProfileReviews(reviews) {
 }
 
 async function loadEligibleReviewProjects() {
-  const token = localStorage.getItem("stroihub_token") || sessionStorage.getItem("stroihub_token");
-  if (!token || getStoredProfileUser()?.role !== "client") return;
+  const signedIn = StroiSession.user();
+  if (!signedIn || getStoredProfileUser()?.role !== "client") return;
   try {
-    const response = await fetch(`/api/account/reviews/eligible/${encodeURIComponent(profileId)}`, {
+    const response = await StroiSession.request(`/api/account/reviews/eligible/${encodeURIComponent(profileId)}`, {
       headers:profileAuthHeaders()
     });
     const projects = await response.json().catch(() => []);
@@ -325,9 +331,9 @@ async function loadEligibleReviewProjects() {
 }
 
 leaveReviewButton?.addEventListener("click", async () => {
-  const token = localStorage.getItem("stroihub_token") || sessionStorage.getItem("stroihub_token");
+  const signedIn = StroiSession.user();
   const user = getStoredProfileUser();
-  if (!token || !user) {
+  if (!signedIn || !user) {
     sessionStorage.setItem("stroihub_login_return", location.pathname + location.search);
     location.href = "login.html";
     return;
@@ -340,7 +346,7 @@ leaveReviewButton?.addEventListener("click", async () => {
   }
 
   try {
-    const response = await fetch(`/api/account/reviews/eligible/${encodeURIComponent(profileId)}`, {
+    const response = await StroiSession.request(`/api/account/reviews/eligible/${encodeURIComponent(profileId)}`, {
       headers:profileAuthHeaders()
     });
     const projects = await response.json().catch(() => []);
@@ -372,7 +378,7 @@ profileReviewForm.addEventListener("submit", async (event) => {
   profileReviewFeedback.textContent = "";
   const formData = new FormData(profileReviewForm);
   try {
-    const response = await fetch("/api/account/reviews", {
+    const response = await StroiSession.request("/api/account/reviews", {
       method:"POST",
       headers:{...profileAuthHeaders(),"Content-Type":"application/json"},
       body:JSON.stringify({
@@ -569,13 +575,13 @@ async function loadProfessionalProfile() {
     profileStatus.textContent = "";
     await loadEligibleReviewProjects();
     document.querySelector("#send-request").addEventListener("click", () => {
-      const token = localStorage.getItem("stroihub_token") || sessionStorage.getItem("stroihub_token");
+      const signedIn = StroiSession.user();
       const user = getStoredProfileUser();
-      if (token && user?.role !== "client") {
+      if (signedIn && user?.role !== "client") {
         showProfileToast("Изпращането на заявки е достъпно за клиентски профили.");
         return;
       }
-      if (!token) {
+      if (!signedIn) {
         location.href = `login.html?returnTo=${encodeURIComponent(`client-dashboard.html?professionalId=${profile.id}`)}`;
         return;
       }
@@ -593,13 +599,13 @@ async function loadProfessionalProfile() {
       button.disabled = true;
       try {
         const headers = profileAuthHeaders();
-        const response = await fetch("/api/account/favorites", {headers});
+        const response = await StroiSession.request("/api/account/favorites", {headers});
         const favorites = await response.json().catch(() => []);
         if (!response.ok) throw new Error(favorites.message || "Любимите профили не бяха заредени.");
         const updated = favorites.includes(profile.id)
           ? favorites.filter((id) => id !== profile.id)
           : [...favorites, profile.id];
-        const saveResponse = await fetch("/api/account/favorites", {
+        const saveResponse = await StroiSession.request("/api/account/favorites", {
           method:"PUT",
           headers:{...headers,"Content-Type":"application/json"},
           body:JSON.stringify({professionalIds:updated})
@@ -614,8 +620,8 @@ async function loadProfessionalProfile() {
         button.disabled = false;
       }
     });
-    if (localStorage.getItem("stroihub_token") || sessionStorage.getItem("stroihub_token")) {
-      const favoriteResponse = await fetch("/api/account/favorites", {headers:profileAuthHeaders()});
+    if (StroiSession.user()) {
+      const favoriteResponse = await StroiSession.request("/api/account/favorites", {headers:profileAuthHeaders()});
       if (favoriteResponse.ok) {
         const favorites = await favoriteResponse.json();
         updateFavorite(favorites.includes(profile.id));

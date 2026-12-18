@@ -945,97 +945,6 @@ body[data-dashboard] .dashboard-footer{margin-top:34px}
 .professional-profile-page #profile-services{margin-top:34px}
 .professional-profile-page #profile-services .professional-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 .professional-profile-page .public-profile-services-empty{grid-column:1/-1;margin:0;padding:22px;text-align:center}
-.professional-profile-page .public-profile-site-footer{
-  display:flex;
-  align-items:center;
-  align-content:center;
-  justify-content:space-between;
-  flex-wrap:wrap;
-  gap:6px 20px;
-  margin-top:0;
-  min-height:100px;
-  padding:9px max(5vw,36px);
-  background:var(--ui-navy);
-  color:#fff;
-  text-align:left;
-}
-.professional-profile-page .public-profile-site-footer .footer-brand,
-.professional-profile-page .public-profile-site-footer .footer-column{
-  display:flex;
-  align-items:center;
-  text-align:left;
-}
-.professional-profile-page .public-profile-site-footer .footer-column{
-  flex-direction:row;
-  flex-wrap:wrap;
-  justify-content:flex-end;
-  gap:4px 10px;
-}
-.professional-profile-page .public-profile-site-footer .footer-brand-link{
-  display:flex;
-  flex-direction:row;
-  align-items:center;
-  gap:6px;
-  color:#fff;
-  text-align:left;
-  text-decoration:none;
-}
-.professional-profile-page .public-profile-site-footer .brand-mark,
-.professional-profile-page .public-profile-site-footer .brand-mark img{
-  display:block;
-  width:36px;
-  height:36px;
-  flex:0 0 36px;
-}
-.professional-profile-page .public-profile-site-footer .brand-mark{
-  box-sizing:border-box;
-  width:48px;
-  height:48px;
-  flex-basis:48px;
-  padding:6px;
-  border:0;
-  border-radius:13px;
-  background:#fff;
-  box-shadow:0 5px 14px #071a2d55;
-}
-.professional-profile-page .public-profile-site-footer .brand-mark img{object-fit:contain}
-.professional-profile-page .public-profile-site-footer .footer-wordmark{color:#fff;font:800 20px Manrope,sans-serif}
-.professional-profile-page .public-profile-site-footer .footer-wordmark>span{color:var(--ui-gold)}
-.professional-profile-page .public-profile-site-footer .footer-column a{color:#c6d9e8;font-size:11px;text-decoration:none}
-.professional-profile-page .public-profile-site-footer .footer-column a:hover{color:#fff}
-.professional-profile-page .public-profile-footer-bottom{display:grid;min-height:50px;place-items:center;padding:12px 20px;background:#000;color:#fff;text-align:center}
-.professional-profile-page .public-profile-footer-bottom p{
-  display:flex;
-  flex-wrap:wrap;
-  align-items:center;
-  justify-content:center;
-  gap:0 8px;
-  margin:0;
-  text-align:center;
-  font:500 13px "DM Sans",sans-serif;
-}
-@media(max-width:700px){
-  .professional-profile-page .public-profile-site-footer{
-    justify-content:center;
-    gap:4px 12px;
-    min-height:116px;
-    padding:8px 18px;
-    text-align:center;
-  }
-  .professional-profile-page .public-profile-site-footer .footer-brand,
-  .professional-profile-page .public-profile-site-footer .footer-column{
-    justify-content:center;
-    width:100%;
-    text-align:center;
-  }
-  .professional-profile-page .public-profile-site-footer .footer-column{gap:3px 8px}
-  .professional-profile-page .public-profile-site-footer .brand-mark,
-  .professional-profile-page .public-profile-site-footer .brand-mark img{width:30px;height:30px;flex-basis:30px}
-  .professional-profile-page .public-profile-site-footer .footer-wordmark{font-size:17px}
-}
-@media(max-width:420px){
-  .professional-profile-page .public-profile-site-footer{min-height:184px}
-}
 @media(max-width:900px){
   .professional-profile-page .public-profile-summary{grid-template-columns:140px minmax(0,1fr);gap:20px;padding:20px}
   .professional-profile-page .public-profile-summary .profile-photo{width:140px;height:150px}
@@ -1099,7 +1008,31 @@ body[data-dashboard] .dashboard-footer{margin-top:34px}
   }
 }
 
-body#top .site-footer{
+.footer-bottom{
+  display:grid;
+  min-height:50px;
+  place-items:center;
+  padding:12px 20px;
+  background:#051127;
+  color:#e1ebf8;
+  text-align:center;
+}
+.footer-bottom p{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:center;
+  gap:0 8px;
+  margin:0;
+  color:#e1ebf8;
+  font:500 13px "DM Sans",sans-serif;
+}
+body:is(#top,.professional-profile-page) .site-footer{
+  background-color:#071935;
+  background-image:linear-gradient(90deg,#80caff0c 1px,transparent 1px),linear-gradient(#80caff0c 1px,transparent 1px),radial-gradient(ellipse at 82% 45%,#174b78,transparent 57%);
+  background-size:48px 48px,48px 48px,100% 100%;
+  color:#fff;
+  font:15px "DM Sans",sans-serif;
   display:flex;
   align-items:center;
   justify-content:space-between;
@@ -1107,25 +1040,31 @@ body#top .site-footer{
   gap:12px 28px;
   padding:20px 24px;
 }
-body#top .site-footer .footer-brand,
-body#top .site-footer .footer-column{
+body:is(#top,.professional-profile-page) .site-footer .footer-brand,
+body:is(#top,.professional-profile-page) .site-footer .footer-column{
   display:flex;
   align-items:center;
   justify-content:center;
   text-align:center;
 }
-body#top .site-footer .footer-brand-link{
+body:is(#top,.professional-profile-page) .site-footer .footer-brand-link{
+  display:flex;
+  color:#fff;
+  text-decoration:none;
   flex-direction:row;
   align-items:center;
   justify-content:center;
   gap:10px;
 }
-body#top .site-footer .brand-mark,
-body#top .site-footer .brand-mark img{
+body:is(#top,.professional-profile-page) .site-footer .brand-mark,
+body:is(#top,.professional-profile-page) .site-footer .brand-mark img{
   width:56px;
   height:56px;
 }
-body#top .site-footer .brand-mark{
+body:is(#top,.professional-profile-page) .site-footer .brand-mark{
+  display:grid;
+  place-items:center;
+  flex:0 0 56px;
   box-sizing:border-box;
   padding:5px;
   border:1px solid #fff;
@@ -1133,29 +1072,39 @@ body#top .site-footer .brand-mark{
   background:#fff;
   box-shadow:0 6px 16px #00000040;
 }
-body#top .site-footer .brand-mark img{
+body:is(#top,.professional-profile-page) .site-footer .brand-mark img{
+  object-fit:contain;
   width:100%;
   height:100%;
 }
-body#top .site-footer .footer-wordmark{
+body:is(#top,.professional-profile-page) .site-footer .footer-column a{
+  color:#fff;
+  font:13px "DM Sans",sans-serif;
+  text-decoration:none;
+}
+body:is(#top,.professional-profile-page) .site-footer .footer-wordmark>span{color:#f9c928}
+body:is(#top,.professional-profile-page) .site-footer .footer-wordmark{
+  color:#fff;
+  font-family:Manrope,sans-serif;
+  font-weight:800;
   font-size:24px;
   line-height:1;
 }
-body#top .site-footer .footer-column{
+body:is(#top,.professional-profile-page) .site-footer .footer-column{
   flex-direction:row;
   flex-wrap:wrap;
   gap:6px 16px;
   justify-content:flex-end;
   text-align:right;
 }
-body#top .site-footer .footer-column strong{
+body:is(#top,.professional-profile-page) .site-footer .footer-column strong{
   margin:0;
 }
 @media(max-width:700px){
-  body#top .site-footer{
+  body:is(#top,.professional-profile-page) .site-footer{
     justify-content:center;
   }
-  body#top .site-footer .footer-column{
+  body:is(#top,.professional-profile-page) .site-footer .footer-column{
     justify-content:center;
     text-align:center;
   }

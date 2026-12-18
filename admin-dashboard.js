@@ -1,14 +1,15 @@
-const token = localStorage.getItem("stroihub_token") || sessionStorage.getItem("stroihub_token");
+const signedIn = StroiSession.user();
 const storedUser = localStorage.getItem("stroihub_user") || sessionStorage.getItem("stroihub_user");
 let user = null;
 try { user = storedUser ? JSON.parse(storedUser) : null; } catch { user = null; }
 
 function getHeaders() {
-  return {"Authorization":`Bearer ${token}`,"Content-Type":"application/json"};
+  return {"X-StroiHub":"1","Content-Type":"application/json"};
 }
 
 async function apiRequest(url, options = {}) {
-  const response = await fetch(url, {...options, headers: getHeaders()});
+  const response = await StroiSession.request(url, {...options, headers: getHeaders()});
+  if (response.status === 401) location.replace("login.html");
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(result.message || "Заявката не беше изпълнена.");
   return result;
@@ -322,15 +323,19 @@ document.querySelector("#admin-details-form").addEventListener("submit", async (
 
 document.querySelector("[data-admin-logout]").addEventListener("click", async () => {
   if (!await confirmExit()) return;
-  fetch("/api/auth/logout", {method:"POST", headers:getHeaders(), keepalive:true}).catch(() => {});
-  localStorage.removeItem("stroihub_token");
+  try {
+    const response = await StroiSession.request("/api/auth/logout", {method:"POST"});
+    if (!response.ok) throw new Error();
+  } catch {
+    setFeedback("Изходът не беше завършен. Опитай отново.");
+    return;
+  }
   localStorage.removeItem("stroihub_user");
-  sessionStorage.removeItem("stroihub_token");
   sessionStorage.removeItem("stroihub_user");
   location.replace("login.html");
 });
 
-if (!token || !user || user.role !== "admin") {
+if (!signedIn || !user || user.role !== "admin") {
   location.replace("login.html");
 } else {
   const displayName = user.name?.trim() || "Администратор";

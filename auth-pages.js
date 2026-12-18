@@ -1,20 +1,15 @@
-function saveAuthSession(token, user, remember = true) {
-  localStorage.removeItem("stroihub_token");
-  localStorage.removeItem("stroihub_user");
-  sessionStorage.removeItem("stroihub_token");
-  sessionStorage.removeItem("stroihub_user");
-  const storage = remember ? localStorage : sessionStorage;
-  storage.setItem("stroihub_token", token);
-  storage.setItem("stroihub_user", JSON.stringify(user));
-}
-
 async function postJson(url, payload) {
-  const response = await fetch(url, {
+  const response = await StroiSession.request(url, {
     method:"POST",
     headers:{"Content-Type":"application/json"},
     body:JSON.stringify(payload)
   });
   const result = await response.json().catch(() => ({}));
+  if (url === "/api/auth/login" && response.status === 429) {
+    await StroiSession.waitForLogin(authForm, response);
+    return null;
+  }
+  if (result.siteKey) await StroiSession.showChallenge(authForm, result.siteKey);
   if (!response.ok) throw new Error(result.detail || result.message || "Заявката не беше изпълнена. Опитай отново.");
   return result;
 }
@@ -156,8 +151,8 @@ function validateRegistrationEmail(email) {
 }
 
 function passwordValidationMessage(value) {
-  if (value.length < 8 || value.length > 128)
-    return "Паролата трябва да е между 8 и 128 символа.";
+  if (value.length < 15 || value.length > 128)
+    return "Паролата трябва да е между 15 и 128 символа.";
   if (!/\p{Lu}/u.test(value) || !/\p{Ll}/u.test(value) || !/\p{Nd}/u.test(value))
     return "Паролата трябва да съдържа главна и малка буква и поне една цифра.";
   return "";
@@ -279,7 +274,10 @@ if (authForm) {
     let payload;
     if (mode === "login") {
       path = "/api/auth/login";
-      payload = {email:values.get("email"), password:values.get("password")};
+      payload = {
+        email:values.get("email"), password:values.get("password"), remember:values.has("remember"),
+        challenge:values.get("cf-turnstile-response")
+      };
     } else if (mode === "register") {
       const password = String(values.get("password"));
       const passwordMessage = passwordValidationMessage(password);
@@ -332,10 +330,11 @@ if (authForm) {
     showAuthStatus(form, "Обработка…");
     try {
       const result = await postJson(path, payload);
-      if (!result.token || !result.user?.name || !result.user?.email) {
+      if (result === null) return;
+      if (!result.user?.name || !result.user?.email) {
         throw new Error("Сървърът върна непълни данни за профила.");
       }
-      saveAuthSession(result.token, result.user, mode === "register" || values.get("remember") === "on");
+      StroiSession.save(result.user, payload.remember);
       location.href = mode === "login" && getSafeReturnTarget()
         ? getSafeReturnTarget()
         : dashboardPath(result.user.role);

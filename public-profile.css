@@ -61,7 +61,14 @@ body[data-profile-page] .public-profile-main{width:min(92%,1160px);padding:16px 
 #professional-profile #send-request{width:auto;white-space:nowrap;padding-inline:20px}
 #professional-profile #send-request:hover,#profile-review-form .button:hover{background:#ffda78}
 #professional-profile :focus-visible{outline:3px solid #1672b9;outline-offset:3px}
-#leave-review{margin-top:14px;min-height:44px}
+#profile-reviews>.section-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+#profile-reviews #leave-review{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:44px;margin:0;padding:10px 17px;border:none;border-radius:10px;
+  background:var(--gold);color:var(--ink);font-weight:700;box-shadow:none
+}
+#profile-reviews #leave-review:hover{background:#ffda78}
+#profile-reviews :is(button,select):focus-visible{outline:3px solid #1972ad;outline-offset:3px}
 .profile-tabs{grid-column:1/-1;display:flex;gap:clamp(22px,3vw,42px);border-top:1px solid #e1e9f1}
 .profile-tabs button{
   display:block;position:relative;background:none;border:0;color:var(--muted);padding:17px 0;
@@ -78,7 +85,7 @@ body[data-profile-page] .public-profile-main{width:min(92%,1160px);padding:16px 
 #profile-about p{font-size:16px;line-height:1.65;color:#344d69;margin:6px 0;overflow-wrap:anywhere}
 #profile-about a{color:#145d99}
 #profile-about .section-title{margin-bottom:10px}
-#profile-reviews{scroll-margin-top:96px}
+#profile-reviews{scroll-margin-top:96px;container-type:inline-size}
 body[data-profile-page] .public-profile-main .public-profile-section{margin:28px 0 0;min-width:0}
 @media(prefers-reduced-motion:no-preference){
   .house-drawing path{animation:draw-house 2.8s ease-out both}
@@ -128,24 +135,64 @@ body[data-profile-page] .public-profile-main .public-profile-section{margin:28px
 #profile-portfolio-list .public-profile-gallery-copy{padding:20px 22px}
 #profile-portfolio-list .public-profile-project-meta{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 #profile-portfolio-list .public-profile-project-meta p{font-size:14px;color:#29405c;margin:0}
-#profile-reviews-summary:not([hidden]){display:grid;grid-template-columns:42% 1fr;border-radius:16px;overflow:hidden;background:white;margin-bottom:16px;box-shadow:0 6px 20px #13263c08}
-.public-score{display:grid;justify-items:center;align-content:center;gap:5px;text-align:center;padding:18px 6px;color:#e4efff;background:linear-gradient(125deg,#0b2649,#184c78);font-size:14px;font-weight:600}
-.public-score strong{color:white;font:800 40px/1.1 Manrope,sans-serif}
-.public-stars{display:block;width:max-content;font:21px/1.2 Arial,sans-serif;letter-spacing:1px;background:linear-gradient(90deg,#eb9f00 var(--filled),#dee6ee var(--filled));background-clip:text;color:transparent}
+#profile-reviews-summary:not([hidden]){
+  display:grid;grid-template-columns:42% 1fr;border:1px solid var(--line);border-radius:16px;
+  background:white;overflow:hidden;margin-bottom:16px
+}
+.public-score{
+  display:grid;justify-items:center;align-content:center;gap:6px;padding:20px 4px;
+  color:#edf6ff;font-size:14px;font-weight:600;text-align:center;
+  background:
+    linear-gradient(90deg,#9bd9ff12 1px,transparent 1px) center / 28px 28px,
+    linear-gradient(#9bd9ff12 1px,transparent 1px) center / 28px 28px,
+    radial-gradient(ellipse at 100% 0%,#238dd6a8,transparent 65%),
+    radial-gradient(ellipse at 0% 110%,#1466a878,transparent 55%),
+    linear-gradient(135deg,#102f56,#071935);
+  box-shadow:inset 0 1px 0 #ffffff26
+}
+.public-score strong{color:white;font:800 44px/1.1 Manrope,sans-serif}
+.public-stars{display:block;width:max-content;font:19px/1.2 Arial,sans-serif;letter-spacing:1px;background:linear-gradient(90deg,#e59500 var(--filled),#dce4ed var(--filled));background-clip:text;color:transparent}
 .public-score .public-stars{font-size:clamp(16px,1.35vw,22px);background-image:linear-gradient(90deg,#ffca42 var(--filled),#577c9c var(--filled))}
-.public-distribution{display:grid;align-content:center;gap:8px;padding:18px clamp(12px,1.35vw,24px)}
+.public-distribution{display:grid;align-content:center;gap:8px;padding:18px clamp(10px,1.35vw,24px)}
 .public-distribution>div{display:grid;align-items:center;grid-template-columns:28px 1fr minmax(12px,auto);gap:7px;color:#36516e;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
-.public-distribution span{height:7px;border-radius:7px;background:linear-gradient(90deg,#ffca42 var(--filled),#e8eef5 var(--filled))}
-#public-review-order{width:100%;margin-bottom:14px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:white;color:var(--ink);font:inherit}
-#profile-reviews-list{grid-template-columns:minmax(0,1fr)}
-#profile-reviews-list .review-card{padding:clamp(16px,1.5vw,24px);min-height:0;gap:12px}
-#profile-reviews-list .review-card>p{font-size:16px;line-height:1.6;margin:0;color:#233c58;white-space:pre-line}
-#profile-reviews-list .public-review-author{border:0;margin:0;padding:0;gap:12px;min-width:0}
-#profile-reviews-list .review-avatar{width:46px;height:46px;flex-basis:46px;background:#102e50;color:white;font-size:15px}
+.public-distribution span{height:7px;border-radius:7px;background:linear-gradient(90deg,#ffbe24 var(--filled),#e8eef5 var(--filled))}
+#profile-reviews>.section-title h2{margin-right:auto}
+#public-review-order{
+  justify-self:end;width:auto;max-width:100%;min-height:44px;margin:0;padding:8px 12px;
+  border:1px solid #bdcddd;border-radius:10px;background-color:white;color:var(--ink);
+  font:600 14px "DM Sans",sans-serif;cursor:pointer
+}
+#profile-reviews-list{grid-template-columns:minmax(0,1fr);gap:0;border-radius:16px;overflow:hidden;background:white;border:1px solid var(--line)}
+#profile-reviews #profile-reviews-list .review-card{padding:clamp(16px,2vw,26px);min-height:0;gap:12px;border:0;border-radius:0;box-shadow:none}
+#profile-reviews #profile-reviews-list .review-card+.review-card{border-top:1px solid var(--line)}
+#profile-reviews-list .review-card>p{font-size:16px;line-height:1.6;margin:0;color:#233c58;white-space:pre-line;max-width:72ch}
+#profile-reviews-list .public-review-author{border:0;margin:0;padding:0;gap:12px;min-width:0;flex:1 1 152px}
+#profile-reviews-list .review-avatar{width:44px;height:44px;flex-basis:44px;background:#dcecff;color:#143f71;font-size:15px}
 #profile-reviews-list .public-review-identity strong{font-size:16px;white-space:normal;overflow-wrap:anywhere}
-#profile-reviews-list .public-review-identity span{font-size:13px;color:#775318}
+#profile-reviews-list .public-review-identity span{font-size:13px;color:var(--muted)}
 #profile-reviews-list .public-review-identity .review-verified{color:#146b4e}
-#profile-reviews-list .review-project{border-top:1px solid #e3ebf2;padding-top:12px;color:#435e7c;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.review-details{display:grid;justify-items:end;gap:3px}
+#profile-reviews-list .review-project{color:#425e7e;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+@media(min-width:850px){
+  .profile-work[data-view=reviews] #profile-reviews:has(#profile-reviews-summary:not([hidden])){
+    display:grid;grid-template-columns:minmax(280px,30%) minmax(0,1fr);column-gap:28px;align-items:start
+  }
+  .profile-work[data-view=reviews] #profile-reviews>:is(.section-title,#review-compose){grid-column:1/-1}
+  .profile-work[data-view=reviews] #profile-reviews-summary{grid-template-columns:1fr}
+  .profile-work[data-view=reviews] .public-score{padding:26px 8px}
+  .profile-work[data-view=reviews] .public-distribution{padding:22px 24px}
+}
+@container(max-width:620px){
+  #profile-reviews>.section-title h2{width:100%}
+  #profile-reviews #leave-review,#public-review-order{flex:1 1 auto;padding-inline:10px;font-size:14px}
+}
+@container(max-width:330px){
+  #profile-reviews #leave-review,#public-review-order{width:100%}
+}
+@container(max-width:365px){
+  #profile-reviews-list .public-review-top{align-items:flex-start}
+  #profile-reviews-list .review-details{display:flex;justify-content:space-between;align-items:center;flex-basis:100%}
+}
 #profile-reviews-list .public-profile-empty-reviews{display:block;font-size:15px;line-height:1.6;text-align:center;padding:22px}
 #profile-reviews-list .public-profile-empty-reviews:before{content:"☆☆☆☆☆";display:block;color:#a86a00;font-size:24px;margin-bottom:8px}
 .public-profile-main .empty-state{grid-column:1/-1;text-align:left;padding:22px;color:var(--muted);font-size:15px}

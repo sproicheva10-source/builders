@@ -47,45 +47,8 @@ const mainNav = document.querySelector(".main-nav");
 const headerActions = document.querySelector(".header-actions");
 const siteHeader = document.querySelector(".site-header");
 
-const APP_VERSION = "2.0";
-
-function ensureAppVersion() {
-  const storedVersion = sessionStorage.getItem("stroihub_app_version");
-  if (storedVersion !== APP_VERSION) {
-    console.log("🔄 Версия на приложението се е променила. Почистване на кеша...");
-    localStorage.clear();
-    sessionStorage.clear();
-    sessionStorage.setItem("stroihub_app_version", APP_VERSION);
-  }
-}
-
-ensureAppVersion();
-
-function getAuthToken() {
-  return localStorage.getItem("stroihub_token") || sessionStorage.getItem("stroihub_token");
-}
-
-function getAuthUser() {
-  const stored = localStorage.getItem("stroihub_user") || sessionStorage.getItem("stroihub_user");
-  return stored ? JSON.parse(stored) : null;
-}
-
-function storeAuthSession(token, user, remember = true) {
-  localStorage.removeItem("stroihub_token");
-  localStorage.removeItem("stroihub_user");
-  sessionStorage.removeItem("stroihub_token");
-  sessionStorage.removeItem("stroihub_user");
-  const storage = remember ? localStorage : sessionStorage;
-  storage.setItem("stroihub_token", token);
-  storage.setItem("stroihub_user", JSON.stringify(user));
-}
-
-function clearAuthSession() {
-  localStorage.removeItem("stroihub_token");
-  localStorage.removeItem("stroihub_user");
-  sessionStorage.removeItem("stroihub_token");
-  sessionStorage.removeItem("stroihub_user");
-}
+const getAuthUser = StroiSession.user;
+const clearAuthSession = StroiSession.clear;
 
 const serviceDetails = {
   "Боядисване": {image:"images/services/painting.jpg", description:"Боядисване и шпакловка"},
@@ -869,9 +832,9 @@ function openAccountView(view) {
 }
 
 function accountAuthHeaders() {
-  const token = getAuthToken();
-  if (!token) throw new Error("Сесията е изтекла. Влезте отново.");
-  return {Authorization:`Bearer ${token}`};
+  const signedIn = getAuthUser();
+  if (!signedIn) throw new Error("Сесията е изтекла. Влезте отново.");
+  return {"X-StroiHub":"1"};
 }
 
 async function loadAccountWork() {
@@ -880,7 +843,7 @@ async function loadAccountWork() {
   try {
     const user = getAuthUser();
     const isProfessional = user?.role === "professional" || user?.role === "company";
-    const response = await fetch(isProfessional ? "/api/account/listings" : "/api/account/projects", {
+    const response = await StroiSession.request(isProfessional ? "/api/account/listings" : "/api/account/projects", {
       headers:accountAuthHeaders()
     });
     const result = await response.json();
@@ -917,11 +880,11 @@ async function loadAccountWork() {
 }
 
 async function revokeCurrentSession() {
-  const token = getAuthToken();
-  if (!token) return;
-  const response = await fetch("/api/auth/logout", {
+  const signedIn = getAuthUser();
+  if (!signedIn) return;
+  const response = await StroiSession.request("/api/auth/logout", {
     method:"POST",
-    headers:{Authorization:`Bearer ${token}`}
+    headers:{"X-StroiHub":"1"}
   });
   if (!response.ok) throw new Error("Сесията не беше прекратена. Опитайте отново.");
 }
@@ -1008,9 +971,9 @@ function setAuthMode(mode, role) {
   authMessage.textContent = "";
   authMessage.classList.remove("error");
   authForm.reset();
-  authForm.elements.password.minLength = isRegister ? 8 : 6;
-  authForm.elements.password.placeholder = isRegister ? "Минимум 8 символа" : "Въведи паролата си";
-  authForm.elements.confirmPassword.minLength = 8;
+  authForm.elements.password.minLength = isRegister ? 15 : 6;
+  authForm.elements.password.placeholder = isRegister ? "Минимум 15 символа" : "Въведи паролата си";
+  authForm.elements.confirmPassword.minLength = 15;
   if (isRegister && role) {
     const roleOption = authForm.querySelector(`input[name="role"][value="${role}"]`);
     if (!roleOption) throw new Error(`Registration role not found: ${role}`);
@@ -1098,7 +1061,7 @@ document.querySelectorAll("[data-account-delete]").forEach((button) => button.ad
   accountPrivacyStatus.textContent = "Изтриване на профила...";
   accountPrivacyStatus.classList.remove("error");
   try {
-    const response = await fetch("/api/account", {method:"DELETE", headers:accountAuthHeaders()});
+    const response = await StroiSession.request("/api/account", {method:"DELETE", headers:accountAuthHeaders()});
     const result = await response.json();
     if (!response.ok) throw new Error(result.message || "Профилът не беше изтрит.");
     clearAuthSession();
@@ -1149,14 +1112,14 @@ accountSettingsForm.addEventListener("submit", async (event) => {
   accountSettingsStatus.classList.remove("error");
   const data = new FormData(accountSettingsForm);
   try {
-    const response = await fetch("/api/account", {
+    const response = await StroiSession.request("/api/account", {
       method:"PUT",
       headers:{...accountAuthHeaders(), "Content-Type":"application/json"},
       body:JSON.stringify({name:data.get("name"), email:data.get("email"), phone:data.get("phone"), city:data.get("city")})
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.message || "Промените не бяха запазени.");
-    const storage = localStorage.getItem("stroihub_token") ? localStorage : sessionStorage;
+    const storage = localStorage.getItem("stroihub_user") ? localStorage : sessionStorage;
     storage.setItem("stroihub_user", JSON.stringify(result.user));
     accountTitle.textContent = `Здравей, ${result.user.name.trim().split(/\s+/)[0]}!`;
     accountAvatar.textContent = result.user.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toLocaleUpperCase("bg");
@@ -1194,7 +1157,7 @@ accountProjectForm.addEventListener("submit", async (event) => {
   accountProjectStatus.textContent = "Изпращане...";
   accountProjectStatus.classList.remove("error");
   try {
-    const response = await fetch("/api/projects", {
+    const response = await StroiSession.request("/api/projects", {
       method:"POST",
       headers:{...accountAuthHeaders(), "Content-Type":"application/json"},
       body:JSON.stringify({
@@ -1224,7 +1187,7 @@ accountListingForm.addEventListener("submit", async (event) => {
   accountListingStatus.classList.remove("error");
   const data = new FormData(accountListingForm);
   try {
-    const response = await fetch("/api/account/listings", {
+    const response = await StroiSession.request("/api/account/listings", {
       method:"POST",
       headers:{...accountAuthHeaders(), "Content-Type":"application/json"},
       body:JSON.stringify({service:data.get("service"), city:data.get("city"), description:data.get("description")})
@@ -1250,16 +1213,22 @@ authForm.addEventListener("submit", async (event) => {
   const endpoint = authMode === "register" ? "/api/auth/register" : "/api/auth/login";
   const payload = authMode === "register"
     ? {name:data.get("name"), email:data.get("email"), password:data.get("password"), role:data.get("role"), phone:data.get("phone"), city:data.get("city")}
-    : {email: data.get("email"), password: data.get("password")};
+    : {email:data.get("email"), password:data.get("password"), remember:data.has("remember"),
+       challenge:data.get("cf-turnstile-response")};
   authSubmit.disabled = true;
   try {
-    const response = await fetch(endpoint, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)});
+    const response = await StroiSession.request(endpoint, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)});
+    if (authMode === "login" && response.status === 429) {
+      await StroiSession.waitForLogin(authForm, response);
+      return;
+    }
     const result = await response.json().catch(() => ({}));
+    if (result.siteKey) await StroiSession.showChallenge(authForm, result.siteKey);
     if (!response.ok) throw new Error(result.message || "Възникна проблем. Опитайте отново.");
-    if (!result.token || !result.user?.name || !result.user?.email) {
+    if (!result.user?.name || !result.user?.email) {
       throw new Error("Сървърът върна непълни данни за профила. Опитайте отново.");
     }
-    storeAuthSession(result.token, result.user, authMode === "register" || authForm.elements.remember.checked);
+    StroiSession.save(result.user, payload.remember);
     authOverlay.hidden = true;
     window.location.href = getDashboardPath(result.user.role);
   } catch (error) {

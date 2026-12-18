@@ -5,14 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Открий майстор в твоя район за ВиК, електроуслуги, боядисване, монтажи, ремонти и почистване. Сравни профили и отзиви в StroiHub." />
     <title>Намери правилния майстор</title>
+    <link rel="icon" type="image/svg+xml" href="images/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css?v=20261216-search-button" />
-    <link rel="stylesheet" href="ui-refresh.css?v=20261217-selects" />
+    <link rel="stylesheet" href="ui-refresh.css?v=20261218-footer" />
     <script type="module" src="villa.js?v=12"></script>
     <link rel="stylesheet" href="availability-calendar.css?v=20261125-availability-period" />
-    <link rel="stylesheet" href="home.css?v=30" />
+    <link rel="stylesheet" href="home.css?v=31" />
     <link rel="stylesheet" href="site-motion.css?v=2" />
     <link rel="stylesheet" href="confirm-exit.css?v=1" />
     <script defer src="site-motion.js?v=6"></script>
@@ -551,7 +552,7 @@
           <fieldset class="register-only role-choice" hidden><legend>Как ще използвате StroiHub?</legend><label><input type="radio" name="role" value="client" checked /> Търся майстор</label><label><input type="radio" name="role" value="professional" /> Предлагам услуги</label></fieldset>
           <label>Имейл адрес<input required type="email" name="email" autocomplete="email" placeholder="you@example.com" /></label>
           <label>Парола<div class="password-field"><input required type="password" name="password" minlength="6" autocomplete="current-password" placeholder="Въведи паролата си" /><button type="button" data-toggle-password aria-label="Покажи паролата" aria-pressed="false">Покажи</button></div></label>
-          <label class="register-only" hidden>Повторете паролата<div class="password-field"><input required type="password" name="confirmPassword" minlength="8" autocomplete="new-password" placeholder="Въведете паролата отново" /><button type="button" data-toggle-password aria-label="Покажи паролата" aria-pressed="false">Покажи</button></div></label>
+          <label class="register-only" hidden>Повторете паролата<div class="password-field"><input required type="password" name="confirmPassword" minlength="15" autocomplete="new-password" placeholder="Въведете паролата отново" /><button type="button" data-toggle-password aria-label="Покажи паролата" aria-pressed="false">Покажи</button></div></label>
           <label class="remember-row login-only"><input type="checkbox" name="remember" /> Запомни ме</label>
           <button class="button button-primary auth-submit" type="submit">Вход</button>
           <p class="auth-message" id="auth-message" role="status"></p>
@@ -666,6 +667,7 @@
     <script src="generated-avatars.js?v=20261129-profile-photo-category-match"></script>
     <script src="availability-calendar.js?v=20261125-availability-period"></script>
     <script src="confirm-exit.js?v=1"></script>
-    <script src="app.js?v=20261218-confirm"></script>
+    <script src="auth-session.js?v=3"></script>
+    <script src="app.js?v=security3"></script>
   </body>
 </html>

@@ -163,40 +163,32 @@ html:has(#request-dialog[open]){overflow:hidden}
 }
 
 /* Updated client appearance */
-:where(html:not(.classic-client)) #workspace{background:linear-gradient(160deg,#eaf2fc,#f5f7fb 54%) fixed}
-:where(html:not(.classic-client)) #workspace .dashboard-header{background:linear-gradient(155deg,#102f54,#091d39 65%)}
-:where(html:not(.classic-client)) #workspace #client-nav a:not(.active):hover{background:#ffffff12;color:white}
-:where(html:not(.classic-client)) #workspace #client-nav a:focus-visible{outline:2px solid white;outline-offset:-3px}
-:where(html:not(.classic-client)) #workspace #client-nav a.active:focus-visible{outline-color:#12375d}
+#workspace{background:linear-gradient(160deg,#eaf2fc,#f5f7fb 54%) fixed}
+#workspace .dashboard-header{background:linear-gradient(155deg,#102f54,#091d39 65%)}
+#workspace #client-nav a:not(.active):hover{background:#ffffff12;color:white}
+#workspace #client-nav a:focus-visible{outline:2px solid white;outline-offset:-3px}
+#workspace #client-nav a.active:focus-visible{outline-color:#12375d}
 @media(min-width:901px){
- :where(html:not(.classic-client)) #workspace .brand{margin-bottom:0}
- :where(html:not(.classic-client)) #workspace .header-user-copy strong{font-size:14px}
- :where(html:not(.classic-client)) #workspace .header-user-copy small{font-size:12px;color:#c1d2e7}
- :where(html:not(.classic-client)) #workspace .header-user .text-button{width:100%;min-height:44px;border:1px solid #385071;border-radius:10px;gap:9px}
- :where(html:not(.classic-client)) #workspace.folded .header-user .text-button{flex-direction:column;gap:4px;font-size:12px}
+ #workspace .brand{margin-bottom:0}
+ #workspace .header-user-copy strong{font-size:14px}
+ #workspace .header-user-copy small{font-size:12px;color:#c1d2e7}
+ #workspace .header-user .text-button{width:100%;min-height:44px;border:1px solid #385071;border-radius:10px;gap:9px}
+ #workspace.folded .header-user .text-button{flex-direction:column;gap:4px;font-size:12px}
 }
-:where(html:not(.classic-client)) .client-plan{right:0;width:30%;pointer-events:none}
-:where(html:not(.classic-client)) #workspace #search select{cursor:pointer;background-color:white}
-:where(html:not(.classic-client)) #workspace #search select:hover{box-shadow:inset 0 0 0 2px #9dc5e9}
-:where(html:not(.classic-client)) #workspace #search button:hover{background:#ffbf26}
-:where(html:not(.classic-client)) #workspace .category-tile:before{background:linear-gradient(0deg,#041631f5,#061d3bb8 34%,#061d3b26 84%)}
-:where(html:not(.classic-client)) #workspace #categories .category-tile:focus-visible{outline:3px solid #176aab;outline-offset:3px}
-:where(html:not(.classic-client)) #workspace #categories .category-tile:hover{box-shadow:0 6px 16px #0b274522}
+.client-plan{right:0;width:30%;pointer-events:none}
+#workspace #search select{cursor:pointer;background-color:white}
+#workspace #search select:hover{box-shadow:inset 0 0 0 2px #9dc5e9}
+#workspace #search button:hover{background:#ffbf26}
+#workspace .category-tile:before{background:linear-gradient(0deg,#041631f5,#061d3bb8 34%,#061d3b26 84%)}
+#workspace #categories .category-tile:focus-visible{outline:3px solid #176aab;outline-offset:3px}
+#workspace #categories .category-tile:hover{box-shadow:0 6px 16px #0b274522}
 @media(max-width:700px){
- :where(html:not(.classic-client)) .client-plan{top:0;right:0;height:23%;width:min(35%,180px)}
- :where(html:not(.classic-client)) #workspace #client-nav a{font-size:clamp(10px,2.7vw,12px)}
+ .client-plan{top:0;right:0;height:23%;width:min(35%,180px)}
+ #workspace #client-nav a{font-size:clamp(10px,2.7vw,12px)}
 }
 @media(max-width:370px){
- :where(html:not(.classic-client)) .client-plan{display:none}
- :where(html:not(.classic-client)) #workspace :is(.client-top,.section-title){row-gap:2px}
- :where(html:not(.classic-client)) #workspace #categories .category-tile{padding:12px;font-size:14px}
- :where(html:not(.classic-client)) #workspace #search{padding:16px}
+ .client-plan{display:none}
+ #workspace :is(.client-top,.section-title){row-gap:2px}
+ #workspace #categories .category-tile{padding:12px;font-size:14px}
+ #workspace #search{padding:16px}
 }
-#client-design{display:flex;padding:4px;gap:4px;border-radius:12px;background:#edf2f8}
-#client-design button{
-  min-height:40px;padding:8px 12px;border:0;border-radius:9px;cursor:pointer;
-  background:transparent;color:#36516d;font:600 14px "DM Sans",Arial,sans-serif;
-}
-#client-design button:hover{background:#dce7f3}
-#client-design button[aria-pressed=true]{color:white;background:#102f54}
-#client-design button:focus-visible{outline:2px solid #1972ad;outline-offset:2px}

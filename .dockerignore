@@ -5,3 +5,11 @@ obj/
 *.db
 *.db-shm
 *.db-wal
+.env
+.env.*
+data.json
+appsettings.Development.json
+appsettings.Local.json
+*.sqlite
+*.sqlite3
+*.dpapi

@@ -1,7 +1,7 @@
 const dashboardRole = document.body.dataset.dashboard;
 const isProfessionalDashboard = dashboardRole === "professional";
 const toast = document.querySelector("#dashboard-toast");
-const storagePrefix = `stroihub_${dashboardRole}_dashboard`;
+const storagePrefix = `stroihub_${dashboardRole}_dashboard_${StroiSession.user()?.id || "preview"}`;
 let toastTimeout;
 let professionals = [];
 let favoriteIds = [];
@@ -33,19 +33,17 @@ function writeStoredValue(key, value) {
 }
 
 function apiHeaders() {
-  const token = localStorage.getItem("stroihub_token") || sessionStorage.getItem("stroihub_token");
-  if (!token) throw new Error("Сесията е изтекла. Влез отново.");
-  return {Authorization:`Bearer ${token}`};
+  const signedIn = StroiSession.user();
+  if (!signedIn) throw new Error("Сесията е изтекла. Влез отново.");
+  return {"X-StroiHub":"1"};
 }
 
 async function apiRequest(url, options = {}) {
-  const response = await fetch(url, options);
+  const response = await StroiSession.request(url, options);
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
     if (response.status === 401) {
-      localStorage.removeItem("stroihub_token");
       localStorage.removeItem("stroihub_user");
-      sessionStorage.removeItem("stroihub_token");
       sessionStorage.removeItem("stroihub_user");
       window.location.replace("login.html");
       throw new Error("Сесията е изтекла. Влез отново.");
@@ -114,7 +112,7 @@ function initializeProfile() {
   if (publicProfileMenuLink) {
     if (user?.id) publicProfileMenuLink.href = `professional-profile.html?id=${encodeURIComponent(user.id)}`;
     else publicProfileMenuLink.href = "login.html";
-    if (dashboardToken && isProfessionalDashboard) {
+    if (dashboardSession && isProfessionalDashboard) {
       void apiRequest("/api/account", {headers:apiHeaders()}).then((account) => {
         if (account?.user?.id) {
           publicProfileMenuLink.href = `professional-profile.html?id=${encodeURIComponent(account.user.id)}`;
@@ -180,13 +178,10 @@ function initializeSectionNavigation() {
 function initializeLogout() {
   document.querySelectorAll("[data-logout]").forEach((button) => button.addEventListener("click", async () => {
     if (!await confirmExit()) return;
-    const token = localStorage.getItem("stroihub_token") || sessionStorage.getItem("stroihub_token");
-    fetch("/api/auth/logout", {method:"POST", headers:{Authorization:`Bearer ${token}`}})
+    StroiSession.request("/api/auth/logout", {method:"POST", headers:{"X-StroiHub":"1"}})
       .then((response) => {
         if (!response.ok && response.status !== 401) throw new Error("Не успяхме да прекратим сесията. Опитай отново.");
-        localStorage.removeItem("stroihub_token");
         localStorage.removeItem("stroihub_user");
-        sessionStorage.removeItem("stroihub_token");
         sessionStorage.removeItem("stroihub_user");
         window.location.href = "index.html";
       })
@@ -648,12 +643,12 @@ function initializeClientProfile() {
         headers:{...apiHeaders(), "Content-Type":"application/json"},
         body:JSON.stringify(accountUpdate)
       });
-      const storage = localStorage.getItem("stroihub_token") ? localStorage : sessionStorage;
+      const storage = localStorage.getItem("stroihub_user") ? localStorage : sessionStorage;
       storage.setItem("stroihub_user", JSON.stringify(result.user));
       const profilePhoto = result.user.profilePhoto || "";
       photoEditor?.commit(profilePhoto, profile.name);
       updateUserDisplay(profile.name, profilePhoto);
-      if (!writeStoredValue("profile", profile)) return;
+      if (!writeStoredValue("profile", {requestNotifications:profile.requestNotifications, reviewNotifications:profile.reviewNotifications})) return;
       if (feedback) feedback.textContent = "Промените са запазени.";
     } catch (error) {
       if (feedback) {
@@ -960,12 +955,12 @@ function initializeProfessionalProfile() {
         headers:{...apiHeaders(), "Content-Type":"application/json"},
         body:JSON.stringify(accountUpdate)
       });
-      const storage = localStorage.getItem("stroihub_token") ? localStorage : sessionStorage;
+      const storage = localStorage.getItem("stroihub_user") ? localStorage : sessionStorage;
       storage.setItem("stroihub_user", JSON.stringify(result.user));
       const profilePhoto = result.user.profilePhoto || "";
       photoEditor?.commit(profilePhoto, profile.name);
       updateUserDisplay(profile.name, profilePhoto);
-      if (!writeStoredValue("profile", profile)) return;
+      if (!writeStoredValue("profile", {requestNotifications:profile.requestNotifications, reviewNotifications:profile.reviewNotifications})) return;
       updateProfessionalSummary(form);
       if (feedback) feedback.textContent = "Промените са запазени.";
     } catch (error) {
@@ -1471,13 +1466,15 @@ function initializeIncomingRequests() {
   const calendarTemplate = document.querySelector("#availability-calendar-template");
   let loading = false;
 
-  async function loadRequests() {
+  async function loadRequests(background = false) {
     if (loading) return;
     loading = true;
     if (refreshButton) refreshButton.disabled = true;
     list.replaceChildren(createTextElement("p", "empty-copy", "Зареждане на запитванията…"));
     try {
-      const response = await apiRequest("/api/account/incoming-requests", {headers:apiHeaders()});
+      const response = await apiRequest("/api/account/incoming-requests", {
+        headers: background ? {...apiHeaders(), "X-Background":"1"} : apiHeaders()
+      });
       const requests = response.requests;
       const busyDates = response.busyDates;
       professionalWorkspace.showRecent(requests);
@@ -1670,7 +1667,7 @@ function initializeIncomingRequests() {
   refreshButton?.addEventListener("click", () => void loadRequests());
   window.setInterval(() => {
     if (document.visibilityState === "visible" && !list.querySelector(".request-offer-form:not([hidden])"))
-      void loadRequests();
+      void loadRequests(true);
   }, 30000);
   void loadRequests();
 }
@@ -1780,7 +1777,7 @@ async function initializeProfessionalReviews() {
 }
 
 const dashboardUser = getMatchingUser();
-const dashboardToken = localStorage.getItem("stroihub_token") || sessionStorage.getItem("stroihub_token");
+const dashboardSession = StroiSession.user();
 const storedUser = localStorage.getItem("stroihub_user") || sessionStorage.getItem("stroihub_user");
 let parsedUser = null;
 if (storedUser) {
@@ -1790,21 +1787,19 @@ if (storedUser) {
     parsedUser = null;
   }
 }
-if (dashboardToken && parsedUser && !dashboardUser) {
+if (dashboardSession && parsedUser && !dashboardUser) {
   const correctDashboard = parsedUser.role === "professional" || parsedUser.role === "company"
     ? "professional-dashboard.html"
     : parsedUser.role === "client"
       ? "client-dashboard.html"
       : "login.html";
   if (correctDashboard === "login.html") {
-    localStorage.removeItem("stroihub_token");
     localStorage.removeItem("stroihub_user");
-    sessionStorage.removeItem("stroihub_token");
     sessionStorage.removeItem("stroihub_user");
   }
   window.location.replace(correctDashboard);
 } else {
-  isPreviewMode = !dashboardToken || !dashboardUser;
+  isPreviewMode = !dashboardSession || !dashboardUser;
   if (isPreviewMode) initializePreviewMode();
   initializeProfile();
   initializeSectionNavigation();

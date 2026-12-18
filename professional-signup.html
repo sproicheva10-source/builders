@@ -5,13 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Създай професионален профил в StroiHub." />
     <title>Регистрация на майстор</title>
+    <link rel="icon" type="image/svg+xml" href="images/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="dashboard.css?v=20261122-professional-portraits" />
     <link rel="stylesheet" href="auth-pages.css?v=20261128-registration-stars" />
     <link rel="stylesheet" href="ui-refresh.css?v=20261217-selects" />
-    <script src="auth-pages.js?v=20261129-country-code-without-plus" defer></script>
+    <script src="auth-session.js?v=1"></script>
+    <script src="auth-pages.js?v=security1" defer></script>
     <script src="location-select.js?v=20261118-region-cities-v2" defer></script>
     <script src="professional-registration.js?v=20261217-motion1" defer></script>
     <link rel="stylesheet" href="auth-layout.css?v=11" />
@@ -43,8 +45,8 @@
               <label><span>Фамилия <span class="required-mark">*</span></span><input required name="lastName" minlength="1" maxlength="50" autocomplete="family-name" /></label>
               <label><span>Имейл адрес <span class="required-mark">*</span></span><input required type="email" name="email" maxlength="254" autocomplete="email" placeholder="name@example.com" /></label>
               <label><span>Телефонен номер <span class="required-mark">*</span></span><span class="phone-input-row"><input class="country-code-search" list="country-codes" name="phoneCountryCode" value="+359" autocomplete="off" placeholder="Търси държава или код" aria-label="Търси код на държавата" /><datalist id="country-codes"></datalist><input required type="tel" name="phoneNumber" maxlength="24" pattern="[0-9\s]{7,24}" title="Въведи телефонен номер без код на държавата." inputmode="tel" autocomplete="tel-national" placeholder="0888 123 456" /></span><input type="hidden" name="phone" /><span class="registration-help">Кодът може да е със или без +. За България въведи номера с или без началната 0; тя се обработва автоматично.</span></label>
-              <label><span>Парола <span class="required-mark">*</span></span><div class="password-field"><input required type="password" name="password" minlength="8" maxlength="128" autocomplete="new-password" /><button type="button" data-toggle-password aria-label="Покажи паролата" aria-pressed="false">Покажи</button></div><span class="registration-help">8–128 символа, главна и малка буква и поне една цифра.</span></label>
-              <label><span>Повтори паролата <span class="required-mark">*</span></span><div class="password-field"><input required type="password" name="confirmPassword" minlength="8" maxlength="128" autocomplete="new-password" /><button type="button" data-toggle-password aria-label="Покажи паролата" aria-pressed="false">Покажи</button></div></label>
+              <label><span>Парола <span class="required-mark">*</span></span><div class="password-field"><input required type="password" name="password" minlength="15" maxlength="128" autocomplete="new-password" /><button type="button" data-toggle-password aria-label="Покажи паролата" aria-pressed="false">Покажи</button></div><span class="registration-help">15–128 символа, главна и малка буква и поне една цифра.</span></label>
+              <label><span>Повтори паролата <span class="required-mark">*</span></span><div class="password-field"><input required type="password" name="confirmPassword" minlength="15" maxlength="128" autocomplete="new-password" /><button type="button" data-toggle-password aria-label="Покажи паролата" aria-pressed="false">Покажи</button></div></label>
             </div>
           </section>
 

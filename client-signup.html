@@ -5,13 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Създай клиентски профил в StroiHub и открий подходящия специалист за своя проект." />
     <title>Регистрация на клиент</title>
+    <link rel="icon" type="image/svg+xml" href="images/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="dashboard.css?v=20261122-professional-portraits" />
     <link rel="stylesheet" href="auth-pages.css?v=20261128-registration-stars" />
     <link rel="stylesheet" href="ui-refresh.css?v=20261217-selects" />
-    <script src="auth-pages.js?v=20261129-country-code-without-plus" defer></script>
+    <script src="auth-session.js?v=1"></script>
+    <script src="auth-pages.js?v=security1" defer></script>
     <script src="location-select.js?v=20261118-region-cities-v2" defer></script>
     <script src="client-registration.js?v=20261217-motion1" defer></script>
     <link rel="stylesheet" href="auth-layout.css?v=11" />
@@ -62,8 +64,8 @@
               <label class="location-dropdown-field"><span>Населено място <span class="required-mark">*</span></span><select required name="city" id="registration-city" autocomplete="address-level2" disabled>
                 <option value="">Избери област първо</option>
               </select><span class="registration-help" id="registration-city-status" role="status">Избери област, за да видиш градовете.</span></label>
-              <label><span>Парола <span class="required-mark">*</span></span><div class="password-field"><input required type="password" name="password" minlength="8" maxlength="128" autocomplete="new-password" /><button type="button" data-toggle-password aria-label="Покажи паролата" aria-pressed="false">Покажи</button></div><span class="registration-help">8–128 символа, главна и малка буква и поне една цифра.</span></label>
-              <label><span>Повтори паролата <span class="required-mark">*</span></span><div class="password-field"><input required type="password" name="confirmPassword" minlength="8" maxlength="128" autocomplete="new-password" /><button type="button" data-toggle-password aria-label="Покажи паролата" aria-pressed="false">Покажи</button></div></label>
+              <label><span>Парола <span class="required-mark">*</span></span><div class="password-field"><input required type="password" name="password" minlength="15" maxlength="128" autocomplete="new-password" /><button type="button" data-toggle-password aria-label="Покажи паролата" aria-pressed="false">Покажи</button></div><span class="registration-help">15–128 символа, главна и малка буква и поне една цифра.</span></label>
+              <label><span>Повтори паролата <span class="required-mark">*</span></span><div class="password-field"><input required type="password" name="confirmPassword" minlength="15" maxlength="128" autocomplete="new-password" /><button type="button" data-toggle-password aria-label="Покажи паролата" aria-pressed="false">Покажи</button></div></label>
               <label class="registration-full-width">Профилна снимка
                 <input type="file" name="profilePhoto" accept="image/jpeg,image/png,image/webp" />
                 <span class="registration-help">Незадължително · JPG, PNG или WebP · до 2 MB</span>

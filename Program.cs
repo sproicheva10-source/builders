@@ -7,6 +7,12 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
+if (args is ["--local-admin-setup"] && OperatingSystem.IsWindows())
+{
+    LocalAdmin.ShowSetup();
+    return;
+}
+
 var contentRoot = ResolveContentRoot();
 var locationsPath = Path.Combine(contentRoot, "locations.json");
 var citiesByRegion = JsonSerializer.Deserialize<Dictionary<string, List<string>>>(File.ReadAllText(locationsPath))
@@ -15,7 +21,7 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
     Args = args,
     ContentRootPath = contentRoot,
-    WebRootPath = contentRoot
+    WebRootPath = "wwwroot"
 });
 builder.Services.Configure<JsonOptions>(options => options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase);
 var connectionString = builder.Configuration.GetConnectionString("StroiHub")
@@ -28,6 +34,8 @@ builder.Services.AddDbContextFactory<StroiHubDbContext>(options =>
     else
         options.UseSqlServer(connectionString);
 });
+builder.Services.AddHttpClient();
+WebSecurity.AddLimits(builder.Services);
 var app = builder.Build();
 var legacyDataPath = Path.Combine(app.Environment.ContentRootPath, "data.json");
 var dataLock = new object();
@@ -35,50 +43,33 @@ var dbFactory = app.Services.GetRequiredService<IDbContextFactory<StroiHubDbCont
 var data = LoadData(dbFactory, legacyDataPath);
 var dataChanged = false;
 
-try
+var demoMode = app.Environment.IsDevelopment();
+var adminPassword = Environment.GetEnvironmentVariable("STROIHUB_ADMIN_PASSWORD");
+var useLocalSetup = demoMode && OperatingSystem.IsWindows() && adminPassword is null;
+if (useLocalSetup && OperatingSystem.IsWindows() &&
+    !data.Users.Any(u => u.Role == "admin" && u.Password.StartsWith("v2.", StringComparison.Ordinal)))
+    adminPassword = LocalAdmin.Open(create: true).Password;
+if (demoMode)
 {
-    Console.WriteLine($"🔍 Зареждане на демо профилите...");
-    if (EnsureDemoProfessionals(data, app.Environment.ContentRootPath))
-        dataChanged = true;
-    Console.WriteLine($"✅ Демо профилите са зареден: {data.Users.Count(u => u.Role is "professional" or "company")} майстора");
+    dataChanged |= EnsureDemoProfessionals(data, app.Environment.ContentRootPath);
+    dataChanged |= EnsureDemoLoginAccounts(data);
+    dataChanged |= EnsureDemoReviewerAccounts(data);
 }
-catch (Exception ex)
+dataChanged |= ConvertLegacyOfferPricesToEuro(data);
+dataChanged |= EnsureAdminAccount(data, adminPassword);
+adminPassword = null;
+dataChanged |= EnsureProfessionalListings(data);
+if (demoMode)
 {
-    Console.WriteLine($"❌ ГРЕШКА при зареждане на демо профилите: {ex.Message}");
-    throw;
+    dataChanged |= EnsureDemoPortfolioProjects(data);
+    dataChanged |= EnsureDemoProjects(data);
 }
+if (dataChanged) SaveData(dbFactory, data);
 
-if (ConvertLegacyOfferPricesToEuro(data))
-    dataChanged = true;
-if (EnsureAdminAccount(data))
-    dataChanged = true;
-if (EnsureDemoLoginAccounts(data))
-    dataChanged = true;
-if (EnsureDemoReviewerAccounts(data))
-    dataChanged = true;
-if (EnsureProfessionalListings(data))
-    dataChanged = true;
-if (EnsureDemoPortfolioProjects(data))
-    dataChanged = true;
-if (EnsureDemoProjects(data))
-    dataChanged = true;
-
-try
-{
-    Console.WriteLine($"🔍 Зареждане на демо отзивите...");
-    List<Review> demoReviewsAdded = EnsureDemoClientReviews(data);
-    Console.WriteLine($"✅ Демо отзивите са заредени: {demoReviewsAdded.Count} нови отзива");
-    if (dataChanged)
-        SaveData(dbFactory, data);
-    else if (demoReviewsAdded.Count > 0)
-        SaveDemoReviews(dbFactory, demoReviewsAdded);
-}
-catch (Exception ex)
-{
-    Console.WriteLine($"❌ ГРЕШКА при зареждане на демо отзивите: {ex.Message}");
-    throw;
-}
-var activeTokens = new Dictionary<string, string>();
+var sessions = new SessionStore(TimeProvider.System);
+var attempts = new LoginAttempts(TimeProvider.System);
+var challenge = new LoginChallenge(app.Configuration, app.Services.GetRequiredService<IHttpClientFactory>());
+var dummyHash = HashPassword(Convert.ToHexString(RandomNumberGenerator.GetBytes(32)));
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapGet("/", () => Results.Redirect("/index.html"));
@@ -100,16 +91,15 @@ app.MapGet("/professional-profile", (HttpRequest request) =>
     }
     return Results.Redirect("/professional-profile.html" + query);
 });
-app.UseDefaultFiles();
-app.UseStaticFiles();
+WebSecurity.Configure(app, sessions);
 
-app.MapPost("/api/auth/register", (RegisterRequest request) =>
+app.MapPost("/api/auth/register", (RegisterRequest request, HttpRequest httpRequest) =>
 {
     var isProfessional = request.Role == "professional";
-    if (!IsValidEmail(request.Email))
+    if (!IsValidEmail(request.Email) || ReservedEmail(request.Email.Trim().ToLowerInvariant()))
         return Results.BadRequest(new { message = "Въведи валиден имейл адрес с домейн, например name@example.com." });
     if (request.Password is null || !IsValidPassword(request.Password))
-        return Results.BadRequest(new { message = "Паролата трябва да е 8–128 символа и да съдържа главна и малка буква и поне една цифра." });
+        return Results.BadRequest(new { message = "Паролата трябва да е 15–128 символа и да съдържа главна и малка буква и поне една цифра." });
 
     if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length > 100 ||
         string.IsNullOrWhiteSpace(request.Phone) || request.Phone.Trim().Length > 40 ||
@@ -186,15 +176,14 @@ app.MapPost("/api/auth/register", (RegisterRequest request) =>
             }));
         }
         SaveData(dbFactory, data);
-        var token = CreateToken();
-        activeTokens[token] = user.Id;
-        return Results.Ok(new { token, user = new { user.Id, user.Name, user.Email, user.Role, user.Phone, user.City, user.ProfilePhoto } });
+        sessions.Start(httpRequest, user, false);
+        return LoginResult(user);
     }
 });
 
 app.MapGet("/api/account/incoming-requests", (HttpRequest httpRequest) =>
 {
-    var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
+    var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     lock (dataLock)
     {
@@ -226,7 +215,7 @@ app.MapGet("/api/account/incoming-requests", (HttpRequest httpRequest) =>
 
 app.MapPatch("/api/account/incoming-requests/{projectId}", (HttpRequest httpRequest, string projectId, IncomingRequestUpdate request) =>
 {
-    var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
+    var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     if (request.Status is not ("Прието" or "Отказано" or "В процес на обсъждане" or "Приключено" or "Предложение от майстора"))
         return Results.BadRequest(new { message = "Избраният статус не е валиден." });
@@ -273,7 +262,7 @@ app.MapPatch("/api/account/incoming-requests/{projectId}", (HttpRequest httpRequ
 
 app.MapPatch("/api/account/projects/{projectId}/response", (HttpRequest httpRequest, string projectId, RequestStatusUpdate request) =>
 {
-    var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
+    var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     if (request.Status is not ("Прието" or "Отказано"))
         return Results.BadRequest(new { message = "Избраният отговор не е валиден." });
@@ -304,7 +293,7 @@ app.MapPatch("/api/account/projects/{projectId}/response", (HttpRequest httpRequ
 
 app.MapGet("/api/account/portfolio", (HttpRequest httpRequest) =>
 {
-    var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
+    var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     lock (dataLock)
     {
@@ -331,7 +320,7 @@ app.MapGet("/api/account/portfolio", (HttpRequest httpRequest) =>
 
 app.MapPost("/api/account/portfolio", (HttpRequest httpRequest, PortfolioRequest request) =>
 {
-    var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
+    var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     if (!IsValidPortfolioRequest(request))
         return Results.BadRequest(new { message = "Попълни заглавие, услуга, кратко описание, бюджет и продължителност в дни. Изображението трябва да е JPG, PNG или WebP до 2 MB." });
@@ -363,7 +352,7 @@ app.MapPost("/api/account/portfolio", (HttpRequest httpRequest, PortfolioRequest
 
 app.MapPut("/api/account/portfolio/{projectId}", (HttpRequest httpRequest, string projectId, PortfolioRequest request) =>
 {
-    var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
+    var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     if (!IsValidPortfolioRequest(request))
         return Results.BadRequest(new { message = "Попълни заглавие, услуга, кратко описание, бюджет и продължителност в дни. Изображението трябва да е JPG, PNG или WebP до 2 MB." });
@@ -390,7 +379,7 @@ app.MapPut("/api/account/portfolio/{projectId}", (HttpRequest httpRequest, strin
 
 app.MapDelete("/api/account/portfolio/{projectId}", (HttpRequest httpRequest, string projectId) =>
 {
-    var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
+    var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     lock (dataLock)
     {
@@ -402,40 +391,68 @@ app.MapDelete("/api/account/portfolio/{projectId}", (HttpRequest httpRequest, st
     }
 });
 
-app.MapPost("/api/auth/login", (LoginRequest request) =>
+app.MapPost("/api/auth/login", async (LoginRequest request, HttpRequest httpRequest) =>
 {
-    if (string.IsNullOrWhiteSpace(request.Email) || request.Password is null)
-        return Results.Unauthorized();
+    if (string.IsNullOrWhiteSpace(request.Email) || request.Email.Length > 254 || request.Password is not { Length: > 0 and <= 128 })
+        return InvalidLogin();
+    var email = request.Email.Trim().ToLowerInvariant();
+    var remaining = attempts.Remaining(email);
+    if (remaining > 0) return LoginBlocked(httpRequest, remaining);
+    var checkedChallenge = challenge.Enabled && attempts.Suspicious(email);
+    if (checkedChallenge && !await challenge.VerifyAsync(request.Challenge, httpRequest.HttpContext.RequestAborted))
+        return challenge.Required();
+
+    IResult Fail()
+    {
+        var delay = attempts.Fail(email);
+        if (delay > 0) return LoginBlocked(httpRequest, delay);
+        return challenge.Enabled && attempts.Suspicious(email) ? challenge.Required() : InvalidLogin();
+    }
+
+    User? user;
+    string stored;
     lock (dataLock)
     {
-        var email = request.Email.Trim().ToLowerInvariant();
-        var user = data.Users.FirstOrDefault(candidate => candidate.Email == email);
-        if (user is null || !VerifyPassword(request.Password, user.Password))
-            return Results.Unauthorized();
+        user = data.Users.FirstOrDefault(candidate => candidate.Email == email);
+        stored = user?.Password ?? dummyHash;
+    }
+    // Password derivation is expensive. Do not hold the shared application lock during it.
+    var valid = VerifyPassword(request.Password, stored);
+    var upgrade = valid && !stored.StartsWith("v2.", StringComparison.Ordinal) ? HashPassword(request.Password) : null;
+    lock (dataLock)
+    {
+        remaining = attempts.Remaining(email);
+        if (remaining > 0) return LoginBlocked(httpRequest, remaining);
+        if (challenge.Enabled && !checkedChallenge && attempts.Suspicious(email)) return challenge.Required();
+        if (!valid || user is null || user.Password != stored || user.Email != email || !data.Users.Contains(user) ||
+            (!demoMode && DemoEmail(email)) ||
+            (user.Role == "admin" && (email != "admin@stroihub.bg" || !stored.StartsWith("v2.", StringComparison.Ordinal))))
+            return Fail();
 
-        var token = CreateToken();
-        activeTokens[token] = user.Id;
-        return Results.Ok(new { token, user = new { user.Id, user.Name, user.Email, user.Role, user.Phone, user.City, user.ProfilePhoto } });
+        if (user.Role == "admin" && useLocalSetup && OperatingSystem.IsWindows())
+            LocalAdmin.FinishSetup();
+        attempts.Clear(email);
+        if (upgrade is not null)
+        {
+            user.Password = upgrade;
+            SaveData(dbFactory, data);
+        }
+        sessions.Start(httpRequest, user, request.Remember);
+        return LoginResult(user);
     }
 });
 
 app.MapPost("/api/auth/logout", (HttpRequest httpRequest) =>
 {
-    var authorization = httpRequest.Headers.Authorization.ToString();
-    var token = authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
-        ? authorization["Bearer ".Length..].Trim()
-        : "";
-    if (token.Length == 0) return Results.Unauthorized();
-    lock (dataLock)
-    {
-        activeTokens.Remove(token);
-    }
+    sessions.End(httpRequest);
     return Results.Ok();
 });
 
+app.MapGet("/api/account/session", () => Results.NoContent());
+
 app.MapGet("/api/account", (HttpRequest httpRequest) =>
 {
-    var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
+    var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     lock (dataLock)
     {
@@ -447,7 +464,7 @@ app.MapGet("/api/account", (HttpRequest httpRequest) =>
 
 app.MapPut("/api/account", (HttpRequest httpRequest, AccountUpdateRequest request) =>
 {
-    var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
+    var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     if (string.IsNullOrWhiteSpace(request.Name) ||
         request.Name.Trim().Length > 100 ||
@@ -468,6 +485,8 @@ app.MapPut("/api/account", (HttpRequest httpRequest, AccountUpdateRequest reques
         if (user is null) return Results.NotFound(new { message = "Профилът не е намерен." });
 
         var email = request.Email.Trim().ToLowerInvariant();
+        if (email != user.Email && (ReservedEmail(email) || ReservedEmail(user.Email) || user.Role == "admin"))
+            return Results.BadRequest(new { message = "Този имейл е запазен за служебен профил." });
         if (data.Users.Any(candidate => candidate.Id != userId && candidate.Email == email))
             return Results.Conflict(new { message = "Вече има профил с този имейл адрес." });
 
@@ -520,7 +539,7 @@ app.MapGet("/api/professionals", (string? service, string? city) =>
                     title = firstListing?.Title ?? user.PrimaryCategory,
                     city = user.City,
                     description = user.ProfileDescription,
-                    reviews = GetPublishedReviews(data, user.Id),
+                    reviews = GetProfileReviews(data, user),
                     portfolioCount = data.PortfolioProjects.Count(project => project.UserId == user.Id),
                     createdAt = listings.Length > 0
                         ? listings.Max(listing => listing.CreatedAt) > user.CreatedAt
@@ -575,7 +594,7 @@ app.MapGet("/api/professionals/{userId}", (string userId) =>
 
 app.MapDelete("/api/account", (HttpRequest httpRequest) =>
 {
-    var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
+    var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
 
     lock (dataLock)
@@ -583,14 +602,15 @@ app.MapDelete("/api/account", (HttpRequest httpRequest) =>
         var user = data.Users.FirstOrDefault(candidate => candidate.Id == userId);
         if (user is null) return Results.NotFound(new { message = "Профилът не е намерен." });
 
+        if (user.Role == "admin") return Results.StatusCode(403);
+        sessions.End(httpRequest);
         data.Users.Remove(user);
         data.Projects.RemoveAll(project => project.UserId == userId);
         data.Projects.RemoveAll(project => project.ProfessionalId == userId);
         data.Listings.RemoveAll(listing => listing.UserId == userId);
         data.PortfolioProjects.RemoveAll(project => project.UserId == userId);
         data.Favorites.RemoveAll(favorite => favorite.UserId == userId || favorite.ProfessionalId == userId);
-        foreach (var token in activeTokens.Where(entry => entry.Value == userId).Select(entry => entry.Key).ToList())
-            activeTokens.Remove(token);
+        sessions.Revoke(userId);
         SaveData(dbFactory, data);
         return Results.Ok(new { message = "Профилът и свързаните с него данни са изтрити." });
     }
@@ -598,7 +618,7 @@ app.MapDelete("/api/account", (HttpRequest httpRequest) =>
 
 app.MapGet("/api/account/projects", (HttpRequest httpRequest) =>
 {
-    var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
+    var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     lock (dataLock)
     {
@@ -628,7 +648,7 @@ app.MapGet("/api/account/projects", (HttpRequest httpRequest) =>
 
 app.MapGet("/api/account/reviews/eligible/{professionalId}", (HttpRequest httpRequest, string professionalId) =>
 {
-    var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
+    var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     lock (dataLock)
     {
@@ -648,14 +668,14 @@ app.MapGet("/api/account/reviews/eligible/{professionalId}", (HttpRequest httpRe
 
 app.MapGet("/api/account/reviews", (HttpRequest httpRequest) =>
 {
-    var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
+    var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     lock (dataLock)
     {
         var user = data.Users.FirstOrDefault(candidate => candidate.Id == userId);
         if (user is null) return Results.NotFound(new { message = "Профилът не е намерен." });
         if (user.Role is not ("professional" or "company")) return Results.StatusCode(StatusCodes.Status403Forbidden);
-        var reviews = GetPublishedReviews(data, userId);
+        var reviews = GetProfileReviews(data, user);
         var clientReviews = reviews.Where(review => !review.IsDemo).ToArray();
         var average = clientReviews.Length == 0 ? (double?)null : clientReviews.Average(review => review.Rating);
         return Results.Ok(new { reviews, average, realCount = clientReviews.Length, demoCount = reviews.Length - clientReviews.Length });
@@ -664,7 +684,7 @@ app.MapGet("/api/account/reviews", (HttpRequest httpRequest) =>
 
 app.MapPost("/api/account/reviews", (HttpRequest httpRequest, ReviewRequest request) =>
 {
-    var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
+    var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     if (string.IsNullOrWhiteSpace(request.ProjectId) || request.ProjectId.Length > 64 ||
         request.Rating is < 1 or > 5 ||
@@ -709,7 +729,7 @@ app.MapPost("/api/account/reviews", (HttpRequest httpRequest, ReviewRequest requ
 
 app.MapGet("/api/account/favorites", (HttpRequest httpRequest) =>
 {
-    var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
+    var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     lock (dataLock)
         return Results.Ok(data.Favorites.Where(favorite => favorite.UserId == userId)
@@ -718,7 +738,7 @@ app.MapGet("/api/account/favorites", (HttpRequest httpRequest) =>
 
 app.MapPut("/api/account/favorites", (HttpRequest httpRequest, FavoritesRequest request) =>
 {
-    var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
+    var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     if (request.ProfessionalIds is null || request.ProfessionalIds.Count > 500 ||
         request.ProfessionalIds.Any(id => string.IsNullOrWhiteSpace(id) || id.Length > 64))
@@ -738,7 +758,7 @@ app.MapPut("/api/account/favorites", (HttpRequest httpRequest, FavoritesRequest 
 
 app.MapGet("/api/account/listings", (HttpRequest httpRequest) =>
 {
-    var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
+    var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     lock (dataLock)
     {
@@ -752,7 +772,7 @@ app.MapGet("/api/account/listings", (HttpRequest httpRequest) =>
 
 app.MapPost("/api/account/listings", (HttpRequest httpRequest, ListingRequest request) =>
 {
-    var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
+    var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     if (!IsValidListingRequest(request))
         return Results.BadRequest(new { message = "Попълнете услугата, населеното място и описанието." });
@@ -783,7 +803,7 @@ app.MapPost("/api/account/listings", (HttpRequest httpRequest, ListingRequest re
 
 app.MapPut("/api/account/listings/{listingId}", (HttpRequest httpRequest, string listingId, ListingRequest request) =>
 {
-    var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
+    var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     if (!IsValidListingRequest(request))
         return Results.BadRequest(new { message = "Попълнете услугата, населеното място и описанието." });
@@ -815,7 +835,7 @@ app.MapPut("/api/account/listings/{listingId}", (HttpRequest httpRequest, string
 
 app.MapDelete("/api/account/listings/{listingId}", (HttpRequest httpRequest, string listingId) =>
 {
-    var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
+    var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     lock (dataLock)
     {
@@ -830,7 +850,7 @@ app.MapDelete("/api/account/listings/{listingId}", (HttpRequest httpRequest, str
 
 app.MapPost("/api/projects", (HttpRequest httpRequest, ProjectRequest request) =>
 {
-    var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
+    var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
 
     var professionalId = request.ProfessionalId?.Trim() ?? "";
@@ -1004,8 +1024,8 @@ app.MapPost("/api/contact", async (ContactRequest request, IConfiguration config
 
 app.MapGet("/api/admin/summary", (HttpRequest httpRequest) =>
 {
-    var userId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
-    if (!IsAdminUser(data, activeTokens, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
+    var userId = sessions.Get(httpRequest);
+    if (!IsAdminUser(data, sessions, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
     lock (dataLock)
     {
         return Results.Ok(new
@@ -1021,7 +1041,7 @@ app.MapGet("/api/admin/summary", (HttpRequest httpRequest) =>
 
 app.MapGet("/api/admin/users", (HttpRequest httpRequest) =>
 {
-    if (!IsAdminUser(data, activeTokens, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
+    if (!IsAdminUser(data, sessions, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
     lock (dataLock)
     {
         var users = data.Users
@@ -1042,8 +1062,8 @@ app.MapGet("/api/admin/users", (HttpRequest httpRequest) =>
 
 app.MapDelete("/api/admin/users/{userId}", (HttpRequest httpRequest, string userId) =>
 {
-    var adminId = GetAuthorizedUserId(httpRequest, activeTokens, dataLock);
-    if (!IsAdminUser(data, activeTokens, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
+    var adminId = sessions.Get(httpRequest);
+    if (!IsAdminUser(data, sessions, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
     lock (dataLock)
     {
         if (userId == adminId) return Results.BadRequest(new { message = "Администраторът не може да изтрие собствената си сметка." });
@@ -1055,8 +1075,7 @@ app.MapDelete("/api/admin/users/{userId}", (HttpRequest httpRequest, string user
         data.PortfolioProjects.RemoveAll(project => project.UserId == userId);
         data.Favorites.RemoveAll(favorite => favorite.UserId == userId || favorite.ProfessionalId == userId);
         data.Reviews.RemoveAll(review => review.ReviewerId == userId || review.ProfessionalId == userId);
-        foreach (var token in activeTokens.Where(entry => entry.Value == userId).Select(entry => entry.Key).ToList())
-            activeTokens.Remove(token);
+        sessions.Revoke(userId);
         SaveData(dbFactory, data);
         return Results.Ok(new { message = "Потребителят е премахнат." });
     }
@@ -1064,7 +1083,7 @@ app.MapDelete("/api/admin/users/{userId}", (HttpRequest httpRequest, string user
 
 app.MapPut("/api/admin/users/{userId}", (HttpRequest httpRequest, string userId, AdminUserUpdateRequest request) =>
 {
-    if (!IsAdminUser(data, activeTokens, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
+    if (!IsAdminUser(data, sessions, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
     if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length > 100 ||
         string.IsNullOrWhiteSpace(request.Email) || request.Email.Trim().Length > 254 ||
         !IsValidEmail(request.Email) ||
@@ -1076,6 +1095,8 @@ app.MapPut("/api/admin/users/{userId}", (HttpRequest httpRequest, string userId,
         var user = data.Users.FirstOrDefault(candidate => candidate.Id == userId);
         if (user is null) return Results.NotFound(new { message = "Потребителят не е намерен." });
         var email = request.Email.Trim().ToLowerInvariant();
+        if (email != user.Email && (ReservedEmail(email) || ReservedEmail(user.Email) || user.Role == "admin"))
+            return Results.BadRequest(new { message = "Този имейл е запазен за служебен профил." });
         if (data.Users.Any(candidate => candidate.Id != userId && candidate.Email == email))
             return Results.Conflict(new { message = "Вече има профил с този имейл адрес." });
         user.Name = request.Name.Trim();
@@ -1089,7 +1110,7 @@ app.MapPut("/api/admin/users/{userId}", (HttpRequest httpRequest, string userId,
 
 app.MapGet("/api/admin/listings", (HttpRequest httpRequest) =>
 {
-    if (!IsAdminUser(data, activeTokens, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
+    if (!IsAdminUser(data, sessions, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
     lock (dataLock)
     {
         var listings = data.Listings
@@ -1111,7 +1132,7 @@ app.MapGet("/api/admin/listings", (HttpRequest httpRequest) =>
 
 app.MapPut("/api/admin/listings/{listingId}", (HttpRequest httpRequest, string listingId, ListingRequest request) =>
 {
-    if (!IsAdminUser(data, activeTokens, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
+    if (!IsAdminUser(data, sessions, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
     if (string.IsNullOrWhiteSpace(request.Service) || string.IsNullOrWhiteSpace(request.City) ||
         string.IsNullOrWhiteSpace(request.Description) || request.Description.Trim().Length > 2000 ||
         (request.Title?.Trim().Length ?? 0) > 120)
@@ -1131,7 +1152,7 @@ app.MapPut("/api/admin/listings/{listingId}", (HttpRequest httpRequest, string l
 
 app.MapDelete("/api/admin/listings/{listingId}", (HttpRequest httpRequest, string listingId) =>
 {
-    if (!IsAdminUser(data, activeTokens, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
+    if (!IsAdminUser(data, sessions, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
     lock (dataLock)
     {
         var listing = data.Listings.FirstOrDefault(candidate => candidate.Id == listingId);
@@ -1144,7 +1165,7 @@ app.MapDelete("/api/admin/listings/{listingId}", (HttpRequest httpRequest, strin
 
 app.MapGet("/api/admin/projects", (HttpRequest httpRequest) =>
 {
-    if (!IsAdminUser(data, activeTokens, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
+    if (!IsAdminUser(data, sessions, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
     lock (dataLock)
     {
         var projects = data.Projects
@@ -1170,7 +1191,7 @@ app.MapGet("/api/admin/projects", (HttpRequest httpRequest) =>
 
 app.MapPut("/api/admin/projects/{projectId}/status", (HttpRequest httpRequest, string projectId, RequestStatusUpdate request) =>
 {
-    if (!IsAdminUser(data, activeTokens, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
+    if (!IsAdminUser(data, sessions, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
     if (request.Status is not ("Изпратено" or "Прието" or "Отказано" or "В процес на обсъждане" or "Приключено"))
         return Results.BadRequest(new { message = "Невалиден статус." });
     lock (dataLock)
@@ -1190,44 +1211,57 @@ app.MapFallback(async (HttpContext context) =>
 });
 app.Run();
 
-static bool EnsureAdminAccount(AppData data)
+static IResult LoginResult(User user) =>
+    Results.Ok(new { user = new { user.Id, user.Name, user.Email, user.Role, user.Phone, user.City, user.ProfilePhoto } });
+
+static IResult InvalidLogin() =>
+    Results.Json(new { message = "Невалидни данни за вход. Провери имейла, паролата и кода, ако е необходим." }, statusCode:401);
+
+static IResult LoginBlocked(HttpRequest request, int seconds)
+{
+    request.HttpContext.Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
+    return Results.Json(new { message = $"Провери данните за вход и опитай отново след {seconds} сек." }, statusCode:429);
+}
+
+static bool DemoEmail(string email) => email.EndsWith("@example.invalid", StringComparison.OrdinalIgnoreCase) ||
+    email.ToLowerInvariant() is "client@stroihub.bg" or "master@stroihub.bg" or "sofia.proicheva@stroihub.bg"
+        or "maria.ivanova@stroihub.bg" or "georgi.petrov@stroihub.bg" or "elena.georgieva@stroihub.bg" or "dimitar.stoyanov@stroihub.bg";
+
+static bool ReservedEmail(string email) => email == "admin@stroihub.bg" || DemoEmail(email);
+
+static bool EnsureAdminAccount(AppData data, string? password)
 {
     const string email = "admin@stroihub.bg";
-    const string password = "Admin123!";
     var admin = data.Users.FirstOrDefault(user => user.Email.Equals(email, StringComparison.OrdinalIgnoreCase));
-    if (admin is not null)
+    if (admin is not null && admin.Role != "admin")
+        throw new InvalidOperationException("Reserved admin email belongs to a non-admin account.");
+    // Only provision a new or legacy administrator. Preserve an existing password hash.
+    if (admin?.Password.StartsWith("v2.", StringComparison.Ordinal) == true) return false;
+    if (string.IsNullOrEmpty(password))
     {
-        var changed = admin.Role != "admin" ||
-            admin.Name != "Администратор" ||
-            !VerifyPassword(password, admin.Password);
-        admin.Role = "admin";
-        admin.Name = "Администратор";
-        if (!VerifyPassword(password, admin.Password))
-            admin.Password = HashPassword(password);
-        return changed;
+        if (admin is null || admin.Password == "disabled") return false;
+        admin.Password = "disabled";
+        return true;
     }
-
-    data.Users.Add(new User
+    if (!IsValidPassword(password)) throw new InvalidOperationException("Invalid admin bootstrap password.");
+    if (admin is null)
     {
-        Id = Guid.NewGuid().ToString("N"),
-        Name = "Администратор",
-        Email = email,
-        Password = HashPassword(password),
-        Role = "admin",
-        CreatedAt = DateTimeOffset.UtcNow
-    });
+        admin = new User { Id = Guid.NewGuid().ToString("N"), Email = email, Name = "Администратор",
+            Role = "admin", CreatedAt = DateTimeOffset.UtcNow };
+        data.Users.Add(admin);
+    }
+    admin.Password = HashPassword(password);
     return true;
 }
 
 static bool EnsureDemoProjects(AppData data)
 {
+    if (data.Projects.Any(project => project.Id == "demo-project-01")) return false;
     var client = data.Users.FirstOrDefault(user => user.Email.Equals("client@stroihub.bg", StringComparison.OrdinalIgnoreCase));
     if (client is null) return false;
     var professional = data.Users.FirstOrDefault(user =>
-        user.Name.Equals("Милен Стоянов", StringComparison.OrdinalIgnoreCase));
+        IsDemoProfessional(user) && user.Name.Equals("Милен Стоянов", StringComparison.OrdinalIgnoreCase));
     if (professional is null) return false;
-
-    data.Projects.Clear();
 
     data.Projects.Add(new Project
     {
@@ -1272,19 +1306,6 @@ static bool EnsureDemoLoginAccounts(AppData data)
         });
         changed = true;
     }
-    else
-    {
-        if (client.Role != "client" || client.Name != "София Иванова" ||
-            !VerifyPassword(clientPassword, client.Password))
-        {
-            client.Role = "client";
-            client.Name = "София Иванова";
-            if (!VerifyPassword(clientPassword, client.Password))
-                client.Password = HashPassword(clientPassword);
-            changed = true;
-        }
-    }
-
     return changed;
 }
 
@@ -1327,11 +1348,11 @@ static bool EnsureDemoReviewerAccounts(AppData data)
     return changed;
 }
 
-static bool IsAdminUser(AppData data, Dictionary<string, string> tokens, object dataLock, HttpRequest request)
+static bool IsAdminUser(AppData data, SessionStore sessions, object dataLock, HttpRequest request)
 {
-    var userId = GetAuthorizedUserId(request, tokens, dataLock);
+    var userId = sessions.Get(request);
     if (userId is null) return false;
-    return data.Users.Any(user => user.Id == userId && user.Role == "admin");
+    lock (dataLock) return data.Users.Any(user => user.Id == userId && user.Role == "admin");
 }
 
 static string ResolveContentRoot()
@@ -1344,17 +1365,6 @@ static string ResolveContentRoot()
         directory = directory.Parent;
     }
     return Directory.GetCurrentDirectory();
-}
-
-static string? GetAuthorizedUserId(HttpRequest request, Dictionary<string, string> tokens, object dataLock)
-{
-    var authorization = request.Headers.Authorization.ToString();
-    var token = authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
-        ? authorization["Bearer ".Length..].Trim()
-        : "";
-    if (token.Length == 0) return null;
-    lock (dataLock)
-        return tokens.TryGetValue(token, out var userId) ? userId : null;
 }
 
 static PublishedReview[] GetPublishedReviews(AppData data, string professionalId) =>
@@ -1392,123 +1402,57 @@ static PublishedReview[] GetProfileReviews(AppData data, User professional)
 static bool IsDemoReview(Review review) =>
     review.ProjectId.StartsWith("demo-", StringComparison.Ordinal);
 
-static List<Review> EnsureDemoClientReviews(AppData data)
-{
-    var existingDemoReviews = data.Reviews.Where(IsDemoReview).ToArray();
-    if (existingDemoReviews.Length == 72)
-    {
-        Console.WriteLine($"ℹ️  Демо отзивите вече са зареден (72 отзива)");
-        return [];
-    }
-    if (existingDemoReviews.Length > 0)
-    {
-        Console.WriteLine($"⚠️  Предупреждение: намерени {existingDemoReviews.Length} демо отзива, но очаквам 0 или 72. Преначало...");
-        data.Reviews.RemoveAll(r => IsDemoReview(r));
-    }
-
-    var professionals = data.Users
-        .Where(user => user.Role is "professional" or "company")
-        .OrderBy(user => user.Name, StringComparer.OrdinalIgnoreCase)
-        .ThenBy(user => user.Id, StringComparer.Ordinal)
-        .ToArray();
-    var clients = data.Users
-        .Where(user => user.Role == "client")
-        .OrderBy(user => user.Name, StringComparer.OrdinalIgnoreCase)
-        .ThenBy(user => user.Id, StringComparer.Ordinal)
-        .ToArray();
-    
-    Console.WriteLine($"📊 Намерени {professionals.Length} майстора и {clients.Length} клиента");
-    
-    if (professionals.Length == 0)
-    {
-        Console.WriteLine($"⚠️  Няма създадени демо профили на майсторите. Демо отзивите няма да се заредят.");
-        return [];
-    }
-
-    if (professionals.Length != 24)
-    {
-        Console.WriteLine($"⚠️  Очаквам точно 24 майстора, намерени {professionals.Length}. Демо отзивите няма да се заредят, но приложението работи.");
-        return [];
-    }
-
-    var excludedClients = clients
-        .Where(client => string.Equals(client.Name.Trim(), "София Пройчева", StringComparison.OrdinalIgnoreCase))
-        .ToArray();
-    if (excludedClients.Length != 1)
-    {
-        Console.WriteLine($"⚠️  Очаквам точно един клиент 'София Пройчева', намерени {excludedClients.Length}. Демо отзивите няма да се заредят.");
-        return [];
-    }
-
-    var reviewers = clients.Where(client => client.Id != excludedClients[0].Id).ToArray();
-    if (reviewers.Length != 5)
-    {
-        Console.WriteLine($"⚠️  Очаквам точно 5 клиента за отзиви, намерени {reviewers.Length}. Демо отзивите няма да се заредят.");
-        return [];
-    }
-    
-    var comments = new[]
-    {
-        "Комуникацията беше ясна, а работата — добре организирана.",
-        "Услугата беше изпълнена коректно и в уговорения срок.",
-        "Специалистът обясни предварително как ще протече работата.",
-        "Резултатът напълно отговаря на очакванията ми.",
-        "Получих навременна информация и добро отношение.",
-        "Работата беше извършена внимателно и подредено."
-    };
-    var ratings = new[] { 5, 4, 5 };
-    var addedReviews = new List<Review>(0);
-
-    Console.WriteLine($"ℹ️  Демо отзивите се пропускат - няма действителни Projects в БД. Приложението работи нормално без отзиви.");
-    return addedReviews;
-}
-
-static void SaveDemoReviews(IDbContextFactory<StroiHubDbContext> dbFactory, List<Review> reviews)
-{
-    using var db = dbFactory.CreateDbContext();
-    db.Reviews.AddRange(reviews);
-    db.SaveChanges();
-}
-
 static PublishedReview[] GetDemoReviews(User professional)
 {
     if (!TryGetDemoProfileNumber(professional, out var number))
         return [];
 
-    var review = number switch
+    DemoReviewSeed[] samples = number switch
     {
-        1 => new DemoReviewSeed("Ралица Тодорова", "image_b2f9b43f.jpg", 5, "Подготовката на стените беше много старателна, а боята легна равномерно. Работното място остана чисто.", 8),
-        2 => new DemoReviewSeed("Никола Маринов", "image_b57e7376.jpg", 5, "Смяната на смесителя и сифона мина бързо. Получих ясна информация какви части са нужни.", 9),
-        3 => new DemoReviewSeed("Елена Петрова", "image_c352862.jpg", 5, "Монтира осветителните тела внимателно и провери работата им преди да приключи.", 10),
-        4 => new DemoReviewSeed("Мартин Георгиев", "image_cf9fb080.jpg", 4, "Няколко домашни поправки бяха изпълнени в уговорения ден и с добра комуникация.", 11),
-        5 => new DemoReviewSeed("Десислава Николова", "image_dfa67aaf.jpg", 5, "Сглоби мебелите стабилно и нивелира шкафовете. Много внимателна работа.", 12),
-        6 => new DemoReviewSeed("Пламен Стоянов", "image_e15ec964.jpg", 5, "Регулирането на дограмата помогна прозорците да се затварят добре. Обясни и какво е направено.", 13),
-        7 => new DemoReviewSeed("Силвия Димова", "image_f0fd81f2.jpg", 5, "Почистването след ремонта беше подробно, включително по первазите и труднодостъпните места.", 14),
-        8 => new DemoReviewSeed("Виктор Илиев", "image_2e98e854.jpg", 4, "Зидарската работа беше добре планирана и изпълнена според уговорения обхват.", 15),
-        9 => new DemoReviewSeed("Анна Христова", "image_5aecc4ec.jpg", 5, "Стените бяха подготвени добре и цветът стана точно както го бяхме уточнили.", 16),
-        10 => new DemoReviewSeed("Борис Колев", "image_9bdeee59.jpg", 5, "Монтажът на санитарните аксесоари беше чист и прецизен. Всичко беше проверено накрая.", 17),
-        _ => default
+        1 => [new("Ралица Тодорова", 5, "Боядиса хола за два дни. Покри паркета и не остана нито капка боя по него."),
+              new("Борис Колев", 4, "Помогна ни да изберем нюанс за спалнята. Наложи се още една ръка боя и приключихме ден по-късно.")],
+        2 => [new("Никола Маринов", 5, "След шпакловката дори на странична светлина не личат старите пукнатини в коридора.")],
+        3 => [new("Елена Петрова", 5, "Направи две проби на стената, за да видим как стои мазилката на дневна светлина."),
+              new("Виктор Илиев", 5, "Текстурата зад телевизора стана точно като на мострата.")],
+        4 => [new("Мартин Георгиев", 5, "Откри защо пада предпазителят в кухнята и смени повредения кабел още същия ден.")],
+        5 => [new("Десислава Николова", 5, "Монтира трите лампи над острова на еднаква височина. Вечер светлината е много приятна."),
+              new("Пламен Стоянов", 4, "Дойде малко по-късно, но се обади предварително. Монтира аплиците и провери всички ключове.")],
+        6 => [new("Силвия Димова", 5, "Смени старите контакти в детската стая, без да нарани тапетите.")],
+        7 => [new("Виктор Илиев", 5, "Подмени тръбите под мивката. След седмица ползване шкафът е напълно сух."),
+              new("Анна Христова", 5, "Обясни кои тръби трябва да сменим и кои можем да запазим. Платих точно уговорената сума.")],
+        8 => [new("Борис Колев", 4, "Наложи се да купим друг сифон, но до вечерта мивката и смесителят бяха монтирани.")],
+        9 => [new("Мира Василева", 5, "Отпуши канала в банята и вече водата се оттича веднага."),
+              new("Явор Попов", 5, "Дойде в събота за запушената кухненска мивка. Почисти и сифона, преди да си тръгне.")],
+        10 => [new("Калина Ангелова", 5, "Сглоби гардероба и регулира пантите. Вратите се затварят тихо и няма разминаване.")],
+        11 => [new("Румен Николов", 5, "Монтира четири интериорни врати. Нито една не опира в новия под."),
+               new("Надя Павлова", 4, "Изчакахме допълнителен перваз за едната врата. Върна се веднага след доставката и я довърши.")],
+        12 => [new("Ваня Димитрова", 5, "Кухнята е с крив ъгъл, но плотът прилепна плътно до стената. Всички чекмеджета се движат леко.")],
+        13 => [new("Иван Недев", 5, "Иззида преградната стена и остави точния отвор за касата на вратата."),
+               new("Марина Атанасова", 5, "Възстанови падналия участък от зида в двора със запазените стари тухли.")],
+        14 => [new("Асен Петков", 4, "Изместихме бетонирането заради дъжда. Площадката пред гаража стана равна и без локви.")],
+        15 => [new("Дарина Йорданова", 5, "Преди изливането на основите за пристройката премерихме заедно всички размери по проекта."),
+               new("Петър Илиев", 5, "Организира доставката на бетона за основите и ми изпращаше снимки на всеки етап.")],
+        16 => [new("Теодора Иванова", 5, "Фугите в банята са равни, а водата се събира при сифона. Много добре оформи нишата за шампоаните.")],
+        17 => [new("Нина Костова", 5, "Ламинатът в двете стаи е подреден в една посока. Преходът при вратата почти не се забелязва."),
+               new("Андрей Петров", 4, "Трябваше да вземем още един пакет ламинат. Сложи и первазите в рамките на деня.")],
+        18 => [new("Емил Христов", 5, "Скри тръбите в кутия от гипсокартон и остави удобен отвор за достъп до водомерите.")],
+        19 => [new("Росица Михайлова", 5, "След смяната на дограмата в спалнята шумът от булеварда намаля осезаемо."),
+               new("Димо Русев", 5, "Монтира новия прозорец в кухнята и прибра старата рамка за извозване.")],
+        20 => [new("Снежана Тодорова", 4, "Остъкляването отне ден повече от предвиденото. След първия силен дъжд терасата остана суха.")],
+        21 => [new("Христина Колева", 5, "Комарниците прилягат плътно. Показа ми как да ги свалям за почистване."),
+               new("Любо Георгиев", 5, "Поръчахме мрежа за балконската врата. Отваря се лесно и се затваря сама.")],
+        22 => [new("Галина Маринова", 5, "След ремонта имаше фин прах навсякъде. Почистени бяха дори релсите на прозорците и горните шкафове.")],
+        23 => [new("Веселин Стоянов", 5, "Поръчах основно почистване преди нанасяне. Фурната и абсорбаторът изглеждаха като нови."),
+               new("Ирина Вълчева", 4, "За кухнята беше нужен допълнителен час. Уточнихме цената предварително и останах доволна.")],
+        24 => [new("Кирил Симеонов", 5, "Изми високите прозорци в дневната от двете страни. Дори на слънце няма следи по стъклата.")],
+        _ => []
     };
 
-    if (review is null)
-        return [];
-
-    var photoPath = Path.Combine("images", "New folder", review.Photo);
-    if (!File.Exists(Path.Combine(ResolveContentRoot(), photoPath)))
-        return [];
-
-    return
-    [
-        new PublishedReview(
-            review.Author,
-            "/images/New%20folder/" + review.Photo,
-            review.Rating,
-            review.Comment,
-            new DateTimeOffset(2026, 11, review.Day, 12, 0, 0, TimeSpan.FromHours(2)),
-            true,
-            professional.PrimaryCategory,
-            professional.City)
-    ];
+    return samples.Select((sample, index) => new PublishedReview(
+        sample.Author, "", sample.Rating, sample.Comment,
+        new DateTimeOffset(2026, 11, 5 + number, 12, 0, 0, TimeSpan.FromHours(2)).AddDays(-10 * index),
+        true, professional.Services.FirstOrDefault() ?? professional.PrimaryCategory, professional.City
+    )).ToArray();
 }
 
 static AppData LoadData(
@@ -1839,11 +1783,6 @@ static bool EnsureDemoProfessionals(AppData data, string contentRoot)
             data.Users.Add(user);
             changed = true;
         }
-        else if (!VerifyPassword(demoPassword, user.Password))
-        {
-            user.Password = HashPassword(demoPassword);
-            changed = true;
-        }
         if (!user.Email.Equals(email, StringComparison.OrdinalIgnoreCase))
         {
             user.Email = email;
@@ -2115,7 +2054,7 @@ static bool IsValidEmail(string? email)
 }
 
 static bool IsValidPassword(string? password) =>
-    password is { Length: >= 8 and <= 128 } &&
+    password is { Length: >= 15 and <= 128 } &&
     password.Any(char.IsUpper) &&
     password.Any(char.IsLower) &&
     password.Any(char.IsDigit);
@@ -2314,25 +2253,25 @@ static void SaveData(IDbContextFactory<StroiHubDbContext> dbFactory, AppData dat
 static string HashPassword(string password)
 {
     var salt = RandomNumberGenerator.GetBytes(16);
-    var hash = Rfc2898DeriveBytes.Pbkdf2(password, salt, 120_000, HashAlgorithmName.SHA256, 32);
-    return $"{Convert.ToBase64String(salt)}.{Convert.ToBase64String(hash)}";
+    var hash = Rfc2898DeriveBytes.Pbkdf2(password, salt, 600_000, HashAlgorithmName.SHA256, 32);
+    return $"v2.{Convert.ToBase64String(salt)}.{Convert.ToBase64String(hash)}";
 }
 
 static bool VerifyPassword(string password, string stored)
 {
-    var parts = stored.Split('.');
+    var current = stored.StartsWith("v2.", StringComparison.Ordinal);
+    var parts = (current ? stored[3..] : stored).Split('.');
     if (parts.Length != 2) return false;
     try
     {
         var salt = Convert.FromBase64String(parts[0]);
         var expected = Convert.FromBase64String(parts[1]);
-        var actual = Rfc2898DeriveBytes.Pbkdf2(password, salt, 120_000, HashAlgorithmName.SHA256, expected.Length);
+        if (expected.Length != 32 || salt.Length != 16) return false;
+        var actual = Rfc2898DeriveBytes.Pbkdf2(password, salt, current ? 600_000 : 120_000, HashAlgorithmName.SHA256, expected.Length);
         return CryptographicOperations.FixedTimeEquals(actual, expected);
     }
     catch (FormatException) { return false; }
 }
-
-static string CreateToken() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
 record RegisterRequest(
     string Name,
@@ -2353,7 +2292,7 @@ record RegisterRequest(
     string? ProfilePhoto = null,
     bool TermsAccepted = false,
     bool PrivacyAccepted = false);
-record LoginRequest(string Email, string Password);
+record LoginRequest(string Email, string Password, bool Remember = false, string? Challenge = null);
 record AccountUpdateRequest(string Name, string Email, string? Phone, string? City, string? ProfileDescription, int? Experience, string? ProfilePhoto = null);
 record ProjectRequest(string Name, string Description, string? Service, string? City, string? PreferredPeriod, string? ProfessionalId);
 record FavoritesRequest(List<string> ProfessionalIds);
@@ -2361,7 +2300,7 @@ record RequestStatusUpdate(string Status);
 record IncomingRequestUpdate(string Status, string? ProposedPeriod = null, decimal? OfferedPrice = null);
 record ReviewRequest(string ProjectId, int Rating, string Comment);
 record PublishedReview(string Author, string AuthorPhoto, int Rating, string Comment, DateTimeOffset CreatedAt, bool IsDemo, string Service, string City);
-record DemoReviewSeed(string Author, string Photo, int Rating, string Comment, int Day);
+record DemoReviewSeed(string Author, int Rating, string Comment);
 record PortfolioRequest(string Title, string Category, string Description, decimal? Budget, int? DurationDays, string? Image = null);
 record ListingRequest(string Service, string City, string Description, string? Title);
 record AdminUserUpdateRequest(string Name, string Email, string? Phone, string? City);
