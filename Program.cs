@@ -49,9 +49,12 @@ var useLocalSetup = demoMode && OperatingSystem.IsWindows() && adminPassword is 
 if (useLocalSetup && OperatingSystem.IsWindows() &&
     !data.Users.Any(u => u.Role == "admin" && u.Password.StartsWith("v2.", StringComparison.Ordinal)))
     adminPassword = LocalAdmin.Open(create: true).Password;
+var seedCatalog = demoMode || (app.Configuration.GetValue<bool>("STROIHUB_SAMPLE_CATALOG") &&
+    !data.Users.Any(u => u.Role is "professional" or "company" || IsDemoProfessional(u)));
+if (seedCatalog)
+    dataChanged |= EnsureDemoProfessionals(data, app.Environment.ContentRootPath, demoMode);
 if (demoMode)
 {
-    dataChanged |= EnsureDemoProfessionals(data, app.Environment.ContentRootPath);
     dataChanged |= EnsureDemoLoginAccounts(data);
     dataChanged |= EnsureDemoReviewerAccounts(data);
 }
@@ -59,9 +62,10 @@ dataChanged |= ConvertLegacyOfferPricesToEuro(data);
 dataChanged |= EnsureAdminAccount(data, adminPassword);
 adminPassword = null;
 dataChanged |= EnsureProfessionalListings(data);
+if (seedCatalog)
+    dataChanged |= EnsureDemoPortfolioProjects(data);
 if (demoMode)
 {
-    dataChanged |= EnsureDemoPortfolioProjects(data);
     dataChanged |= EnsureDemoProjects(data);
 }
 if (dataChanged) SaveData(dbFactory, data);
@@ -1722,7 +1726,7 @@ static bool EnsureProfessionalListings(AppData data)
     return changed;
 }
 
-static bool EnsureDemoProfessionals(AppData data, string contentRoot)
+static bool EnsureDemoProfessionals(AppData data, string contentRoot, bool enableLogin)
 {
     var demoProfiles = new[]
     {
@@ -1776,7 +1780,7 @@ static bool EnsureDemoProfessionals(AppData data, string contentRoot)
             {
                 Id = Guid.NewGuid().ToString("N"),
                 Email = email,
-                Password = HashPassword(demoPassword),
+                Password = enableLogin ? HashPassword(demoPassword) : "disabled",
                 Role = "professional",
                 CreatedAt = DateTimeOffset.UtcNow
             };

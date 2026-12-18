@@ -13,10 +13,11 @@ const temp = fs.mkdtempSync(path.join(os.tmpdir(),"stroihub-test-"));
 const password = crypto.randomBytes(24).toString("base64") + "Aa4";
 const admin = {email:"admin@stroihub.bg", password};
 const client = {email:"test@example.org", password};
-async function run(mode) {
+async function run(mode, catalog=false) {
   const proc = spawn("dotnet",[dll,"--urls","http://127.0.0.1:0"],{
     windowsHide:true,env:{...process.env,ASPNETCORE_ENVIRONMENT:mode,DOTNET_ENVIRONMENT:mode,
-      DatabaseProvider:"Sqlite",ConnectionStrings__StroiHub:"Data Source="+path.join(temp,"test.db"),
+      DatabaseProvider:"Sqlite",ConnectionStrings__StroiHub:"Data Source="+path.join(temp,catalog?"catalog.db":"test.db"),
+      STROIHUB_SAMPLE_CATALOG:String(catalog),
       STROIHUB_ADMIN_PASSWORD: mode==="Development" ? password : "",
       STROIHUB_TURNSTILE_SITE_KEY:mode==="Production" ? "test-key" : "",
       STROIHUB_TURNSTILE_SECRET:mode==="Production" ? "test-secret" : ""}
@@ -38,6 +39,13 @@ async function run(mode) {
     const login="/api/auth/login";
     const register="/api/auth/register";
     const profiles=await (await check("/api/professionals",200)).json();
+    if(catalog) {
+      assert.equal(profiles.length,24);
+      assert.ok(profiles.every(p=>p.isDemo && p.portfolioCount === 1 && [1,2].includes(p.reviews.length)));
+      assert.equal(profiles.flatMap(p=>p.reviews).length,36);
+      await check(login,401,{email:"master@stroihub.bg",password:"Master123!"});
+      return profiles.map(p=>p.id).sort();
+    }
     if(mode==="Production") {
       await check(login,401,{email:"client@stroihub.bg",password:"Client123!"});
       const r=await check(login,200,client);
@@ -89,9 +97,15 @@ async function run(mode) {
     if(proc.exitCode===null) {const exit=once(proc,"exit");proc.kill();await exit}
   }
 }
-(async()=>{await run("Development");await run("Production")})().finally(()=>{
-  for(const name of ["test.db","test.db-wal","test.db-shm","test.db-journal"]) {
-    const file=path.join(temp,name);
+(async()=>{
+  const first=await run("Production",true);
+  assert.deepEqual(await run("Production",true),first);
+  console.log("Public catalog and restart OK");
+  await run("Development");
+  await run("Production");
+})().finally(()=>{
+  for(const name of ["test.db","catalog.db"]) for(const suffix of ["","-wal","-shm","-journal"]) {
+    const file=path.join(temp,name+suffix);
     if(fs.existsSync(file)) fs.unlinkSync(file);
   }
   fs.rmdirSync(temp);
