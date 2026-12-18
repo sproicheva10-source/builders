@@ -18,7 +18,7 @@ const StroiSession = (() => {
 
   function save(user, remember) {
     clear();
-    const storage = remember && user.role !== "admin" ? localStorage : sessionStorage;
+    const storage = remember && !user.isDemoSession && user.role !== "admin" ? localStorage : sessionStorage;
     storage.setItem(key, JSON.stringify(user));
   }
 
@@ -27,6 +27,16 @@ const StroiSession = (() => {
     catch { clear(); return null; }
   }
 
+  if (user()?.isDemoSession) {
+    document.addEventListener("DOMContentLoaded", () => {
+      const label = document.querySelector(".header-user-copy small");
+      if (label) {
+        label.hidden = false;
+        label.textContent = "Демо профил";
+        label.title = "Промените се пазят само в тази сесия.";
+      }
+    });
+  }
   const activeId = user()?.id;
   if (activeId && !/\/(login|[^/]*signup|forgot-password|reset-password)\.html$/.test(location.pathname)) {
     async function checkSession() {

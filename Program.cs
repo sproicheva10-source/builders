@@ -40,45 +40,75 @@ var app = builder.Build();
 var legacyDataPath = Path.Combine(app.Environment.ContentRootPath, "data.json");
 var dataLock = new object();
 var dbFactory = app.Services.GetRequiredService<IDbContextFactory<StroiHubDbContext>>();
-var data = LoadData(dbFactory, legacyDataPath);
+var liveData = LoadData(dbFactory, legacyDataPath);
 var dataChanged = false;
 
 var demoMode = app.Environment.IsDevelopment();
 var adminPassword = Environment.GetEnvironmentVariable("STROIHUB_ADMIN_PASSWORD");
 var useLocalSetup = demoMode && OperatingSystem.IsWindows() && adminPassword is null;
 if (useLocalSetup && OperatingSystem.IsWindows() &&
-    !data.Users.Any(u => u.Role == "admin" && u.Password.StartsWith("v2.", StringComparison.Ordinal)))
+    !liveData.Users.Any(u => u.Role == "admin" && u.Password.StartsWith("v2.", StringComparison.Ordinal)))
     adminPassword = LocalAdmin.Open(create: true).Password;
 var seedCatalog = demoMode || (app.Configuration.GetValue<bool>("STROIHUB_SAMPLE_CATALOG") &&
-    !data.Users.Any(u => u.Role is "professional" or "company" || IsDemoProfessional(u)));
+    !liveData.Users.Any(u => u.Role is "professional" or "company" || IsDemoProfessional(u)));
 if (seedCatalog)
-    dataChanged |= EnsureDemoProfessionals(data, app.Environment.ContentRootPath, demoMode);
+    dataChanged |= EnsureDemoProfessionals(liveData, app.Environment.ContentRootPath, demoMode);
 if (demoMode)
 {
-    dataChanged |= EnsureDemoLoginAccounts(data);
-    dataChanged |= EnsureDemoReviewerAccounts(data);
+    dataChanged |= EnsureDemoLoginAccounts(liveData);
+    dataChanged |= EnsureDemoReviewerAccounts(liveData);
 }
-dataChanged |= ConvertLegacyOfferPricesToEuro(data);
-dataChanged |= EnsureAdminAccount(data, adminPassword);
+dataChanged |= ConvertLegacyOfferPricesToEuro(liveData);
+dataChanged |= EnsureAdminAccount(liveData, adminPassword);
 adminPassword = null;
-dataChanged |= EnsureProfessionalListings(data);
+dataChanged |= EnsureProfessionalListings(liveData);
 if (seedCatalog)
-    dataChanged |= EnsureDemoPortfolioProjects(data);
+    dataChanged |= EnsureDemoPortfolioProjects(liveData);
 if (demoMode)
 {
-    dataChanged |= EnsureDemoProjects(data);
+    dataChanged |= EnsureDemoProjects(liveData);
 }
-if (dataChanged) SaveData(dbFactory, data);
+if (dataChanged) SaveData(dbFactory, liveData);
 
 var sessions = new SessionStore(TimeProvider.System);
 var attempts = new LoginAttempts(TimeProvider.System);
 var challenge = new LoginChallenge(app.Configuration, app.Services.GetRequiredService<IHttpClientFactory>());
 var dummyHash = HashPassword(Convert.ToHexString(RandomNumberGenerator.GetBytes(32)));
+var hostedDemo = !demoMode && app.Configuration.GetValue<bool>("STROIHUB_DEMO_LOGIN");
+var samplePasswords = new Dictionary<string, string>();
+byte[]? sampleSnapshot = null;
+if (hostedDemo)
+{
+    // Build exclusively from fixtures. Only public profile IDs are shared with the catalog
+    // so a link selected before login still opens the corresponding example afterwards.
+    var sample = new SampleData();
+    EnsureDemoProfessionals(sample, contentRoot, enableLogin: false);
+    foreach (var person in sample.Users)
+    {
+        var existing = liveData.Users.FirstOrDefault(u => u.Email == person.Email && u.Role == "professional");
+        if (existing is null) continue;
+        foreach (var listing in sample.Listings.Where(l => l.UserId == person.Id))
+            listing.UserId = existing.Id;
+        person.Id = existing.Id;
+    }
+    EnsureDemoLoginAccounts(sample);
+    EnsureDemoPortfolioProjects(sample);
+    EnsureDemoProjects(sample);
+    sample.Projects.Single().ProfessionalId = sample.Users.Single(u => u.Email == "master@stroihub.bg").Id;
+    sample.Users.Add(new User { Id = Guid.NewGuid().ToString("N"), Email = "admin@stroihub.bg",
+        Name = "Демо администратор", Role = "admin", CreatedAt = DateTimeOffset.UtcNow });
+    samplePasswords["client@stroihub.bg"] = sample.Users.Single(u => u.Role == "client").Password;
+    samplePasswords["master@stroihub.bg"] = HashPassword("Master123!");
+    samplePasswords["admin@stroihub.bg"] = "v2.jQi7oo8FZ/BWPMWUkTlgRA==.2NKusGnjcSM2eeNY11WhQSDzXQZ0ZjuRvvVUbp3OZYk=";
+    foreach (var person in sample.Users) person.Password = "disabled";
+    sampleSnapshot = JsonSerializer.SerializeToUtf8Bytes(sample);
+}
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapGet("/", () => Results.Redirect("/index.html"));
 app.MapGet("/professional-profile", (HttpRequest request) =>
 {
+    var data = sessions.DataFor(request, liveData);
     var query = request.QueryString;
     if (string.IsNullOrWhiteSpace(request.Query["id"]))
     {
@@ -99,6 +129,7 @@ WebSecurity.Configure(app, sessions);
 
 app.MapPost("/api/auth/register", (RegisterRequest request, HttpRequest httpRequest) =>
 {
+    var data = liveData;
     var isProfessional = request.Role == "professional";
     if (!IsValidEmail(request.Email) || ReservedEmail(request.Email.Trim().ToLowerInvariant()))
         return Results.BadRequest(new { message = "Въведи валиден имейл адрес с домейн, например name@example.com." });
@@ -187,6 +218,7 @@ app.MapPost("/api/auth/register", (RegisterRequest request, HttpRequest httpRequ
 
 app.MapGet("/api/account/incoming-requests", (HttpRequest httpRequest) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     lock (dataLock)
@@ -219,6 +251,7 @@ app.MapGet("/api/account/incoming-requests", (HttpRequest httpRequest) =>
 
 app.MapPatch("/api/account/incoming-requests/{projectId}", (HttpRequest httpRequest, string projectId, IncomingRequestUpdate request) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     if (request.Status is not ("Прието" or "Отказано" or "В процес на обсъждане" or "Приключено" or "Предложение от майстора"))
@@ -266,6 +299,7 @@ app.MapPatch("/api/account/incoming-requests/{projectId}", (HttpRequest httpRequ
 
 app.MapPatch("/api/account/projects/{projectId}/response", (HttpRequest httpRequest, string projectId, RequestStatusUpdate request) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     if (request.Status is not ("Прието" or "Отказано"))
@@ -297,6 +331,7 @@ app.MapPatch("/api/account/projects/{projectId}/response", (HttpRequest httpRequ
 
 app.MapGet("/api/account/portfolio", (HttpRequest httpRequest) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     lock (dataLock)
@@ -324,6 +359,7 @@ app.MapGet("/api/account/portfolio", (HttpRequest httpRequest) =>
 
 app.MapPost("/api/account/portfolio", (HttpRequest httpRequest, PortfolioRequest request) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     if (!IsValidPortfolioRequest(request))
@@ -356,6 +392,7 @@ app.MapPost("/api/account/portfolio", (HttpRequest httpRequest, PortfolioRequest
 
 app.MapPut("/api/account/portfolio/{projectId}", (HttpRequest httpRequest, string projectId, PortfolioRequest request) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     if (!IsValidPortfolioRequest(request))
@@ -383,6 +420,7 @@ app.MapPut("/api/account/portfolio/{projectId}", (HttpRequest httpRequest, strin
 
 app.MapDelete("/api/account/portfolio/{projectId}", (HttpRequest httpRequest, string projectId) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     lock (dataLock)
@@ -397,6 +435,7 @@ app.MapDelete("/api/account/portfolio/{projectId}", (HttpRequest httpRequest, st
 
 app.MapPost("/api/auth/login", async (LoginRequest request, HttpRequest httpRequest) =>
 {
+    var data = liveData;
     if (string.IsNullOrWhiteSpace(request.Email) || request.Email.Length > 254 || request.Password is not { Length: > 0 and <= 128 })
         return InvalidLogin();
     var email = request.Email.Trim().ToLowerInvariant();
@@ -421,13 +460,23 @@ app.MapPost("/api/auth/login", async (LoginRequest request, HttpRequest httpRequ
         stored = user?.Password ?? dummyHash;
     }
     // Password derivation is expensive. Do not hold the shared application lock during it.
-    var valid = VerifyPassword(request.Password, stored);
+    var sampleLogin = samplePasswords.TryGetValue(email, out var samplePassword) &&
+        VerifyPassword(request.Password, samplePassword);
+    var valid = !sampleLogin && VerifyPassword(request.Password, stored);
     var upgrade = valid && !stored.StartsWith("v2.", StringComparison.Ordinal) ? HashPassword(request.Password) : null;
     lock (dataLock)
     {
         remaining = attempts.Remaining(email);
         if (remaining > 0) return LoginBlocked(httpRequest, remaining);
         if (challenge.Enabled && !checkedChallenge && attempts.Suspicious(email)) return challenge.Required();
+        if (sampleLogin)
+        {
+            var sample = JsonSerializer.Deserialize<SampleData>(sampleSnapshot!)!;
+            var visitor = sample.Users.Single(u => u.Email == email);
+            attempts.Clear(email);
+            sessions.Start(httpRequest, visitor, false, sample);
+            return LoginResult(visitor, true);
+        }
         if (!valid || user is null || user.Password != stored || user.Email != email || !data.Users.Contains(user) ||
             (!demoMode && DemoEmail(email)) ||
             (user.Role == "admin" && (email != "admin@stroihub.bg" || !stored.StartsWith("v2.", StringComparison.Ordinal))))
@@ -456,18 +505,20 @@ app.MapGet("/api/account/session", () => Results.NoContent());
 
 app.MapGet("/api/account", (HttpRequest httpRequest) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     lock (dataLock)
     {
         var user = data.Users.FirstOrDefault(candidate => candidate.Id == userId);
         if (user is null) return Results.NotFound(new { message = "Профилът не е намерен." });
-        return Results.Ok(new { user = new { user.Id, user.Name, user.Email, user.Role, user.Phone, user.City, user.ProfilePhoto, user.ProfileDescription, user.Experience } });
+        return Results.Ok(new { user = new { user.Id, user.Name, user.Email, user.Role, user.Phone, user.City, user.ProfilePhoto, user.ProfileDescription, user.Experience, isDemoSession = data is SampleData } });
     }
 });
 
 app.MapPut("/api/account", (HttpRequest httpRequest, AccountUpdateRequest request) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     if (string.IsNullOrWhiteSpace(request.Name) ||
@@ -502,12 +553,13 @@ app.MapPut("/api/account", (HttpRequest httpRequest, AccountUpdateRequest reques
         if (request.Experience is not null) user.Experience = request.Experience.Value;
         if (request.ProfilePhoto is not null) user.ProfilePhoto = request.ProfilePhoto.Trim();
         SaveData(dbFactory, data);
-        return Results.Ok(new { user = new { user.Id, user.Name, user.Email, user.Role, user.Phone, user.City, user.ProfilePhoto, user.ProfileDescription, user.Experience } });
+        return Results.Ok(new { user = new { user.Id, user.Name, user.Email, user.Role, user.Phone, user.City, user.ProfilePhoto, user.ProfileDescription, user.Experience, isDemoSession = data is SampleData } });
     }
 });
 
-app.MapGet("/api/professionals", (string? service, string? city) =>
+app.MapGet("/api/professionals", (HttpRequest httpRequest, string? service, string? city) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     lock (dataLock)
     {
         var profiles = data.Users
@@ -565,8 +617,9 @@ app.MapGet("/api/professionals", (string? service, string? city) =>
     }
 });
 
-app.MapGet("/api/professionals/{userId}", (string userId) =>
+app.MapGet("/api/professionals/{userId}", (HttpRequest httpRequest, string userId) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     lock (dataLock)
     {
         var user = data.Users.FirstOrDefault(candidate => candidate.Id == userId &&
@@ -598,6 +651,7 @@ app.MapGet("/api/professionals/{userId}", (string userId) =>
 
 app.MapDelete("/api/account", (HttpRequest httpRequest) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
 
@@ -614,7 +668,7 @@ app.MapDelete("/api/account", (HttpRequest httpRequest) =>
         data.Listings.RemoveAll(listing => listing.UserId == userId);
         data.PortfolioProjects.RemoveAll(project => project.UserId == userId);
         data.Favorites.RemoveAll(favorite => favorite.UserId == userId || favorite.ProfessionalId == userId);
-        sessions.Revoke(userId);
+        sessions.Revoke(userId, data);
         SaveData(dbFactory, data);
         return Results.Ok(new { message = "Профилът и свързаните с него данни са изтрити." });
     }
@@ -622,6 +676,7 @@ app.MapDelete("/api/account", (HttpRequest httpRequest) =>
 
 app.MapGet("/api/account/projects", (HttpRequest httpRequest) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     lock (dataLock)
@@ -652,6 +707,7 @@ app.MapGet("/api/account/projects", (HttpRequest httpRequest) =>
 
 app.MapGet("/api/account/reviews/eligible/{professionalId}", (HttpRequest httpRequest, string professionalId) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     lock (dataLock)
@@ -672,6 +728,7 @@ app.MapGet("/api/account/reviews/eligible/{professionalId}", (HttpRequest httpRe
 
 app.MapGet("/api/account/reviews", (HttpRequest httpRequest) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     lock (dataLock)
@@ -688,6 +745,7 @@ app.MapGet("/api/account/reviews", (HttpRequest httpRequest) =>
 
 app.MapPost("/api/account/reviews", (HttpRequest httpRequest, ReviewRequest request) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     if (string.IsNullOrWhiteSpace(request.ProjectId) || request.ProjectId.Length > 64 ||
@@ -733,6 +791,7 @@ app.MapPost("/api/account/reviews", (HttpRequest httpRequest, ReviewRequest requ
 
 app.MapGet("/api/account/favorites", (HttpRequest httpRequest) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     lock (dataLock)
@@ -742,6 +801,7 @@ app.MapGet("/api/account/favorites", (HttpRequest httpRequest) =>
 
 app.MapPut("/api/account/favorites", (HttpRequest httpRequest, FavoritesRequest request) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     if (request.ProfessionalIds is null || request.ProfessionalIds.Count > 500 ||
@@ -762,6 +822,7 @@ app.MapPut("/api/account/favorites", (HttpRequest httpRequest, FavoritesRequest 
 
 app.MapGet("/api/account/listings", (HttpRequest httpRequest) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     lock (dataLock)
@@ -776,6 +837,7 @@ app.MapGet("/api/account/listings", (HttpRequest httpRequest) =>
 
 app.MapPost("/api/account/listings", (HttpRequest httpRequest, ListingRequest request) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     if (!IsValidListingRequest(request))
@@ -807,6 +869,7 @@ app.MapPost("/api/account/listings", (HttpRequest httpRequest, ListingRequest re
 
 app.MapPut("/api/account/listings/{listingId}", (HttpRequest httpRequest, string listingId, ListingRequest request) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     if (!IsValidListingRequest(request))
@@ -839,6 +902,7 @@ app.MapPut("/api/account/listings/{listingId}", (HttpRequest httpRequest, string
 
 app.MapDelete("/api/account/listings/{listingId}", (HttpRequest httpRequest, string listingId) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
     lock (dataLock)
@@ -854,6 +918,7 @@ app.MapDelete("/api/account/listings/{listingId}", (HttpRequest httpRequest, str
 
 app.MapPost("/api/projects", (HttpRequest httpRequest, ProjectRequest request) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     var userId = sessions.Get(httpRequest);
     if (userId is null) return Results.Unauthorized();
 
@@ -931,6 +996,7 @@ app.MapPost("/api/projects", (HttpRequest httpRequest, ProjectRequest request) =
 
 app.MapPost("/api/contact", async (ContactRequest request, IConfiguration configuration) =>
 {
+    var data = liveData;
     if (string.IsNullOrWhiteSpace(request.Name) ||
         string.IsNullOrWhiteSpace(request.Email) ||
         !System.Net.Mail.MailAddress.TryCreate(request.Email.Trim(), out _) ||
@@ -1028,6 +1094,7 @@ app.MapPost("/api/contact", async (ContactRequest request, IConfiguration config
 
 app.MapGet("/api/admin/summary", (HttpRequest httpRequest) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     var userId = sessions.Get(httpRequest);
     if (!IsAdminUser(data, sessions, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
     lock (dataLock)
@@ -1045,6 +1112,7 @@ app.MapGet("/api/admin/summary", (HttpRequest httpRequest) =>
 
 app.MapGet("/api/admin/users", (HttpRequest httpRequest) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     if (!IsAdminUser(data, sessions, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
     lock (dataLock)
     {
@@ -1066,6 +1134,7 @@ app.MapGet("/api/admin/users", (HttpRequest httpRequest) =>
 
 app.MapDelete("/api/admin/users/{userId}", (HttpRequest httpRequest, string userId) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     var adminId = sessions.Get(httpRequest);
     if (!IsAdminUser(data, sessions, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
     lock (dataLock)
@@ -1079,7 +1148,7 @@ app.MapDelete("/api/admin/users/{userId}", (HttpRequest httpRequest, string user
         data.PortfolioProjects.RemoveAll(project => project.UserId == userId);
         data.Favorites.RemoveAll(favorite => favorite.UserId == userId || favorite.ProfessionalId == userId);
         data.Reviews.RemoveAll(review => review.ReviewerId == userId || review.ProfessionalId == userId);
-        sessions.Revoke(userId);
+        sessions.Revoke(userId, data);
         SaveData(dbFactory, data);
         return Results.Ok(new { message = "Потребителят е премахнат." });
     }
@@ -1087,6 +1156,7 @@ app.MapDelete("/api/admin/users/{userId}", (HttpRequest httpRequest, string user
 
 app.MapPut("/api/admin/users/{userId}", (HttpRequest httpRequest, string userId, AdminUserUpdateRequest request) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     if (!IsAdminUser(data, sessions, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
     if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length > 100 ||
         string.IsNullOrWhiteSpace(request.Email) || request.Email.Trim().Length > 254 ||
@@ -1114,6 +1184,7 @@ app.MapPut("/api/admin/users/{userId}", (HttpRequest httpRequest, string userId,
 
 app.MapGet("/api/admin/listings", (HttpRequest httpRequest) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     if (!IsAdminUser(data, sessions, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
     lock (dataLock)
     {
@@ -1136,6 +1207,7 @@ app.MapGet("/api/admin/listings", (HttpRequest httpRequest) =>
 
 app.MapPut("/api/admin/listings/{listingId}", (HttpRequest httpRequest, string listingId, ListingRequest request) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     if (!IsAdminUser(data, sessions, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
     if (string.IsNullOrWhiteSpace(request.Service) || string.IsNullOrWhiteSpace(request.City) ||
         string.IsNullOrWhiteSpace(request.Description) || request.Description.Trim().Length > 2000 ||
@@ -1156,6 +1228,7 @@ app.MapPut("/api/admin/listings/{listingId}", (HttpRequest httpRequest, string l
 
 app.MapDelete("/api/admin/listings/{listingId}", (HttpRequest httpRequest, string listingId) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     if (!IsAdminUser(data, sessions, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
     lock (dataLock)
     {
@@ -1169,6 +1242,7 @@ app.MapDelete("/api/admin/listings/{listingId}", (HttpRequest httpRequest, strin
 
 app.MapGet("/api/admin/projects", (HttpRequest httpRequest) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     if (!IsAdminUser(data, sessions, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
     lock (dataLock)
     {
@@ -1195,6 +1269,7 @@ app.MapGet("/api/admin/projects", (HttpRequest httpRequest) =>
 
 app.MapPut("/api/admin/projects/{projectId}/status", (HttpRequest httpRequest, string projectId, RequestStatusUpdate request) =>
 {
+    var data = sessions.DataFor(httpRequest, liveData);
     if (!IsAdminUser(data, sessions, dataLock, httpRequest)) return Results.StatusCode(StatusCodes.Status403Forbidden);
     if (request.Status is not ("Изпратено" or "Прието" or "Отказано" or "В процес на обсъждане" or "Приключено"))
         return Results.BadRequest(new { message = "Невалиден статус." });
@@ -1215,8 +1290,8 @@ app.MapFallback(async (HttpContext context) =>
 });
 app.Run();
 
-static IResult LoginResult(User user) =>
-    Results.Ok(new { user = new { user.Id, user.Name, user.Email, user.Role, user.Phone, user.City, user.ProfilePhoto } });
+static IResult LoginResult(User user, bool isDemoSession = false) =>
+    Results.Ok(new { user = new { user.Id, user.Name, user.Email, user.Role, user.Phone, user.City, user.ProfilePhoto, isDemoSession } });
 
 static IResult InvalidLogin() =>
     Results.Json(new { message = "Невалидни данни за вход. Провери имейла, паролата и кода, ако е необходим." }, statusCode:401);
@@ -2226,6 +2301,7 @@ static bool IsValidImageDataUrl(string? value, int maxLength)
 
 static void SaveData(IDbContextFactory<StroiHubDbContext> dbFactory, AppData data)
 {
+    if (data is SampleData) return;
     using var db = dbFactory.CreateDbContext();
     using var transaction = db.Database.BeginTransaction();
     SyncRows(db.Users, data.Users, user => user.Id);
@@ -2309,6 +2385,7 @@ record PortfolioRequest(string Title, string Category, string Description, decim
 record ListingRequest(string Service, string City, string Description, string? Title);
 record AdminUserUpdateRequest(string Name, string Email, string? Phone, string? City);
 record ContactRequest(string Name, string Email, string Topic, string Message);
+sealed class SampleData : AppData { }
 class AppData { public List<User> Users { get; set; } = []; public List<Project> Projects { get; set; } = []; public List<Listing> Listings { get; set; } = []; public List<PortfolioProject> PortfolioProjects { get; set; } = []; public List<ContactMessage> Messages { get; set; } = []; public List<Favorite> Favorites { get; set; } = []; public List<Review> Reviews { get; set; } = []; }
 class User { public string Id { get; set; } = ""; public string Name { get; set; } = ""; public string Email { get; set; } = ""; public string Password { get; set; } = ""; public string Role { get; set; } = "client"; public string Phone { get; set; } = ""; public string City { get; set; } = ""; public string Region { get; set; } = ""; public string AdditionalCities { get; set; } = ""; public string PrimaryCategory { get; set; } = ""; public List<string> Categories { get; set; } = []; public List<string> Services { get; set; } = []; public string WorkPreference { get; set; } = ""; public string ProfessionalLink { get; set; } = ""; public string ProfilePhoto { get; set; } = ""; public List<string> PortfolioPhotos { get; set; } = []; public DateTimeOffset? TermsAcceptedAt { get; set; } public DateTimeOffset? PrivacyAcceptedAt { get; set; } public string ProfileDescription { get; set; } = ""; public int? Experience { get; set; } public string PasswordResetTokenHash { get; set; } = ""; public DateTimeOffset? PasswordResetExpiresAt { get; set; } public DateTimeOffset CreatedAt { get; set; } }
 class Project { public string Id { get; set; } = ""; public string UserId { get; set; } = ""; public string Name { get; set; } = ""; public string Phone { get; set; } = ""; public string Description { get; set; } = ""; public string Service { get; set; } = ""; public string City { get; set; } = ""; public string PreferredPeriod { get; set; } = ""; public string ProposedPeriod { get; set; } = ""; public decimal? OfferedPrice { get; set; } public string OfferedPriceCurrency { get; set; } = "EUR"; public string ProfessionalId { get; set; } = ""; public string Status { get; set; } = "Изпратено"; public DateTimeOffset CreatedAt { get; set; } }

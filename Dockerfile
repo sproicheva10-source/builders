@@ -7,6 +7,7 @@ FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
 WORKDIR /app
 ENV DatabaseProvider=Sqlite
 ENV STROIHUB_SAMPLE_CATALOG=true
+ENV STROIHUB_DEMO_LOGIN=true
 ENV ConnectionStrings__StroiHub="Data Source=/var/data/stroihub.db"
 RUN mkdir -p /var/data
 COPY --from=build /app/publish .

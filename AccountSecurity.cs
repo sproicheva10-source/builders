@@ -66,7 +66,7 @@ internal sealed class LoginChallenge(IConfiguration config, IHttpClientFactory c
     sealed record ChallengeResult(bool Success, string? Action);
 }
 
-internal sealed record LoginSession(string UserId, DateTimeOffset Until, TimeSpan Idle, DateTimeOffset LastSeen);
+internal sealed record LoginSession(string UserId, DateTimeOffset Until, TimeSpan Idle, DateTimeOffset LastSeen, SampleData? Sample);
 
 internal sealed class SessionStore
 {
@@ -87,7 +87,7 @@ internal sealed class SessionStore
 
     static bool Expired(LoginSession s, DateTimeOffset now) => now >= s.Until || now - s.LastSeen >= s.Idle;
 
-    public void Start(HttpRequest request, User user, bool remember)
+    public void Start(HttpRequest request, User user, bool remember, SampleData? sample = null)
     {
         var now = clock.GetUtcNow();
         var admin = user.Role == "admin";
@@ -100,13 +100,19 @@ internal sealed class SessionStore
             foreach (var key in sessions.Where(p => Expired(p.Value, now)).Select(p => p.Key).ToList())
                 sessions.Remove(key);
             if (request.Cookies[Name(request)] is { } previous) sessions.Remove(previous);
-            sessions[id] = new(user.Id, until, TimeSpan.FromMinutes(admin ? 15 : 30), now);
+            sessions[id] = new(user.Id, until, TimeSpan.FromMinutes(admin ? 15 : 30), now, sample);
         }
         request.HttpContext.Response.Cookies.Append(Name(request), id, options);
     }
 
-    public string? Get(HttpRequest request)
+    public string? Get(HttpRequest request) => Resolve(request)?.UserId;
+
+    public AppData DataFor(HttpRequest request, AppData live) => Resolve(request)?.Sample ?? live;
+
+    // Bind identity and data to the same session for the entire request, including concurrent logout.
+    LoginSession? Resolve(HttpRequest request)
     {
+        if (request.HttpContext.Items[typeof(LoginSession)] is LoginSession current) return current;
         if (request.Cookies[Name(request)] is not { } id) return null;
         lock (sessions)
         {
@@ -119,7 +125,8 @@ internal sealed class SessionStore
             }
             if (request.Headers["X-Background"] != "1" && !request.Path.StartsWithSegments("/api/account/session"))
                 sessions[id] = session with { LastSeen = now };
-            return session.UserId;
+            request.HttpContext.Items[typeof(LoginSession)] = session;
+            return session;
         }
     }
 
@@ -130,10 +137,10 @@ internal sealed class SessionStore
         request.HttpContext.Response.Cookies.Delete(Name(request), Options(request));
     }
 
-    public void Revoke(string userId)
+    public void Revoke(string userId, AppData data)
     {
         lock (sessions)
-            foreach (var key in sessions.Where(p => p.Value.UserId == userId).Select(p => p.Key).ToList())
+            foreach (var key in sessions.Where(p => p.Value.UserId == userId && ReferenceEquals(p.Value.Sample, data as SampleData)).Select(p => p.Key).ToList())
                 sessions.Remove(key);
     }
 }
