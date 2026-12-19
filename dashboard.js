@@ -175,6 +175,17 @@ function initializeSectionNavigation() {
   else clientWorkspace.init();
 }
 
+document.querySelector("#remove-account").addEventListener("click", async () => {
+  if (!confirm("Да изтрия ли окончателно профила, заявките, отзивите, обявите и портфолиото? Това действие е необратимо.")) return;
+  try {
+    const response = await StroiSession.request("/api/account", {method:"DELETE", headers:{"X-StroiHub":"1"}});
+    if (!response.ok) throw new Error("Профилът не беше изтрит. Провери дали си влязъл.");
+    localStorage.removeItem(storagePrefix + "_profile");
+    StroiSession.clear();
+    location.replace("index.html");
+  } catch (error) { showToast(error.message); }
+});
+
 function initializeLogout() {
   document.querySelectorAll("[data-logout]").forEach((button) => button.addEventListener("click", async () => {
     if (!await confirmExit()) return;
@@ -191,6 +202,7 @@ function initializeLogout() {
 
 function initializePreviewMode() {
   isPreviewMode = true;
+  document.querySelector(".data-tools").hidden = true;
   document.body.classList.add("demo-preview");
 
   const headerUser = document.querySelector(".header-user");
@@ -346,7 +358,7 @@ function createClientCard(professional) {
     content.className = "professional-card-body";
     content.append(createTextElement("span", "service-tag", professional.service));
     content.append(
-      createTextElement("h3", "", professional.name)
+      createTextElement("h3", "", professional.name + (professional.isDemo ? " · Демо" : ""))
     );
     const ratings = (Array.isArray(professional.reviews) ? professional.reviews : [])
       .filter((review) => !review.isDemo)
@@ -775,14 +787,15 @@ function renderClientRequests(requests) {
       offerSummary = createTextElement(
         "p",
         "request-offer-summary",
-        `${request.status === "Предложение от майстора" ? "Предложение от майстора" : "Уговорени условия"}: ${formatScheduleDate(request.proposedPeriod)} · ${offeredPrice} €`
+        `${request.status === "Предложение от майстора" ? "Предложение от майстора" : "Примерни условия"}: ${formatScheduleDate(request.proposedPeriod)} · ${offeredPrice} €`
       );
     }
     if (request.status === "Предложение от майстора") {
       const offerActions = document.createElement("div");
       offerActions.className = "request-actions";
+      offerSummary?.append(" · Учебна симулация без договор или плащане.");
       for (const [status, label, style] of [
-        ["Прието", "Приеми предложението", "button button-primary button-small"],
+        ["Прието", "Потвърди интерес", "button button-primary button-small"],
         ["Отказано", "Откажи", "button button-outline button-small"]
       ]) {
         const button = createTextElement("button", style, label);
@@ -796,7 +809,7 @@ function renderClientRequests(requests) {
               body:JSON.stringify({status})
             });
             await loadClientRequests();
-            showToast(status === "Прието" ? "Предложението е прието." : "Предложението е отказано.");
+            showToast(status === "Прието" ? "Интересът е потвърден без задължение за плащане." : "Предложението е отказано.");
           } catch (error) {
             button.disabled = false;
             showToast(error.message);
@@ -1464,6 +1477,22 @@ function initializeIncomingRequests() {
   if (!list) return;
   const refreshButton = document.querySelector("#incoming-requests-refresh");
   const calendarTemplate = document.querySelector("#availability-calendar-template");
+  const paths = {
+    city:"M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+    date:"M3 5h18v16H3z M7 3v4m10-4v4M3 10h18M7 15h3m4 0h3",
+    phone:"M4 3h4l2 5-3 2q2 5 7 7l2-3 5 2v4q0 2-4 1C9 19 5 15 3 7Q2 3 4 3Z",
+    send:"m3 10 18-7-7 18-3-8-8-3Zm8 3L21 3",
+    offer:"M3 4h18v16H3zM7 9h10M7 14h6"
+  };
+  function icon(key) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS(svg.namespaceURI, "path");
+    path.setAttribute("d", paths[key]);
+    svg.append(path);
+    return svg;
+  }
   let loading = false;
 
   async function loadRequests(background = false) {
@@ -1494,31 +1523,47 @@ function initializeIncomingRequests() {
         const heading = document.createElement("div");
         heading.className = "request-card-heading";
         const copy = document.createElement("div");
-        copy.append(
-          createTextElement("span", "service-tag", request.service || "Проект"),
-          createTextElement("h3", "", request.name)
-        );
+        const client = request.name || "Клиент";
+        const initials = client.trim().split(/\s+/).slice(0,2).map(word => word.charAt(0)).join("").toUpperCase();
+        const avatar = createTextElement("span", "inquiry-avatar", initials);
+        avatar.setAttribute("aria-hidden","true");
+        copy.className = "inquiry-client";
+        copy.append(avatar, createTextElement("h3", "", request.service || "Проект"),
+          createTextElement("span", "inquiry-name", client));
         const badgeClass = request.status === "Приключено" ? "status-complete"
           : request.status === "Изпратено" ? "status-sent"
             : request.status === "Отказано" ? "status-rejected"
               : "status-progress";
-        heading.append(copy, createTextElement("span", `status ${badgeClass}`, request.status));
+        const statusText = request.status === "Изпратено" ? "За отговор"
+          : request.status === "Предложение от майстора" ? "Изпратена оферта" : request.status;
+        heading.append(copy, createTextElement("span", `status ${badgeClass}`, statusText));
         const date = new Date(request.createdAt).toLocaleDateString("bg-BG");
-        const details = createTextElement("p", "", [request.city,date,request.phone].filter(Boolean).join(" · "));
+        const details = createTextElement("div", "inquiry-details", "");
+        for (const [key,value] of [["city",request.city],["date",date],["phone",request.phone]]) {
+          if (!value) continue;
+          const item = createTextElement(key === "phone" ? "a" : "span", "", value);
+          if (key === "phone") item.href = "tel:" + value.replace(/[^+0-9]/g, "");
+          if (key === "date") item.title = "Дата на запитването";
+          item.prepend(icon(key));
+          details.append(item);
+        }
         const description = createTextElement("p", "request-description", request.description);
         const meta = document.createElement("div");
         meta.className = "request-meta";
         const hasAcceptedOffer = request.proposedPeriod && request.offeredPrice != null &&
           ["Прието", "В процес на обсъждане", "Приключено"].includes(request.status);
         const displayedPeriod = hasAcceptedOffer ? request.proposedPeriod : request.preferredPeriod;
-        const periodLabel = hasAcceptedOffer ? "Уговорен период" : "Предпочитан период";
-        meta.append(createTextElement("span", "", displayedPeriod ? `${periodLabel}: ${formatScheduleDate(displayedPeriod)}` : "Няма посочен период"));
+        const periodLabel = hasAcceptedOffer ? "Предложен период" : "Предпочитан период";
+        const period = createTextElement("div", "inquiry-period", "");
+        period.append(icon("date"),createTextElement("span","",periodLabel),
+          createTextElement("strong","",displayedPeriod ? formatScheduleDate(displayedPeriod) : "Няма посочен период"));
+        meta.append(period);
         if (hasAcceptedOffer) {
           const agreedPrice = Number(request.offeredPrice).toLocaleString("bg-BG", {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2
           });
-          meta.append(createTextElement("span", "request-offer-summary", `Уговорена цена: ${agreedPrice} €`));
+          meta.append(createTextElement("span", "request-offer-summary", `Примерна цена: ${agreedPrice} €`));
         }
 
         const actions = document.createElement("div");
@@ -1561,7 +1606,7 @@ function initializeIncomingRequests() {
             ));
           }
           if (!hasOffer) {
-            addStatusButton("Прието", "Приеми", "button button-primary button-small");
+            addStatusButton("Прието", "Потвърди интерес", "button button-primary button-small");
             addStatusButton("Отказано", "Откажи", "button button-outline button-small");
           } else {
             addStatusButton("Отказано", "Откажи заявката", "button button-outline button-small");
@@ -1572,15 +1617,21 @@ function initializeIncomingRequests() {
             hasOffer ? "Редактирай предложението" : "Предложи цена и период"
           );
           offerToggle.type = "button";
+          offerToggle.classList.add("offer-toggle");
+          offerToggle.prepend(icon("offer"));
+          offerToggle.setAttribute("aria-expanded", "false");
           actions.append(offerToggle);
           meta.append(actions);
 
           const offerForm = document.createElement("form");
           offerForm.className = "inline-form panel request-offer-form";
+          offerForm.id = "offer-" + request.id;
+          offerToggle.setAttribute("aria-controls", offerForm.id);
           offerForm.hidden = true;
-          const title = createTextElement("h3", "", hasOffer ? "Промени предложението" : "Изпрати предложение");
+          const title = createTextElement("h3", "", hasOffer ? "Редактирай офертата" : "Твоята оферта");
           const priceLabel = document.createElement("label");
-          priceLabel.append(document.createTextNode("Цена на дейността (€)"));
+          priceLabel.className = "offer-price";
+          priceLabel.append(document.createTextNode("Цена на услугата"));
           const priceInput = document.createElement("input");
           priceInput.type = "number";
           priceInput.name = "offeredPrice";
@@ -1588,36 +1639,48 @@ function initializeIncomingRequests() {
           priceInput.max = "100000000";
           priceInput.step = "0.01";
           priceInput.required = true;
+          priceInput.placeholder = "0,00";
+          priceInput.inputMode = "decimal";
           if (request.offeredPrice != null) priceInput.value = String(request.offeredPrice);
-          priceLabel.append(priceInput);
+          const currency = createTextElement("span", "offer-currency", "€");
+          priceLabel.append(priceInput,currency);
           const periodLabel = document.createElement("label");
-          periodLabel.append(document.createTextNode("Избран период"));
+          periodLabel.className = "offer-period";
+          periodLabel.append(document.createTextNode("Предложен период"));
           const periodDisplay = document.createElement("input");
           periodDisplay.className = "availability-calendar-date";
           periodDisplay.name = "preferredPeriodDisplay";
           periodDisplay.readOnly = true;
-          periodDisplay.placeholder = "Избери начало и край на периода";
+          periodDisplay.placeholder = "Избери дати от календара";
           periodLabel.append(periodDisplay);
           const periodInput = document.createElement("input");
           periodInput.name = "preferredPeriod";
           periodInput.type = "hidden";
           const feedback = createTextElement("p", "form-feedback", "");
           feedback.setAttribute("aria-live", "polite");
-          const submit = createTextElement("button", "button button-primary button-small", "Изпрати предложението");
+          const submit = createTextElement("button", "button button-primary button-small", "Изпрати примерна оферта");
           submit.type = "submit";
-          const cancel = createTextElement("button", "text-button", "Отказ");
+          submit.append(icon("send"));
+          const cancel = createTextElement("button", "text-button", "Затвори");
           cancel.type = "button";
           cancel.addEventListener("click", () => {
             offerForm.hidden = true;
+            offerToggle.setAttribute("aria-expanded", "false");
             offerToggle.focus();
           });
           offerToggle.addEventListener("click", () => {
             offerForm.hidden = !offerForm.hidden;
-            if (!offerForm.hidden) priceInput.focus();
+            offerToggle.setAttribute("aria-expanded", String(!offerForm.hidden));
+            if (!offerForm.hidden) {
+              priceInput.focus({preventScroll:true});
+              offerForm.scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
+            }
           });
           offerForm.append(title, priceLabel, periodLabel, periodInput);
           if (calendarTemplate) offerForm.append(calendarTemplate.content.cloneNode(true));
-          offerForm.append(feedback, submit, cancel);
+          const controls = createTextElement("div","offer-controls","");
+          controls.append(feedback,submit,cancel);
+          offerForm.append(controls);
           const offerCalendar = createAvailabilityCalendar(offerForm);
           if (offerCalendar) offerCalendar.setUnavailableDates(busyDates);
           offerForm.addEventListener("submit", async (event) => {

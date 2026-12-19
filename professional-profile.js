@@ -254,10 +254,8 @@ function renderProfileReviews(reviews) {
 
     const comment = document.createElement("p");
     comment.textContent = review.comment;
-    const avatar = review.authorPhoto
-      ? document.createElement("img")
-      : document.createElement("span");
-    avatar.className = "review-avatar";
+    const photo = getReviewerPhotoUrl(review);
+    const avatar = photo ? document.createElement("img") : showInitials();
     function showInitials() {
       const placeholder = document.createElement("span");
       placeholder.className = "review-avatar review-avatar-placeholder";
@@ -265,10 +263,11 @@ function renderProfileReviews(reviews) {
       placeholder.setAttribute("aria-hidden", "true");
       return placeholder;
     }
-    if (review.authorPhoto) {
+    if (photo) {
+      avatar.className = "review-avatar";
       avatar.loading = "lazy";
       avatar.onerror = () => avatar.replaceWith(showInitials());
-      avatar.src = review.authorPhoto;
+      avatar.src = photo;
       avatar.alt = "";
     }
     const identity = document.createElement("div");
@@ -278,14 +277,14 @@ function renderProfileReviews(reviews) {
     const verification = document.createElement("span");
     if (!review.isDemo) {
       verification.className = "review-verified";
-      verification.textContent = "✓ Проверен клиент";
+      verification.textContent = "Клиент по приключена заявка";
     } else {
       verification.textContent = "Демо отзив";
     }
     identity.append(author, verification);
     const reviewer = document.createElement("div");
     reviewer.className = "public-review-author";
-    reviewer.append(review.authorPhoto ? avatar : showInitials(), identity);
+    reviewer.append(avatar, identity);
     const details = document.createElement("div");
     details.className = "review-details";
     details.append(rating, date);
@@ -297,6 +296,13 @@ function renderProfileReviews(reviews) {
         Object.assign(document.createElement("small"), {className:"review-project",textContent:project})
       );
     }
+    const report = document.createElement("a");
+    report.className = "report-link";
+    report.textContent = "Докладвай отзива";
+    report.href = "report.html?" + new URLSearchParams({
+      review:"1", target:"Профил " + profileId + " · Отзив от " + review.author + " · " + review.createdAt
+    });
+    card.append(report);
     return {card, review};
   });
   function sortCards() {
@@ -407,6 +413,7 @@ async function loadProfessionalProfile() {
     if (!response.ok) throw new Error(profile.message || "Профилът не е намерен.");
     document.title = `${profile.name} — StroiHub`;
     document.querySelector("#profile-name").textContent = profile.name;
+    document.querySelector("#report-person").href = "report.html?" + new URLSearchParams({target:"Профил " + profile.name + " · " + profile.id});
     const profileImage = document.querySelector("#profile-image");
     const firstListing = profile.listings[0];
     const hasUploadedProfilePhoto = Boolean(profile.profilePhoto);

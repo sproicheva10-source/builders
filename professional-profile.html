@@ -12,12 +12,14 @@
     <link rel="stylesheet" href="dashboard.css?v=20261128-service-icon-size" />
     <link rel="stylesheet" href="auth-pages.css?v=20261122-responsive-accessibility-2" />
     <link rel="stylesheet" href="ui-refresh.css?v=20261218-footer" />
-    <script src="generated-avatars.js?v=20261129-profile-photo-category-match" defer></script>
+    <script src="generated-avatars.js?v=reviewers1" defer></script>
     <script src="auth-session.js?v=4"></script>
-    <script src="professional-profile.js?v=security1" defer></script>
+    <script src="professional-profile.js?v=noit2" defer></script>
     <link rel="stylesheet" href="public-profile.css?v=20261218-score" />
     <link rel="stylesheet" href="site-motion.css?v=1" />
     <script defer src="site-motion.js?v=1"></script>
+    <link rel="stylesheet" href="noit.css" />
+    <link rel="stylesheet" href="legal-nav.css?v=1" />
   </head>
   <body class="professional-profile-page" data-profile-page>
     <a class="skip-link" href="#main-content">Към основното съдържание</a>
@@ -74,6 +76,7 @@
         <div class="profile-summary-copy public-profile-copy">
           <h1 id="profile-name"></h1>
           <p id="profile-specialty"></p>
+          <a class="report-link" id="report-person" href="report.html">Докладвай профила</a>
           <div class="profile-meta">
           <p class="profile-location" id="profile-location">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z" /><circle cx="12" cy="9" r="2.4" /></svg>
@@ -168,6 +171,7 @@
               <label>Твоето мнение
                 <textarea name="comment" rows="4" minlength="10" maxlength="1000" required placeholder="Сподели впечатленията си от приключената услуга."></textarea>
               </label>
+              <small>Името и снимката ти ще се виждат публично с отзива. <a href="rules.html#reviews">Правила</a></small>
               <p class="form-feedback" id="profile-review-feedback" role="status" aria-live="polite"></p>
               <button class="button button-primary" type="submit">Публикувай мнение</button>
             </form>

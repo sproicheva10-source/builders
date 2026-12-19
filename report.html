@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="bg">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Подай сигнал — StroiHub</title>
+    <link rel="icon" type="image/svg+xml" href="images/favicon.svg" />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css?v=20261122-responsive-accessibility-3" />
+    <link rel="stylesheet" href="ui-refresh.css?v=20261216-buttons1" />
+    <link rel="stylesheet" href="site-motion.css?v=1" />
+    <link rel="stylesheet" href="report.css?v=2" />
+    <link rel="stylesheet" href="legal-nav.css?v=1" />
+  </head>
+  <body class="legal-page">
+    <a class="skip-link" href="#main-content">Към основното съдържание</a>
+    <header class="legal-header">
+      <a class="brand" href="index.html" aria-label="StroiHub — начална страница">
+        <span class="brand-mark"><img src="images/logo.png" alt="" /></span>
+        <span>Stroi<span>Hub</span></span>
+      </a>
+      <a class="legal-home" href="index.html">← Начало</a>
+    </header>
+    <main id="main-content" class="legal-content report-page" tabindex="-1">
+      <nav class="legal-links" aria-label="Информация">
+        <a href="terms.html">Условия</a>
+        <a href="privacy.html">Лични данни</a>
+        <a href="cookies.html">Бисквитки</a>
+        <a href="rules.html">Безопасност</a>
+        <a aria-current="page" href="report.html">Подай сигнал</a>
+      </nav>
+      <div class="report-panel">
+        <aside class="report-intro" aria-labelledby="report-title">
+          <div class="report-kicker">
+            <svg width="26" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3 9 8 11 5-2 8-6 8-11V5z M8.5 12l2.5 2.5 4.5-5"/></svg>
+            Безопасност
+          </div>
+          <h1 id="report-title">Подай сигнал</h1>
+          <p>Забеляза проблем с профил, отзив или обява? Посочи къде го видя и какво се случи.</p>
+          <div class="report-info">
+            <strong>Учебна демонстрация · НОИТ</strong>
+            <p>Използвай тестови данни. За действително нарушение пиши на екипа.</p>
+            <a href="mailto:stroihub27@gmail.com">stroihub27@gmail.com</a>
+          </div>
+          <svg class="report-art" viewBox="0 0 420 214" fill="none" stroke-linejoin="round" aria-hidden="true">
+            <g stroke="#86c8f3" stroke-width="1.6">
+              <path d="M-5 188h430M23 196h365M69 188V93l138-36 133 26v105M69 93l138 24 133-34M207 117v71M53 88l154-42 150 31-17 6M53 88v9l154 29 150-41v-8l-150 40zM92 101V51l99-34 124 23v30M92 51l99 19 124-30M191 70v40"/>
+              <path d="M110 100V66l65 13v32M143 73v33M224 113V72l74-21v43M260 62v41M82 187v-74l110 19v55zM116 119v68m36 0v-62M224 187v-56l100-27v83zM273 118v69M39 187v-38m-19 20 19-64 19 64zM374 188v-39m-21 20 21-74 21 74z"/>
+              <path opacity=".6" stroke-dasharray="4 5" d="M12 17h377M69 15v191M340 14v193M26 126h394M191 0v206"/>
+            </g>
+            <path stroke="#ffca42" stroke-width="3" d="M53 97l154 29 150-41M92 51l99 19 124-30M207 126v62M224 187h100"/>
+          </svg>
+        </aside>
+        <section class="report-body" aria-label="Форма за сигнал">
+          <form id="report-form" method="post">
+            <h2>Какъв е проблемът?</h2>
+            <label>Причина
+              <select name="reason" required>
+                <option value="">Избери причина</option>
+                <option>Измама</option><option>Отзив</option><option>Лични данни</option>
+                <option>Авторски права</option><option>Друго</option>
+              </select>
+            </label>
+            <label>Къде забеляза проблема?
+              <input name="target" maxlength="500" required placeholder="Адрес на страница или име на профил">
+            </label>
+            <label>Описание
+              <textarea name="details" minlength="10" maxlength="2000" rows="4" required placeholder="Опиши случилото се с поне 10 знака…" aria-describedby="report-count"></textarea>
+              <span id="report-count">0 / 2000</span>
+            </label>
+            <div class="report-contact">
+              <label>Име<input name="name" maxlength="100" required placeholder="Име и фамилия"></label>
+              <label>Имейл за връзка<input type="email" name="email" maxlength="254" required placeholder="name@example.com"></label>
+            </div>
+            <label class="report-check">
+              <input type="checkbox" name="goodFaith" required>
+              <span>Добросъвестно потвърждавам, че информацията е точна и пълна според известното ми.</span>
+            </label>
+            <div class="report-actions">
+              <a href="privacy.html" target="_blank" rel="noopener">Как обработваме данните ти?</a>
+              <button type="submit"><span>Подай сигнал</span>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 18-7-7 18-3-8-8-3Zm8 3L21 3"/></svg>
+              </button>
+            </div>
+          </form>
+          <div class="report-success" hidden>
+            <svg width="58" height="58" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#ffca42"/><path d="m13 24 8 8 14-16" fill="none" stroke="#071935" stroke-width="3.5" stroke-linecap="round"/></svg>
+            <h2>Благодарим за сигнала!</h2>
+          </div>
+          <p id="report-result" role="status" tabindex="-1"></p>
+          <a id="report-again" href="report.html" hidden>Подай друг сигнал</a>
+        </section>
+      </div>
+    </main>
+    <script src="report.js?v=2"></script>
+  </body>
+</html>

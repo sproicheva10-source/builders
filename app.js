@@ -363,33 +363,71 @@ function setupExamples() {
     view.style.setProperty("--split",slider.value+"%");
   }
   slider.addEventListener("input", updateSplit);
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let previousView;
+  let shownKey = key;
+  function crossfade() {
+    previousView?.remove();
+    if (reducedMotion.matches) return;
+    const snapshot = view.cloneNode(true);
+    snapshot.querySelector("input").remove();
+    snapshot.setAttribute("aria-hidden", "true");
+    snapshot.classList.add("compare-previous");
+    view.after(snapshot);
+    previousView = snapshot;
+    const fade = snapshot.animate([{opacity:1}, {opacity:0}], {
+      duration:450, easing:"ease-in-out"
+    });
+    fade.onfinish = fade.oncancel = () => {
+      snapshot.remove();
+      if (previousView === snapshot) previousView = null;
+    };
+  }
   let request = 0;
-  async function showAngle() {
+  async function showAngle(resetSplit = false) {
     const revision = ++request;
     const item = examples[key];
     // Both sides of a kitchen view are rendered from the same Blender camera.
     const suffix = item.rendered ? "-" + (turn + 2) : "";
     const images = item.images || ["after","before"].map(state => "images/"+key+"-"+state+suffix+".webp");
-    controls.hidden = !item.rendered;
+    controls.hidden = !item.rendered || key !== shownKey;
     controls.querySelector('[data-turn="-1"]').disabled = turn === -2;
     controls.querySelector('[data-turn="1"]').disabled = turn === 2;
     // Avoid mixing camera angles while the second image is still loading.
-    if (key !== "villa") {
-      try {
-        await Promise.all(images.map(src => {
-          const image = new Image();
-          image.src = src;
-          return image.decode();
-        }));
-      } catch {
-        if (revision !== request) return;
-        if (turn !== 0) {
-          turn = 0;
-          return showAngle();
-        }
+    try {
+      await Promise.all(images.map(src => {
+        const image = new Image();
+        image.src = src;
+        return image.decode();
+      }));
+    } catch {
+      if (revision !== request) return;
+      if (turn !== 0) {
+        turn = 0;
+        return showAngle(resetSplit);
       }
+      key = shownKey;
+      controls.hidden = !examples[key].rendered;
+      buttons.forEach(button => button.setAttribute("aria-pressed",String(button.dataset.example === key)));
+      showToast("Снимките не се заредиха. Опитай отново.");
+      return;
     }
-    if (revision === request) [after.src,before.src] = images;
+    if (revision !== request) return;
+    crossfade();
+    [after.src,before.src] = images;
+    if (resetSplit) {
+      view.classList.toggle("villa-comparison",key==="villa");
+      shownKey = key;
+      controls.hidden = !item.rendered;
+      after.alt = key === "villa" ? "Завършена къща" : item.title+" след промяната";
+      before.alt = key === "villa" ? "Архитектурен чертеж" : item.title+" преди промяната";
+      slider.value = item.rendered ? kitchenSplit : 50;
+      updateSplit();
+      summary.textContent = item.text;
+      if (!reducedMotion.matches) summary.animate([
+        {opacity:0,transform:"translateY(6px)"}, {opacity:1,transform:"translateY(0)"}
+      ], {duration:350,easing:"ease-out"});
+    }
   }
   controls.querySelectorAll("button").forEach(button => button.addEventListener("click", () => {
     const step = Number(button.dataset.turn);
@@ -398,15 +436,8 @@ function setupExamples() {
   }));
   buttons.forEach(button => button.addEventListener("click", () => {
     key = button.dataset.example;
-    view.classList.toggle("villa-comparison",key==="villa");
-    const item = examples[key];
     turn = 0;
-    summary.textContent = item.text;
-    after.alt = key === "villa" ? "Завършена къща" : item.title+" след промяната";
-    before.alt = key === "villa" ? "Архитектурен чертеж" : item.title+" преди промяната";
-    slider.value = item.rendered ? kitchenSplit : 50;
-    updateSplit();
-    showAngle();
+    showAngle(true);
     buttons.forEach(item => item.setAttribute("aria-pressed",String(item===button)));
   }));
 }
@@ -464,6 +495,7 @@ sectionObserver.observe(document.querySelector("main"));
 updateHeader();
 
 function showCommunity(profiles) {
+  showReviews(profiles);
   const people = profiles.filter(p => !p.isDemo);
   const stats = document.querySelector("#home-stats");
   if (!people.length || stats.childElementCount) return;
@@ -488,16 +520,125 @@ function showCommunity(profiles) {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) number.textContent = total;
     else requestAnimationFrame(countUp);
   }
-  const comments = people.flatMap(p => (p.reviews || []).filter(r => !r.isDemo && r.comment));
+}
+
+function showReviews(profiles) {
   const quotes = document.querySelector("#client-quotes");
-  quotes.hidden = !comments.length;
-  comments.sort((a,b) => Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,12).forEach(review => {
+  if (!quotes.hidden) return;
+  const comments = profiles.flatMap(profile => (profile.reviews || [])
+    .filter(review => review.comment?.trim())
+    .map(review => ({review, profile})));
+  if (!comments.length) return;
+  const published = comments.filter(({review}) => !review.isDemo);
+  const items = (published.length ? published : comments)
+    .sort((a,b) => Date.parse(b.review.createdAt) - Date.parse(a.review.createdAt))
+    .slice(0,12);
+  const strip = quotes.querySelector(".quote-strip");
+  const track = strip.querySelector(".quote-track");
+  // Capture errors from both the original cards and their loop copies.
+  track.addEventListener("error", event => {
+    if (event.target.matches(".quote-initials img")) event.target.remove();
+  }, true);
+  for (const {review, profile} of items) {
+    const card = document.createElement("a");
+    card.className = "quote-card";
+    card.href = "professional-profile.html?" + new URLSearchParams({id:profile.id});
+    const rating = document.createElement("span");
+    rating.className = "quote-rating";
+    rating.textContent = "★".repeat(review.rating) + "☆".repeat(5 - review.rating);
+    rating.setAttribute("aria-label", review.rating + " от 5 звезди");
     const quote = document.createElement("blockquote");
-    const byline = document.createElement("cite");
-    byline.textContent = [review.author,review.service,review.city].filter(Boolean).join(" · ");
-    quote.append("„" + review.comment + "“",byline);
-    quotes.querySelector(".quote-strip").append(quote);
+    quote.textContent = "„" + review.comment + "“";
+    const byline = document.createElement("div");
+    byline.className = "quote-author";
+    const name = document.createElement("strong");
+    name.textContent = review.author || "Клиент";
+    const initials = document.createElement("span");
+    initials.className = "quote-initials";
+    initials.setAttribute("aria-hidden", "true");
+    initials.textContent = name.textContent.trim().split(/\s+/).slice(0,2)
+      .map(word => word.charAt(0)).join("").toUpperCase();
+    const photo = getReviewerPhotoUrl(review);
+    if (photo) {
+      const avatar = document.createElement("img");
+      avatar.alt = "";
+      avatar.loading = "lazy";
+      avatar.src = photo;
+      initials.append(avatar);
+      if (review.isDemo) initials.title = "Илюстративен портрет";
+    }
+    const details = document.createElement("span");
+    details.textContent = [review.service,review.city].filter(Boolean).join(" · ");
+    byline.append(initials,name,rating);
+    const link = document.createElement("span");
+    link.className = "quote-profile";
+    const professional = document.createElement("strong");
+    professional.textContent = profile.name;
+    link.append(professional,details);
+    card.title = "Виж профила на " + profile.name;
+    card.append(byline,quote,link);
+    track.append(card);
+  }
+  quotes.hidden = false;
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  let visible = false;
+  let touching = false;
+  let frame, lastTime, position, period;
+  let hovered = false;
+
+  function advance(time) {
+    // Keep fractional pixels between frames even when the browser rounds scrollLeft.
+    if (Math.abs(strip.scrollLeft - position) > 1) position = strip.scrollLeft;
+    position = (position + Math.min(time - lastTime, 50) * 0.024) % period;
+    strip.scrollLeft = position;
+    track.style.transform = "translate3d(" + (strip.scrollLeft - position) + "px,0,0)";
+    lastTime = time;
+    frame = requestAnimationFrame(advance);
+  }
+  function update() {
+    cancelAnimationFrame(frame);
+    if (!period || motion.matches || !visible || touching || hovered || strip.matches(":focus-within")) return;
+    position = strip.scrollLeft;
+    lastTime = performance.now();
+    frame = requestAnimationFrame(advance);
+  }
+  function resize() {
+    // Repeat the row only when it overflows. The second copy covers the loop seam.
+    const cards = Array.from(track.children).slice(0, items.length);
+    const width = parseFloat(getComputedStyle(cards[0]).width);
+    const gap = parseFloat(getComputedStyle(track).columnGap);
+    period = (width + gap) * cards.length;
+    if (period - gap <= strip.clientWidth + 1) period = 0;
+    if (period && track.children.length === cards.length) {
+      for (const card of cards) {
+        const copy = card.cloneNode(true);
+        copy.tabIndex = -1;
+        copy.setAttribute("aria-hidden", "true");
+        track.append(copy);
+      }
+    } else if (!period) {
+      track.style.transform = "";
+      while (track.children.length > cards.length) track.lastChild.remove();
+    }
+    update();
+  }
+  new ResizeObserver(resize).observe(strip);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    update();
+  }).observe(strip);
+  motion.addEventListener("change", update);
+  track.addEventListener("pointerenter", event => {
+    hovered = event.pointerType === "mouse";
+    update();
   });
+  track.addEventListener("pointerleave", () => { hovered = false; update(); });
+  strip.addEventListener("focusin", update);
+  strip.addEventListener("focusout", () => requestAnimationFrame(update));
+  strip.addEventListener("touchstart", () => { touching = true; update(); }, {passive:true});
+  for (const event of ["touchend","touchcancel"]) {
+    strip.addEventListener(event, () => { touching = false; update(); });
+  }
 }
 
 const moreProfiles = document.querySelector("#more-profiles");
@@ -550,12 +691,29 @@ async function loadCardPortfolio(card) {
   }
 }
 moreProfiles.addEventListener("click", () => {
-  const firstExtra = grid.querySelector(".craft-card[hidden]");
-  for (const card of grid.children) card.hidden = false;
+  const extraCards = grid.querySelectorAll(".craft-card[hidden]");
+  const firstExtra = extraCards[0];
+  if (!firstExtra) return;
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  extraCards.forEach((card, index) => {
+    card.hidden = false;
+    if (!reducedMotion) {
+      card.animate([
+        { opacity: 0, transform: "translateY(24px)" },
+        { opacity: 1, transform: "translateY(0)" }
+      ], {
+        duration: 480,
+        delay: Math.min(index, 5) * 55,
+        easing: "cubic-bezier(.22, 1, .36, 1)",
+        fill: "backwards"
+      });
+    }
+  });
   moreProfiles.hidden = true;
   profilesTitle.textContent = "Всички майстори";
   count.textContent = `${grid.childElementCount} резултата`;
-  firstExtra?.querySelector("a")?.focus();
+  firstExtra.querySelector("a")?.focus({preventScroll:true});
+  firstExtra.scrollIntoView({behavior: reducedMotion ? "instant" : "smooth", block: "nearest"});
 });
 function clientScore(profile) {
   const ratings = (profile.reviews || []).filter(review => !review.isDemo);
@@ -1064,6 +1222,8 @@ document.querySelectorAll("[data-account-delete]").forEach((button) => button.ad
     const response = await StroiSession.request("/api/account", {method:"DELETE", headers:accountAuthHeaders()});
     const result = await response.json();
     if (!response.ok) throw new Error(result.message || "Профилът не беше изтрит.");
+    const user = StroiSession.user();
+    if (user) localStorage.removeItem(`stroihub_${user.role === "client" ? "client" : "professional"}_dashboard_${user.id}_profile`);
     clearAuthSession();
     accountOverlay.hidden = true;
     updateHeaderUser();
@@ -1279,19 +1439,18 @@ document.querySelector("#contact-form").addEventListener("submit", async (event)
   status.textContent = "Изпращане...";
   status.classList.remove("error");
   try {
-    const response = await fetch("https://formspree.io/f/mwloregz", {
+    const response = await fetch("/api/contact", {
       method: "POST",
-      headers: {"Accept": "application/json"},
-      body: formData
+      headers: {"Content-Type": "application/json", "X-StroiHub":"1"},
+      body: JSON.stringify(Object.fromEntries(formData))
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
-      const formspreeError = result.errors?.map((error) => error.message).join(" ") || "Съобщението не беше изпратено.";
-      throw new Error(formspreeError);
+      throw new Error(result.message || "Съобщението не беше изпратено.");
     }
     form.reset();
     contactTopic.dispatchEvent(new Event("change"));
-    status.textContent = "Съобщението е изпратено успешно.";
+    status.textContent = result.message;
   } catch (error) {
     status.textContent = error.message;
     status.classList.add("error");

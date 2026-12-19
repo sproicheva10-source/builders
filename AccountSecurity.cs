@@ -156,7 +156,8 @@ internal static class WebSecurity
                 var path = context.Request.Path;
                 if (!path.StartsWithSegments("/api")) return RateLimitPartition.GetNoLimiter("assets");
                 var auth = path.StartsWithSegments("/api/auth");
-                var bucket = auth ? "auth" : path.StartsWithSegments("/api/contact") ? "contact" : "api";
+                var submission = path.StartsWithSegments("/api/contact") || path.StartsWithSegments("/api/reports");
+                var bucket = auth ? "auth" : submission ? "contact" : "api";
                 return RateLimitPartition.GetFixedWindowLimiter(bucket + context.Connection.RemoteIpAddress,
                     _ => new FixedWindowRateLimiterOptions
                     {

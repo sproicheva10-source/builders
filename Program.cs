@@ -649,6 +649,37 @@ app.MapGet("/api/professionals/{userId}", (HttpRequest httpRequest, string userI
     }
 });
 
+app.MapGet("/api/account/export", (HttpRequest request) =>
+{
+    var data = sessions.DataFor(request, liveData);
+    var id = sessions.Get(request);
+    lock (dataLock)
+    {
+        var u = data.Users.FirstOrDefault(x => x.Id == id);
+        if (u is null) return Results.Unauthorized();
+        // Explicit allowlist. Never serialize the User entity or another client's inquiry.
+        var export = new
+        {
+            exportedAt = DateTimeOffset.UtcNow,
+            profile = new {
+                u.Id, u.Name, u.Email, u.Phone, u.Role, u.Region, u.City, u.AdditionalCities,
+                u.ProfileDescription, u.Experience, u.PrimaryCategory, u.Categories, u.Services,
+                u.WorkPreference, u.ProfessionalLink, u.ProfilePhoto, u.PortfolioPhotos,
+                u.TermsAcceptedAt, u.PrivacyAcceptedAt, u.CreatedAt
+            },
+            requests = data.Projects.Where(p => p.UserId == id).ToArray(),
+            proposals = data.Projects.Where(p => p.ProfessionalId == id)
+                .Select(p => new { p.Id, p.ProposedPeriod, p.OfferedPrice, p.OfferedPriceCurrency, p.Status }).ToArray(),
+            listings = data.Listings.Where(x => x.UserId == id).ToArray(),
+            portfolio = data.PortfolioProjects.Where(x => x.UserId == id).ToArray(),
+            favorites = data.Favorites.Where(x => x.UserId == id).Select(x => x.ProfessionalId).ToArray(),
+            reviews = data.Reviews.Where(x => x.ReviewerId == id).ToArray()
+        };
+        return Results.File(JsonSerializer.SerializeToUtf8Bytes(export, new JsonSerializerOptions(JsonSerializerDefaults.Web)
+            { WriteIndented = true }), "application/json", "stroihub-data.json");
+    }
+});
+
 app.MapDelete("/api/account", (HttpRequest httpRequest) =>
 {
     var data = sessions.DataFor(httpRequest, liveData);
@@ -668,6 +699,7 @@ app.MapDelete("/api/account", (HttpRequest httpRequest) =>
         data.Listings.RemoveAll(listing => listing.UserId == userId);
         data.PortfolioProjects.RemoveAll(project => project.UserId == userId);
         data.Favorites.RemoveAll(favorite => favorite.UserId == userId || favorite.ProfessionalId == userId);
+        data.Reviews.RemoveAll(review => review.ReviewerId == userId || review.ProfessionalId == userId);
         sessions.Revoke(userId, data);
         SaveData(dbFactory, data);
         return Results.Ok(new { message = "Профилът и свързаните с него данни са изтрити." });
@@ -994,13 +1026,78 @@ app.MapPost("/api/projects", (HttpRequest httpRequest, ProjectRequest request) =
     }
 });
 
-app.MapPost("/api/contact", async (ContactRequest request, IConfiguration configuration) =>
+app.MapPost("/api/reports", (ReportRequest report, HttpRequest request) =>
 {
-    var data = liveData;
-    if (string.IsNullOrWhiteSpace(request.Name) ||
-        string.IsNullOrWhiteSpace(request.Email) ||
+    if (!report.GoodFaith || string.IsNullOrWhiteSpace(report.Name) || report.Name.Length > 100 ||
+        string.IsNullOrWhiteSpace(report.Email) || report.Email.Length > 254 ||
+        !System.Net.Mail.MailAddress.TryCreate(report.Email.Trim(), out var mail) ||
+        report.Reason is not ("Измама" or "Отзив" or "Лични данни" or "Авторски права" or "Друго") ||
+        string.IsNullOrWhiteSpace(report.Target) || report.Target.Length > 500 ||
+        string.IsNullOrWhiteSpace(report.Details) || report.Details.Trim().Length is < 10 or > 2000)
+        return Results.BadRequest(new { message = "Провери полетата и потвърди добросъвестността на сигнала." });
+
+    var data = sessions.DataFor(request, liveData);
+    var item = new ContactMessage {
+        Id = Guid.NewGuid().ToString("N"), CreatedAt = DateTimeOffset.UtcNow,
+        Name = report.Name.Trim(), Email = mail.Address, Topic = "Сигнал · " + report.Reason,
+        Message = report.Target.Trim() + "\n" + report.Details.Trim()
+    };
+    lock (dataLock)
+    {
+        data.Messages.Add(item);
+        SaveData(dbFactory, data);
+    }
+    return Results.Ok(new { item.Id, temporary = data is SampleData });
+});
+
+app.MapGet("/api/admin/messages", (HttpRequest request) =>
+{
+    var data = sessions.DataFor(request, liveData);
+    if (!IsAdminUser(data, sessions, dataLock, request)) return Results.StatusCode(403);
+    lock (dataLock)
+        return Results.Ok(data.Messages.OrderByDescending(m => m.CreatedAt)
+            .Select(m => new { m.Id, m.Name, m.Email, m.Topic, m.Message, m.CreatedAt }).ToArray());
+});
+
+app.MapPatch("/api/admin/messages/{id}/resolve", (string id, HttpRequest request) =>
+{
+    var data = sessions.DataFor(request, liveData);
+    if (!IsAdminUser(data, sessions, dataLock, request)) return Results.StatusCode(403);
+    lock (dataLock)
+    {
+        var item = data.Messages.FirstOrDefault(m => m.Id == id);
+        if (item is null) return Results.NotFound();
+        if (!item.Topic.StartsWith("Разгледано · ", StringComparison.Ordinal))
+        {
+            item.Topic = "Разгледано · " + item.Topic;
+            SaveData(dbFactory, data);
+        }
+        return Results.NoContent();
+    }
+});
+
+app.MapDelete("/api/admin/messages/{id}", (string id, HttpRequest request) =>
+{
+    var data = sessions.DataFor(request, liveData);
+    if (!IsAdminUser(data, sessions, dataLock, request)) return Results.StatusCode(403);
+    lock (dataLock)
+    {
+        var item = data.Messages.FirstOrDefault(m => m.Id == id);
+        if (item is null) return Results.NotFound();
+        if (!item.Topic.StartsWith("Разгледано · ", StringComparison.Ordinal)) return Results.Conflict();
+        data.Messages.Remove(item);
+        SaveData(dbFactory, data);
+        return Results.NoContent();
+    }
+});
+
+app.MapPost("/api/contact", async (ContactRequest request, IConfiguration configuration, HttpRequest http) =>
+{
+    var data = sessions.DataFor(http, liveData);
+    if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Length > 100 ||
+        string.IsNullOrWhiteSpace(request.Email) || request.Email.Length > 254 || request.Topic?.Length > 120 ||
         !System.Net.Mail.MailAddress.TryCreate(request.Email.Trim(), out _) ||
-        string.IsNullOrWhiteSpace(request.Message))
+        string.IsNullOrWhiteSpace(request.Message) || request.Message.Length > 4000)
         return Results.BadRequest(new { message = "Попълнете име, валиден имейл и съобщение." });
 
     lock (dataLock)
@@ -1010,13 +1107,17 @@ app.MapPost("/api/contact", async (ContactRequest request, IConfiguration config
             Id = Guid.NewGuid().ToString("N"),
             Name = request.Name.Trim(),
             Email = request.Email.Trim(),
-            Topic = request.Topic.Trim(),
+            Topic = "Контакт · " + (request.Topic ?? "").Trim(),
             Message = request.Message.Trim(),
             CreatedAt = DateTimeOffset.UtcNow
         });
         SaveData(dbFactory, data);
     }
 
+    if (data is SampleData)
+        return Results.Ok(new { message = "Тестово съобщение само в тази сесия. Не е изпратено до екипа." });
+    if (demoMode || hostedDemo || seedCatalog)
+        return Results.Ok(new { message = "Съобщението е записано за преглед в административния панел. Демо режимът не изпраща имейл." });
     var smtpHost = configuration["STROIHUB_SMTP_HOST"];
     var smtpFrom = configuration["STROIHUB_SMTP_FROM"];
     var smtpUser = configuration["STROIHUB_SMTP_USER"];
@@ -2385,6 +2486,7 @@ record PortfolioRequest(string Title, string Category, string Description, decim
 record ListingRequest(string Service, string City, string Description, string? Title);
 record AdminUserUpdateRequest(string Name, string Email, string? Phone, string? City);
 record ContactRequest(string Name, string Email, string Topic, string Message);
+record ReportRequest(string Name, string Email, string Reason, string Target, string Details, bool GoodFaith);
 sealed class SampleData : AppData { }
 class AppData { public List<User> Users { get; set; } = []; public List<Project> Projects { get; set; } = []; public List<Listing> Listings { get; set; } = []; public List<PortfolioProject> PortfolioProjects { get; set; } = []; public List<ContactMessage> Messages { get; set; } = []; public List<Favorite> Favorites { get; set; } = []; public List<Review> Reviews { get; set; } = []; }
 class User { public string Id { get; set; } = ""; public string Name { get; set; } = ""; public string Email { get; set; } = ""; public string Password { get; set; } = ""; public string Role { get; set; } = "client"; public string Phone { get; set; } = ""; public string City { get; set; } = ""; public string Region { get; set; } = ""; public string AdditionalCities { get; set; } = ""; public string PrimaryCategory { get; set; } = ""; public List<string> Categories { get; set; } = []; public List<string> Services { get; set; } = []; public string WorkPreference { get; set; } = ""; public string ProfessionalLink { get; set; } = ""; public string ProfilePhoto { get; set; } = ""; public List<string> PortfolioPhotos { get; set; } = []; public DateTimeOffset? TermsAcceptedAt { get; set; } public DateTimeOffset? PrivacyAcceptedAt { get; set; } public string ProfileDescription { get; set; } = ""; public int? Experience { get; set; } public string PasswordResetTokenHash { get; set; } = ""; public DateTimeOffset? PasswordResetExpiresAt { get; set; } public DateTimeOffset CreatedAt { get; set; } }

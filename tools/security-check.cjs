@@ -107,6 +107,26 @@ async function run(mode, catalog=false, demo=false) {
     const sid=cookie.split(";")[0];
     await check("/api/account",200,undefined,sid);
     await check("/api/account/session",204,undefined,sid);
+    for (const page of ["terms","privacy","rules","report","cookies"]) await check("/"+page+".html",200);
+    await check("/api/account/export",401);
+    const exported = await check("/api/account/export",200,undefined,sid);
+    assert.match(exported.headers.get("content-disposition"),/attachment/);
+    const copy = await exported.json();
+    assert.equal(copy.profile.email,client.email);
+    assert.ok(copy.profile.termsAcceptedAt && copy.profile.privacyAcceptedAt);
+    assert.doesNotMatch(JSON.stringify(copy),/password|token|@stroihub\.bg/i);
+    assert.deepEqual(copy.requests,[]);
+    await check("/api/admin/messages",403,undefined,sid);
+    const report = {name:"Test",email:client.email,reason:"Отзив",target:"Demo profile",details:"Sample report text",goodFaith:true};
+    await check("/api/reports",400,{...report,goodFaith:false});
+    const receipt = await (await check("/api/reports",200,report)).json();
+    assert.equal(receipt.temporary,false);
+    await check("/api/contact",200,{name:"Test",email:client.email,topic:"Demo",message:"Demo message"});
+    const testUser = await check(register,200,{...signup,email:"delete-me@example.org"});
+    const session = testUser.headers.get("set-cookie").split(";")[0];
+    const removed = await fetch(origin+"/api/account",{method:"DELETE",headers:{"X-StroiHub":"1",Cookie:session}});
+    assert.equal(removed.status,200);
+    await check("/api/account/export",401,undefined,session);
     await check("/api/admin/users",403,undefined,sid);
     await check("/api/auth/logout",403,{},sid,false);
     await check("/api/auth/logout",200,{},sid);
@@ -115,6 +135,16 @@ async function run(mode, catalog=false, demo=false) {
     const access=await check(login,200,admin);
     assert.equal((await access.json()).user.role,"admin");
     await check("/api/admin/summary",200,undefined,access.headers.get("set-cookie").split(";")[0]);
+    const adminSession = access.headers.get("set-cookie").split(";")[0];
+    const inbox = async () => (await check("/api/admin/messages",200,undefined,adminSession)).json();
+    assert.ok((await inbox()).some(m => m.id === receipt.id && m.message.includes(report.details)));
+    assert.ok((await inbox()).some(m => m.message === "Demo message"));
+    const resolved = await fetch(origin+"/api/admin/messages/"+receipt.id+"/resolve",{
+      method:"PATCH",headers:{"X-StroiHub":"1",Cookie:adminSession}
+    });
+    assert.equal(resolved.status,204);
+    assert.ok((await inbox()).some(m => m.id === receipt.id && m.topic.startsWith("Разгледано")));
+    console.log("NOIT pages, account export, deletion, reports and admin inbox OK");
     const wrong={...client,password:"wrong"};
     for(let i=1;i<=4;i++) await check(login,401,wrong);
     assert.equal((await check(login,429,wrong)).headers.get("retry-after"),"5");

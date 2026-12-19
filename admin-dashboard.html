@@ -9,8 +9,9 @@
     <link rel="stylesheet" href="confirm-exit.css?v=1" />
     <script src="confirm-exit.js?v=1" defer></script>
     <script src="auth-session.js?v=4"></script>
-    <script src="admin-dashboard.js?v=security1" defer></script>
+    <script src="admin-dashboard.js?v=noit1" defer></script>
     <link rel="stylesheet" href="site-motion.css?v=3" />
+    <link rel="stylesheet" href="noit.css" />
   </head>
   <body data-dashboard="admin">
     <header class="dashboard-header">
@@ -100,6 +101,7 @@
             <div id="admin-recent-users"></div>
           </article>
         </div>
+        <details id="inbox"><summary>Сигнали и съобщения <span id="inbox-count"></span></summary><div id="messages-list"></div></details>
       </section>
 
       <section class="dashboard-section admin-section" data-admin-section="users" hidden>

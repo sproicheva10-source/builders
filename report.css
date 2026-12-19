@@ -1,0 +1,67 @@
+.legal-content.report-page {
+  width:min(1130px,92%); margin:clamp(16px,2vw,28px) auto 40px; padding:0;
+  background:none; border:none; box-shadow:none; color:#071935;
+}
+.report-panel {
+  display:grid; grid-template-columns:37% minmax(0,1fr);
+  border:1px solid #dfe7ef; border-radius:24px; overflow:hidden;
+  background:white; box-shadow:0 18px 54px #102f5610;
+}
+.report-intro {
+  position:relative; isolation:isolate; color:white; padding:clamp(30px,3vw,48px);
+  padding-bottom:50%;
+  background:linear-gradient(90deg,#ffffff08 1px,transparent 1px) 0 0/40px 40px,
+    linear-gradient(#ffffff08 1px,transparent 1px) 0 0/40px 40px,
+    radial-gradient(ellipse at 30% 110%,#19517b,transparent 70%),#071935;
+}
+.report-art {position:absolute;bottom:0;left:0;width:100%;z-index:-1}
+.report-kicker {display:flex;align-items:center;gap:10px;font-size:14px;letter-spacing:.04em;font-weight:700;color:#ffca42}
+.report-intro h1 {margin:26px 0 16px;font:800 clamp(32px,3.35vw,46px)/1.13 Manrope,sans-serif;letter-spacing:-.04em;color:white}
+.report-intro p {margin:0;color:#d5e4f4;font-size:17px;line-height:1.55}
+.report-info {margin-top:32px;padding-top:24px;border-top:1px solid #ffffff36;font-size:15px}
+.report-info p {margin:8px 0;font-size:15px}
+.report-info a {color:#ffda78;text-underline-offset:4px;overflow-wrap:anywhere}
+.report-body {padding:clamp(26px,3vw,46px);min-width:0;align-self:center}
+.report-body h2 {margin:0;color:#071935;font:800 clamp(23px,2vw,29px)/1.25 Manrope,sans-serif;letter-spacing:-.025em}
+#report-form:not([hidden]) {display:grid;gap:18px}
+#report-form label {display:block;min-width:0;color:#142d4b;font-size:15px;font-weight:700;line-height:1.4}
+#report-form :is(input:not([type=checkbox]),textarea,select) {
+  display:block;width:100%;min-width:0;min-height:48px;box-sizing:border-box;
+  margin:7px 0 0;padding:12px 14px;border:1px solid #becfe1;border-radius:11px;
+  color:#0d2747;background-color:#f8fafd;font:400 16px/1.45 "DM Sans",Arial,sans-serif;
+}
+#report-form select {padding-right:36px;cursor:pointer}
+#report-form textarea {resize:vertical;min-height:112px}
+#report-form :is(input,textarea,select):focus {outline:3px solid #ffca4259;border-color:#ad7500;background-color:white}
+#report-form ::placeholder {color:#627690}
+#report-count {display:block;text-align:right;font-size:13px;font-weight:500;color:#52657e;margin-top:4px;font-variant-numeric:tabular-nums}
+.report-contact {display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#report-form .report-check {display:flex;align-items:flex-start;gap:11px;font-size:14px;line-height:1.5;font-weight:400;color:#3e5570;cursor:pointer}
+.report-check input {flex:none;margin:1px 0;width:19px;height:19px;accent-color:#123d68}
+.report-actions {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}
+.report-body a {font-size:14px;text-decoration:underline;text-underline-offset:3px;color:#17547f}
+.report-actions button {display:inline-flex;align-items:center;justify-content:center;gap:14px;min-height:50px;padding:12px 24px;border:0;border-radius:12px;cursor:pointer;background:#ffca42;color:#071935;font:700 16px "DM Sans",Arial,sans-serif;box-shadow:0 3px 0 #e7ad17}
+.report-actions button:hover {background:#ffda76}
+.report-actions button:disabled {opacity:.7;cursor:wait}
+.report-page .legal-links {display:flex;flex-wrap:wrap;justify-content:center;margin:0 auto 22px}
+#report-result {margin:0;overflow-wrap:anywhere}
+#report-result:not(:empty) {margin:20px 0;padding:16px;border-radius:12px;color:#932828;background:#fff2ef}
+.report-success:not([hidden]) + #report-result {color:#174c42;background:#ebf8f3}
+.report-success h2 {margin-top:16px}
+@media(max-width:940px){
+  .report-panel {grid-template-columns:minmax(0,1fr)}
+  .report-intro {padding:28px 32% 28px 28px}
+  .report-art {width:35%;left:auto;right:0}
+  .report-info {margin-top:16px;padding-top:14px}
+  .report-intro h1 {margin:12px 0}
+}
+@media(max-width:600px){
+  .report-intro,.report-body {padding:22px}
+  .report-intro p,.report-info {font-size:14px}
+  .report-art {display:none}
+  .report-contact {grid-template-columns:minmax(0,1fr)}
+  .report-actions button {width:100%}
+  .report-page .legal-links {display:grid}
+  .legal-page .legal-header {padding:10px 12px;gap:6px}
+  .legal-page .legal-header .legal-home {padding:7px 10px;font-size:14px}
+}

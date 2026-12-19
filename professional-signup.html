@@ -19,6 +19,7 @@
     <link rel="stylesheet" href="auth-layout.css?v=11" />
     <script type="module" src="agreement.js?v=4"></script>
     <link rel="stylesheet" href="site-motion.css?v=1" />
+    <link rel="stylesheet" href="noit.css" />
   </head>
   <body class="auth-page professional-signup-page">
     <a class="skip-link" href="#main-content">Към формата за регистрация</a>
@@ -27,6 +28,7 @@
     </header>
     <main class="auth-page-main" id="main-content" tabindex="-1">
       <section class="auth-page-card professional-signup-card">
+        <p class="demo-notice">Учебен проект за НОИТ. Използвай тестови данни и снимки, които имаш право да публикуваш. Регистрацията се записва в базата.</p>
         <h1>Регистрация на майстор</h1>
         <p>Представи услугите си и помогни на клиентите да те открият.</p>
 
@@ -109,8 +111,8 @@
             </div>
             <div class="registration-validation" id="image-error" role="status" aria-live="polite"></div>
             <div class="registration-choice-group registration-consents">
-              <label class="checkbox-row"><input required type="checkbox" name="termsAccepted" /> <span>Приемам Общите условия <span class="required-mark">*</span></span></label>
-              <label class="checkbox-row"><input required type="checkbox" name="privacyAccepted" /> <span>Запознах се с Политиката за поверителност <span class="required-mark">*</span></span></label>
+              <label class="checkbox-row"><input required type="checkbox" name="termsAccepted" /> <span>Приемам <a href="terms.html" target="_blank" rel="noopener">Общите условия</a> <span class="required-mark">*</span></span></label>
+              <label class="checkbox-row"><input required type="checkbox" name="privacyAccepted" /> <span>Запознах се с <a href="privacy.html" target="_blank" rel="noopener">Политиката за поверителност</a> <span class="required-mark">*</span></span></label>
             </div>
           </section>
 

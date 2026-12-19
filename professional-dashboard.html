@@ -15,10 +15,12 @@
     <link rel="stylesheet" href="account.css?v=3" />
     <link rel="stylesheet" href="professional-workspace.css?v=3" />
     <link rel="stylesheet" href="workspace-shell.css?v=1" />
-    <link rel="stylesheet" href="professional-panel.css?v=4" />
+    <link rel="stylesheet" href="professional-panel.css?v=5" />
     <link rel="stylesheet" href="site-motion.css?v=3" />
     <link rel="stylesheet" href="confirm-exit.css?v=1" />
     <script defer src="site-motion.js?v=1"></script>
+    <link rel="stylesheet" href="noit.css" />
+    <link rel="stylesheet" href="legal-nav.css?v=1" />
   </head>
   <body data-dashboard="professional" id="workspace">
     <a class="skip-link" href="#main-content">Към основното съдържание</a>
@@ -68,6 +70,7 @@
               <path d="M45 210h364m-349 5 12-10m129 10 12-10m45 10 12-10m120 10 12-10M424 31v167m-5-154 10-10m-10 72 10-10m-10 99 10-10"/>
             </svg>
             <h2>Работен преглед</h2>
+            <small>НОИТ · Заявките са учебни и не водят до договор или плащане.</small>
             <div class="work-metrics">
               <a href="#requests" data-queue="new"><strong id="new-total">—</strong>За отговор</a>
               <a href="#requests" data-queue="offer"><strong id="offer-total">—</strong>Изпратени оферти</a>
@@ -148,7 +151,7 @@
             <label>Бюджет (€)<input name="budget" type="number" min="0" step="0.01" required placeholder="Например 850" /></label>
             <label class="full-field">Изображение на проекта (по желание)
               <input name="image" type="file" accept="image/jpeg,image/png,image/webp" />
-              <small>Качи едно изображение до 2 MB.</small>
+              <small>Качи едно изображение до 2 MB. С публикуването потвърждаваш, че имаш право да го използваш.</small>
             </label>
             <div class="project-period-actions">
               <label>Продължителност (дни)<input name="durationDays" type="number" min="1" step="1" required placeholder="Например 10" /></label>
@@ -220,6 +223,12 @@
             <button class="button button-primary button-small" type="submit">Запази промените</button>
             <p class="form-feedback" id="professional-profile-feedback" role="status"></p>
           </form>
+          <div class="data-tools">
+            <a href="privacy.html">Поверителност</a>
+            <a href="cookies.html">Бисквитки и настройки</a>
+            <a href="/api/account/export" download>Изтегли моите данни (JSON)</a>
+            <button type="button" id="remove-account">Изтрий профила</button>
+          </div>
         </section>
 
         <footer class="dashboard-footer"><a href="index.html">StroiHub</a><span>Въпроси? <a href="index.html#contact">Свържи се с нас</a></span><a href="index.html#faq">Помощ и често задавани въпроси</a></footer>
@@ -246,6 +255,6 @@
     <script src="professional-panel.js?v=4" defer></script>
     <script src="confirm-exit.js?v=1" defer></script>
     <script src="auth-session.js?v=4"></script>
-    <script src="dashboard.js?v=security1" defer></script>
+    <script src="dashboard.js?v=offers1" defer></script>
   </body>
 </html>

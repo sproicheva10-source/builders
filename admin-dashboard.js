@@ -126,10 +126,40 @@ document.querySelectorAll(".admin-section").forEach(section => {
 });
 
 const refreshButton = document.querySelector("#refresh");
+async function loadMessages() {
+  const messages = await apiRequest("/api/admin/messages");
+  const list = document.querySelector("#messages-list");
+  list.replaceChildren();
+  const open = new Set(messages.filter(item => !item.topic.startsWith("Разгледано · ")));
+  document.querySelector("#inbox-count").textContent = "· Нови " + open.size;
+  for (const item of messages) {
+    const article = document.createElement("article");
+    const title = document.createElement("strong");
+    title.textContent = item.topic + " · " + new Date(item.createdAt).toLocaleString("bg-BG");
+    const body = document.createElement("p");
+    body.textContent = [item.name + " · " + item.email, item.message, "№ " + item.id].join("\n");
+    article.append(title,body);
+    const resolve = open.has(item);
+    const button = document.createElement("button");
+    button.textContent = resolve ? "Отбележи като разгледано" : "Изтрий окончателно";
+    button.onclick = async () => {
+      if (!resolve && !confirm("Да изтрия ли окончателно разгледаното съобщение?")) return;
+      try {
+        const path = "/api/admin/messages/" + encodeURIComponent(item.id);
+        await apiRequest(resolve ? path + "/resolve" : path, {method:resolve ? "PATCH" : "DELETE"});
+        await loadMessages();
+      } catch (error) { setFeedback(error.message); }
+    };
+    article.append(button);
+    list.append(article);
+  }
+  if (!messages.length) list.textContent = "Няма входящи съобщения.";
+}
+
 async function refreshAll() {
   refreshButton.disabled = true;
   try {
-    await Promise.all([loadSummary(), loadUsers(), loadListings(), loadProjects()]);
+    await Promise.all([loadSummary(), loadUsers(), loadListings(), loadProjects(), loadMessages()]);
     document.querySelectorAll(".admin-section").forEach(filterRows);
     const time = new Date().toLocaleTimeString("bg-BG", {hour:"2-digit",minute:"2-digit"});
     document.querySelector("#sync-time").textContent = "Обновено в " + time;

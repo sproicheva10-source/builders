@@ -204,3 +204,89 @@
  .score-row{gap:4px;grid-template-columns:28px 1fr minmax(14px,auto)}
  #review-order{width:100%}
 }
+
+/* Incoming inquiries and replies */
+#workspace #incoming-requests {grid-template-columns:minmax(0,1fr)}
+#workspace #incoming-requests .incoming-request {
+  min-width:0;container-type:inline-size;border-radius:20px;
+  padding:clamp(16px,2vw,28px);box-shadow:0 6px 20px #153d6908;
+}
+#incoming-requests svg {
+  width:18px;height:18px;flex:none;fill:none;stroke:currentColor;
+  stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;
+}
+.inquiry-client,.inquiry-period {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:3px 14px}
+.inquiry-avatar {
+  grid-row:span 2;display:grid;place-items:center;width:52px;height:52px;
+  font:800 18px Manrope,sans-serif;background:#e6f0fc;color:#153e70;border-radius:50%;
+}
+#workspace .inquiry-client h3 {margin:0;font:800 clamp(18px,2vw,23px)/1.3 Manrope,sans-serif;letter-spacing:-.025em}
+.inquiry-name {font-size:15px;color:#425b79;font-weight:600}
+#incoming-requests .status {display:inline-flex;align-items:center;gap:7px;padding:7px 12px}
+#incoming-requests .status::before {content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+#incoming-requests .status-sent {color:#855000;background:#fff2c7}
+.inquiry-details,.inquiry-details>* {display:flex;align-items:center;gap:7px}
+.inquiry-details {flex-wrap:wrap;gap:10px 24px;margin-top:18px;color:#4a6380;font-size:14px}
+.inquiry-details a {color:#18598a;font-weight:700;text-decoration:none}
+.inquiry-details a:hover {text-decoration:underline}
+#requests .incoming-request .request-description {
+  margin:16px 0;padding:14px 18px;border-radius:4px 12px 12px 4px;
+  border-left:3px solid #b5cfe9;background:#f5f8fc;white-space:pre-wrap;
+}
+#incoming-requests .request-meta {align-items:center;gap:16px 24px;border:0;padding:0;margin:0}
+.inquiry-period {gap:3px 10px}
+#incoming-requests .inquiry-period svg {grid-row:span 2;width:22px;height:22px;color:#356087}
+.inquiry-period strong {font-size:15px;color:#102946}
+#incoming-requests .request-actions {margin-left:auto}
+#incoming-requests .request-actions .button {min-height:44px;padding:10px 16px;box-shadow:none;font-size:14px}
+#incoming-requests .request-actions .button-primary:not(.offer-toggle):not(:only-child) {background:#e8f1fb;color:#123963;border:1px solid #d6e5f6}
+#incoming-requests .request-actions .button-outline {color:#9e3641;border:1px solid #e8cdd0}
+#incoming-requests .request-actions .button-outline:hover {background:#fff1f1}
+#incoming-requests .request-actions .offer-toggle[aria-expanded=true] {background:#102b4c;border-color:#102b4c;color:white}
+#workspace #requests .request-offer-form:not([hidden]) {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);
+  grid-template-areas:"title calendar" "price calendar" "period calendar" "controls calendar";
+  align-items:center;gap:16px clamp(20px,3vw,42px);
+  padding:clamp(18px,2vw,28px);border:1px solid #d7e5f4;border-radius:16px;
+  background:linear-gradient(120deg,#f3f8ff,#ebf2fa);scroll-margin-block:16px;
+}
+#incoming-requests .request-offer-form h3 {grid-area:title;margin:0;font-size:21px}
+#incoming-requests .offer-price {grid-area:price;position:relative}
+.offer-currency {position:absolute;right:16px;bottom:0;line-height:48px;color:#426184;font-size:18px}
+.offer-period {grid-area:period}
+#incoming-requests .request-offer-form label {display:block;font-weight:700}
+#incoming-requests .request-offer-form input:not([type=hidden]) {display:block;box-sizing:border-box;height:48px;padding:0 14px;margin:8px 0 0;border:1px solid #bcd0e5;border-radius:10px}
+#incoming-requests .request-offer-form input[type=number] {padding-right:44px}
+#incoming-requests .request-offer-form input:focus {outline:3px solid #ffca4259;border-color:#c99514}
+#incoming-requests .availability-calendar {grid-area:calendar;min-width:0;background:#fff;padding:16px;border:1px solid #d6e3f0;border-radius:14px}
+#incoming-requests .availability-calendar-heading strong {font-size:16px}
+#incoming-requests .calendar-day {min-height:34px;font-size:14px}
+#incoming-requests .calendar-day.is-range {background:#fff1c8;border-color:#ffdb7b;color:#132d50}
+#incoming-requests .calendar-day:is(.is-range-start,.is-range-end) {background:#ffca42;border-color:#efb41b;color:#071935}
+#incoming-requests .availability-calendar-weekdays,#incoming-requests .availability-calendar-status {font-size:12px}
+.offer-controls {grid-area:controls;display:flex;align-items:center;flex-wrap:wrap;gap:12px 18px}
+.offer-controls .form-feedback {width:100%}
+.offer-controls .form-feedback:empty {display:none}
+#incoming-requests .offer-controls .text-button {color:#385675}
+@media(prefers-reduced-motion:no-preference){
+  #incoming-requests .request-offer-form:not([hidden]) {animation:open-offer .25s ease-out}
+  @keyframes open-offer {from{opacity:0;transform:translateY(-8px)}}
+}
+@container (max-width:740px){
+  #workspace #requests .request-offer-form:not([hidden]) {
+    grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "price" "period" "calendar" "controls";padding:14px;
+  }
+  #incoming-requests .request-meta {align-items:flex-start;flex-direction:column}
+  #incoming-requests .request-actions {margin:0;width:100%}
+  #incoming-requests .request-card-heading {flex-wrap:wrap}
+}
+@container (max-width:480px){
+  #requests #incoming-requests .request-actions {display:grid;grid-template-columns:1fr}
+  #incoming-requests .availability-calendar {padding:8px}
+  #incoming-requests .availability-calendar-days,#incoming-requests .availability-calendar-weekdays {gap:3px}
+  #incoming-requests .offer-controls {justify-content:center}
+  #incoming-requests .offer-controls .button {width:100%;white-space:normal}
+  #incoming-requests .request-offer-form input:not([type=hidden]) {font-size:14px;padding-left:8px}
+  #incoming-requests .availability-calendar-legend {flex-wrap:wrap;font-size:12px}
+  .inquiry-avatar {width:42px;height:42px;font-size:15px}
+}

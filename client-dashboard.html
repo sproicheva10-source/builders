@@ -17,6 +17,8 @@
     <link rel="stylesheet" href="site-motion.css?v=3" />
     <link rel="stylesheet" href="confirm-exit.css?v=1" />
     <script defer src="site-motion.js?v=1"></script>
+    <link rel="stylesheet" href="noit.css" />
+    <link rel="stylesheet" href="legal-nav.css?v=1" />
   </head>
   <body data-dashboard="client" id="workspace" data-view="overview">
     <a class="skip-link" href="#main-content">Към основното съдържание</a>
@@ -155,6 +157,12 @@
             <button class="button button-primary button-small" type="submit">Запази промените</button>
             <p class="form-feedback" id="profile-feedback" role="status"></p>
           </form>
+          <div class="data-tools">
+            <a href="privacy.html">Поверителност</a>
+            <a href="cookies.html">Бисквитки и настройки</a>
+            <a href="/api/account/export" download>Изтегли моите данни (JSON)</a>
+            <button type="button" id="remove-account">Изтрий профила</button>
+          </div>
         </section>
 
         <footer class="dashboard-footer"><a href="index.html">StroiHub</a><span>Въпроси? <a href="index.html#contact">Свържи се с нас</a></span><a href="index.html#faq">Помощ и често задавани въпроси</a></footer>
@@ -237,6 +245,7 @@
           <textarea name="comment" rows="3" minlength="10" maxlength="1000" required placeholder="Сподели впечатленията си от услугата."></textarea>
         </label>
         <button class="button button-primary" type="submit">Публикувай отзив</button>
+        <small>Името и снимката ти ще се виждат публично с отзива. <a href="rules.html#reviews">Правила</a></small>
         <p class="form-feedback" id="client-review-feedback" role="status" aria-live="polite"></p>
       </form>
     </dialog>
@@ -247,6 +256,6 @@
     <script src="client-workspace.js?v=4" defer></script>
     <script src="confirm-exit.js?v=1" defer></script>
     <script src="auth-session.js?v=4"></script>
-    <script src="dashboard.js?v=security1" defer></script>
+    <script src="dashboard.js?v=noit1" defer></script>
   </body>
 </html>

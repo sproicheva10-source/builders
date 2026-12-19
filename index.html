@@ -13,10 +13,11 @@
     <link rel="stylesheet" href="ui-refresh.css?v=20261218-footer" />
     <script type="module" src="villa.js?v=12"></script>
     <link rel="stylesheet" href="availability-calendar.css?v=20261125-availability-period" />
-    <link rel="stylesheet" href="home.css?v=31" />
+    <link rel="stylesheet" href="home.css?v=noit5" />
     <link rel="stylesheet" href="site-motion.css?v=2" />
     <link rel="stylesheet" href="confirm-exit.css?v=1" />
     <script defer src="site-motion.js?v=6"></script>
+    <link rel="stylesheet" href="legal-nav.css?v=1" />
   </head>
   <body id="top" class="home-page">
     <a class="skip-link" href="#main-content">Към основното съдържание</a>
@@ -413,6 +414,11 @@
         <button type="button" class="button" id="more-profiles" aria-controls="professional-grid" hidden>Виж всички майстори</button>
       </section>
 
+      <section id="client-quotes" hidden aria-labelledby="quotes-title">
+        <h2 id="quotes-title">Отзиви за <span>майсторите</span></h2>
+        <div class="quote-strip" id="quote-strip"><div class="quote-track"></div></div>
+      </section>
+
       <section class="comparison" aria-labelledby="compare-title">
         <div>
           <h2 id="compare-title">Преди и след</h2>
@@ -441,11 +447,6 @@
             </div>
           </div>
         </div>
-      </section>
-
-      <section id="client-quotes" hidden aria-label="Отзиви от клиенти">
-        <h2>Какво споделят клиентите</h2>
-        <div class="quote-strip" tabindex="0"></div>
       </section>
 
       <div id="home-stats" hidden></div>
@@ -517,7 +518,7 @@
 
       <section class="contact-section" id="contact">
         <div class="contact-info">
-          <div class="contact-copy"><h2>Свържи се с нас</h2><p>Имаш въпрос или предложение? Изпрати ни съобщение и ще се свържем с теб.</p></div>
+          <div class="contact-copy"><h2>Свържи се с нас</h2><p>Имаш въпрос или предложение?</p></div>
           </div>
         <form class="contact-form" id="contact-form">
           <label class="contact-field"><span>Име</span><input required type="text" name="name" autocomplete="name" placeholder="Име и фамилия" /></label>
@@ -532,7 +533,7 @@
     </main>
     <footer class="site-footer">
       <div class="footer-brand"><a class="brand footer-brand-link" href="#"><span class="brand-mark" aria-hidden="true"><img src="images/logo.png" alt="" /></span><span class="footer-wordmark">Stroi<span>Hub</span></span></a></div>
-      <div class="footer-column"><a href="terms.html">Общи условия</a><a href="privacy.html">Политика за поверителност</a></div>
+      <div class="footer-column"><a href="terms.html">Общи условия</a><a href="privacy.html">Политика за поверителност</a><a href="cookies.html">Бисквитки и настройки</a><a href="rules.html">Отзиви и безопасност</a><a href="report.html">Подай сигнал</a></div>
     </footer>
     <div class="footer-bottom"><p><span>Сайтът е създаден за НЕТИТ "Джон Атанасов" 2026/2027.</span><span>Автори: Николай Гьошев и София Пройчева</span></p></div>
     <div class="auth-overlay" id="auth-overlay" hidden>
@@ -616,6 +617,7 @@
                 <div><strong>Изтриване на профила</strong><p>Профилът и свързаните с него заявки и обяви ще бъдат изтрити окончателно.</p></div>
                 <button class="account-delete-button" type="button" data-account-delete>Изтрий профила</button>
               </div>
+              <a class="button button-outline" href="/api/account/export" download>Изтегли моите данни</a>
               <p class="account-form-status" id="account-privacy-status" role="status"></p>
             </section>
             <section class="account-view" data-account-panel="requests" hidden>
@@ -664,10 +666,10 @@
     </div>
     <div class="toast" id="toast" role="status"></div>
     <script src="service-icons.js?v=20261129-service-icon-design"></script>
-    <script src="generated-avatars.js?v=20261129-profile-photo-category-match"></script>
+    <script src="generated-avatars.js?v=reviewers1"></script>
     <script src="availability-calendar.js?v=20261125-availability-period"></script>
     <script src="confirm-exit.js?v=1"></script>
     <script src="auth-session.js?v=4"></script>
-    <script src="app.js?v=security3"></script>
+    <script src="app.js?v=noit4"></script>
   </body>
 </html>
