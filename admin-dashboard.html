@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Административен профил | StroiHub</title>
     <link rel="icon" type="image/svg+xml" href="images/favicon.svg" />
-    <link rel="stylesheet" href="admin-dashboard.css?v=20261218-7" />
+    <link rel="stylesheet" href="admin-dashboard.css?v=plans1" />
     <link rel="stylesheet" href="confirm-exit.css?v=1" />
     <script src="confirm-exit.js?v=1" defer></script>
-    <script src="auth-session.js?v=4"></script>
-    <script src="admin-dashboard.js?v=noit1" defer></script>
+    <script src="auth-session.js?v=labels3"></script>
+    <script src="admin-dashboard.js?v=labels3" defer></script>
     <link rel="stylesheet" href="site-motion.css?v=3" />
     <link rel="stylesheet" href="noit.css" />
   </head>
@@ -24,6 +24,7 @@
         <button class="admin-tab" type="button" data-admin-tab="users" aria-label="Потребители"><svg class="admin-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="admin-tab-label">Потребители</span></button>
         <button class="admin-tab" type="button" data-admin-tab="listings" aria-label="Обяви"><svg class="admin-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.59 13.41 11 3.83A2 2 0 0 0 9.59 3H4a1 1 0 0 0-1 1v5.59A2 2 0 0 0 3.59 11l9.58 9.59a2 2 0 0 0 2.83 0l4.59-4.59a2 2 0 0 0 0-2.59ZM7 7h.01"/></svg><span class="admin-tab-label">Обяви</span></button>
         <button class="admin-tab" type="button" data-admin-tab="projects" aria-label="Проекти"><svg class="admin-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="admin-tab-label">Проекти</span></button>
+        <button class="admin-tab" type="button" data-admin-tab="revenue" aria-label="Приходи"><svg class="admin-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 16v-4m6 4V8m6 8V4"/></svg><span class="admin-tab-label">Приходи</span></button>
       </nav>
       <svg class="sidebar-house" viewBox="0 0 1080 840" aria-hidden="true" focusable="false">
         <defs>
@@ -52,6 +53,11 @@
     </header>
 
     <main class="dashboard-main">
+      <section data-admin-section="revenue" hidden>
+        <div class="page-heading"><h1>Абонаменти и приходи</h1></div>
+        <p>Учебна симулация за съществуващите профили. Няма получени плащания.</p>
+        <div id="revenue-report" role="status"></div>
+      </section>
       <section data-admin-section="overview">
         <div class="page-heading">
           <h1>Обзор</h1>

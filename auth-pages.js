@@ -1,9 +1,22 @@
 async function postJson(url, payload) {
-  const response = await StroiSession.request(url, {
-    method:"POST",
-    headers:{"Content-Type":"application/json"},
-    body:JSON.stringify(payload)
-  });
+  if (location.protocol === "file:") {
+    throw new Error("Страницата е отворена като файл. Отвори сайта през http://localhost:5087 и опитай отново.");
+  }
+  let response;
+  try {
+    response = await StroiSession.request(url, {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(payload)
+    });
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+    throw new Error("Връзката със StroiHub се прекъсна. Провери дали сайтът е достъпен и опитай отново.");
+  }
+  if (response.status === 404 || response.status === 405 ||
+      response.headers.get("content-type")?.includes("text/html")) {
+    throw new Error("Услугата за вход не е достъпна на този адрес. Провери адреса на сайта.");
+  }
   const result = await response.json().catch(() => ({}));
   if (url === "/api/auth/login" && response.status === 429) {
     await StroiSession.waitForLogin(authForm, response);
@@ -122,7 +135,7 @@ function validateRegistrationFields(form) {
     );
   }
 
-  for (const name of ["firstName", "lastName"]) {
+  for (const name of form.dataset.role === "company" ? ["companyName"] : ["firstName", "lastName"]) {
     const field = form.elements[name];
     field.setCustomValidity(
       !field.value || field.value.trim().length >= 2
@@ -292,7 +305,7 @@ if (authForm) {
       }
       path = "/api/auth/register";
       payload = {
-        name:`${values.get("firstName")} ${values.get("lastName")}`.trim(),
+        name:form.dataset.role === "company" ? values.get("companyName").trim() : `${values.get("firstName")} ${values.get("lastName")}`.trim(),
         email:values.get("email"),
         phone:values.get("phone"),
         city:values.get("city"),
@@ -303,14 +316,18 @@ if (authForm) {
       payload.termsAccepted = values.get("termsAccepted") === "on";
       payload.privacyAccepted = values.get("privacyAccepted") === "on";
       const profilePhoto = values.get("profilePhoto");
-      if (form.dataset.role === "professional") {
+      if (payload.role === "company") {
+        payload.companyEik = values.get("companyEik");
+        payload.representsCompany = values.has("representsCompany");
+      }
+      if (payload.role === "professional" || payload.role === "company") {
         payload.additionalCities = values.get("additionalCities");
         payload.primaryCategory = values.get("primaryCategory");
         payload.categories = values.getAll("categories");
         payload.services = values.getAll("services");
         payload.experience = Number(values.get("experience"));
         payload.profileDescription = values.get("profileDescription");
-        payload.workPreference = values.get("workPreference");
+        if (payload.role === "professional") payload.workPreference = values.get("workPreference");
         payload.professionalLink = values.get("professionalLink");
       }
       if (profilePhoto?.size > 0) {

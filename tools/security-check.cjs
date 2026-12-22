@@ -51,6 +51,8 @@ async function run(mode, catalog=false, demo=false) {
       const master=await loginAs("master@stroihub.bg","Master123!","professional");
       const customer=await loginAs("client@stroihub.bg","Client123!","client");
       await check("/api/account/incoming-requests",200,undefined,master);
+      const demoSchedule=await (await check("/api/account/calendar",200,undefined,master)).json();
+      assert.ok(demoSchedule.jobs.filter(j=>j.start.startsWith(demoSchedule.today.slice(0,7))).length>=2);
       await check("/api/account/projects",200,undefined,customer);
       await check("/api/admin/users",403,undefined,customer);
       const owner=await loginAs(admin.email,admin.password,"admin",false);
@@ -76,7 +78,12 @@ async function run(mode, catalog=false, demo=false) {
     if(catalog) {
       assert.equal(profiles.length,24);
       assert.ok(profiles.every(p=>p.isDemo && p.portfolioCount === 1 && [1,2].includes(p.reviews.length)));
-      assert.equal(profiles.flatMap(p=>p.reviews).length,36);
+      const examples=profiles.flatMap(p=>p.reviews);
+      assert.equal(examples.length,36);
+      assert.deepEqual([...new Set(examples.map(r=>r.rating))].sort(),[1,2,3,4,5]);
+      assert.ok(examples.every(r=>r.isDemo && !r.workConfirmed));
+      assert.ok(examples.some(r=>!r.demoWorkConfirmed));
+      assert.ok(examples.some(r=>r.demoWorkConfirmed && r.rating===1));
       await check(login,401,{email:"master@stroihub.bg",password:"Master123!"});
       return profiles.map(p=>p.id).sort();
     }
@@ -107,6 +114,10 @@ async function run(mode, catalog=false, demo=false) {
     const sid=cookie.split(";")[0];
     await check("/api/account",200,undefined,sid);
     await check("/api/account/session",204,undefined,sid);
+    await check("/plans.html",200);
+    await check("/api/account/plan",401);
+    await check("/api/account/plan",403,{code:"pro",revision:0},sid);
+    await check("/api/admin/revenue",403,undefined,sid);
     for (const page of ["terms","privacy","rules","report","cookies"]) await check("/"+page+".html",200);
     await check("/api/account/export",401);
     const exported = await check("/api/account/export",200,undefined,sid);
@@ -136,6 +147,106 @@ async function run(mode, catalog=false, demo=false) {
     assert.equal((await access.json()).user.role,"admin");
     await check("/api/admin/summary",200,undefined,access.headers.get("set-cookie").split(";")[0]);
     const adminSession = access.headers.get("set-cookie").split(";")[0];
+    const planPath = "/api/account/plan";
+    const seller = {...signup,role:"professional",email:"seller@example.org",categories:["Строителство"],
+      primaryCategory:"Строителство",services:["Зидария"],experience:3,workPreference:"С екип",
+      profileDescription:"Демонстрационен профил за тест на абонаменти."};
+    const sellerResponse = await check(register,200,seller);
+    const sellerId = (await sellerResponse.json()).user.id;
+    const sellerSession = sellerResponse.headers.get("set-cookie").split(";")[0];
+    const calendar="/api/account/calendar";
+    const customer=(await check(login,200,client)).headers.get("set-cookie").split(";")[0];
+    const day=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
+    const leave={start:day(4),end:day(6),off:true};
+    await check(calendar,401);
+    await check(calendar,403,leave,customer);
+    await check(calendar,400,{...leave,end:day(2)},sellerSession);
+    const readCalendar=async()=> (await check(calendar,200,undefined,sellerSession)).json();
+    const defaults=await readCalendar();
+    assert.deepEqual(defaults.weekly,[0,6]);
+    assert.equal(defaults.jobs.length,0);
+    const weekend=defaults.daysOff.find(d=>d>=defaults.today);
+    assert.ok(weekend);
+    assert.ok(defaults.daysOff.every(d=>[0,6].includes(new Date(d).getUTCDay())));
+    await check(calendar,200,{start:weekend,end:weekend,off:false},sellerSession);
+    assert.ok(!(await readCalendar()).daysOff.includes(weekend));
+    await check(calendar,400,{weekly:[8]},sellerSession);
+    await check(calendar,200,{weekly:[2,4]},sellerSession);
+    assert.deepEqual((await readCalendar()).weekly,[2,4]);
+    await check(calendar,200,{weekly:[]},sellerSession);
+    const saved=await (await check(calendar,200,leave,sellerSession)).json();
+    assert.deepEqual(saved.daysOff,[day(4),day(5),day(6)]);
+    const publicProfile=async()=> (await check("/api/professionals/"+sellerId,200)).json();
+    assert.deepEqual((await publicProfile()).busyDates,saved.daysOff);
+    const booking={professionalId:sellerId,name:"Calendar User",city:seller.city,service:"Зидария",
+      description:"Test calendar booking",preferredPeriod:day(5)+"/"+day(7)};
+    await check("/api/projects",409,booking,customer);
+    await check(calendar,200,{...leave,start:day(5),off:false},sellerSession);
+    const bookingId=(await (await check("/api/projects",200,booking,customer)).json()).id;
+    const waiting=await readCalendar();
+    assert.equal(waiting.requests[0].id,bookingId);
+    assert.equal(waiting.requests[0].start,day(5));
+    assert.equal(waiting.requests[0].end,day(7));
+    assert.equal(waiting.jobs.length,0);
+    assert.deepEqual((await publicProfile()).busyDates,[day(4)]);
+    const accepted=await fetch(origin+"/api/account/incoming-requests/"+bookingId,{
+      method:"PATCH",headers:{"X-StroiHub":"1",Cookie:sellerSession,"Content-Type":"application/json"},
+      body:JSON.stringify({status:"Прието"})
+    });
+    assert.equal(accepted.status,200);
+    await check(calendar,409,leave,sellerSession);
+    const schedule=await (await check(calendar,200,undefined,sellerSession)).json();
+    assert.equal(schedule.requests.length,0);
+    assert.deepEqual(schedule.daysOff,[day(4)]);
+    assert.equal(schedule.jobs[0].name,booking.name);
+    assert.equal(schedule.jobs[0].end,day(7));
+    assert.doesNotMatch(JSON.stringify(await publicProfile()),/Calendar User/);
+    const reviewBody={projectId:bookingId,rating:3,comment:"Test completed work",workConfirmed:true};
+    await check("/api/account/reviews",409,reviewBody,customer);
+    const complete=await fetch(origin+"/api/account/incoming-requests/"+bookingId,{
+      method:"PATCH",headers:{"X-StroiHub":"1",Cookie:sellerSession,"Content-Type":"application/json"},
+      body:JSON.stringify({status:"Приключено"})
+    });
+    assert.equal(complete.status,200);
+    await check("/api/account/reviews",403,reviewBody,sellerSession);
+    await check("/api/account/reviews",201,reviewBody,customer);
+    await check("/api/account/reviews",409,reviewBody,customer);
+    assert.equal((await publicProfile()).reviews[0].workConfirmed,true);
+    console.log("Calendar, days off, bookings and customer confirmation OK");
+    const project = {title:"Test",category:"Зидария",description:"Sample",budget:200,durationDays:2};
+    for(let i=0;i<5;i++) await check("/api/account/portfolio",200,project,sellerSession);
+    await check("/api/account/portfolio",400,project,sellerSession);
+    await check(planPath,400,{code:"business",revision:0},sellerSession);
+    await check(planPath,200,{code:"week",revision:0},sellerSession);
+    await check(planPath,409,{code:"week",revision:0},sellerSession);
+    await check(planPath,409,{code:"day",revision:1},sellerSession);
+    const active = await (await check(planPath,200,{code:"pro",revision:1,cents:1},sellerSession)).json();
+    assert.equal(active.limit,100);
+    assert.equal(active.stats.months.length,6);
+    assert.equal(Date.parse(active.boostEnd)-Date.parse(active.history[1].start),10*86400000);
+    await check(planPath,409,{code:"pro",revision:2},sellerSession);
+    await check("/api/account/portfolio",200,project,sellerSession);
+    const catalogEntry = (await (await check("/api/professionals",200)).json()).find(p=>p.id===sellerId);
+    assert.equal(catalogEntry.plan,"PRO");
+    assert.equal(catalogEntry.promoted,true);
+    assert.ok(!("demoOrders" in catalogEntry));
+    const revenue = await (await check("/api/admin/revenue",200,undefined,adminSession)).json();
+    assert.deepEqual([revenue.total,revenue.active,revenue.promoted],[1398,1,1]);
+    const cancel = {code:"cancel",revision:active.revision};
+    await check(planPath,403,cancel,adminSession);
+    const free = await (await check(planPath,200,cancel,sellerSession)).json();
+    assert.deepEqual([free.plan,free.limit,free.projects,free.stats],["Free",5,6,null]);
+    assert.ok(free.history[0].cancelledAt);
+    assert.equal(free.boostEnd,active.history[1].boostEnd);
+    await check(planPath,409,cancel,sellerSession);
+    await check("/api/account/portfolio",400,project,sellerSession);
+    const after = await (await check("/api/admin/revenue",200,undefined,adminSession)).json();
+    assert.deepEqual([after.total,after.active,after.promoted],[1398,0,1]);
+    const renewed = await (await check(planPath,200,{code:"pro",revision:free.revision},sellerSession)).json();
+    assert.equal(renewed.plan,"PRO");
+    await check(planPath,409,cancel,sellerSession);
+    console.log("Cancellation, preserved projects and separate promotion, reactivation OK");
+    console.log("Plan permissions, portfolio limits, promotion, duplicate orders and demo revenue OK");
     const inbox = async () => (await check("/api/admin/messages",200,undefined,adminSession)).json();
     assert.ok((await inbox()).some(m => m.id === receipt.id && m.message.includes(report.details)));
     assert.ok((await inbox()).some(m => m.message === "Demo message"));

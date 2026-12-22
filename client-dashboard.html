@@ -10,12 +10,12 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="dashboard.css?v=20261129-profile-photo-both-roles" />
-    <link rel="stylesheet" href="ui-refresh.css?v=20261217-selects" />
+    <link rel="stylesheet" href="ui-refresh.css?v=confirm1" />
     <link rel="stylesheet" href="availability-calendar.css?v=20261125-availability-period" />
     <link rel="stylesheet" href="account.css?v=3" />
     <link rel="stylesheet" href="client-workspace.css?v=8" />
     <link rel="stylesheet" href="site-motion.css?v=3" />
-    <link rel="stylesheet" href="confirm-exit.css?v=1" />
+    <link rel="stylesheet" href="confirm-exit.css?v=account-delete2" />
     <script defer src="site-motion.js?v=1"></script>
     <link rel="stylesheet" href="noit.css" />
     <link rel="stylesheet" href="legal-nav.css?v=1" />
@@ -161,7 +161,10 @@
             <a href="privacy.html">Поверителност</a>
             <a href="cookies.html">Бисквитки и настройки</a>
             <a href="/api/account/export" download>Изтегли моите данни (JSON)</a>
-            <button type="button" id="remove-account">Изтрий профила</button>
+            <button type="button" id="remove-account" aria-haspopup="dialog">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/></svg>
+              Изтрий профила
+            </button>
           </div>
         </section>
 
@@ -244,6 +247,7 @@
         <label>Твоят отзив
           <textarea name="comment" rows="3" minlength="10" maxlength="1000" required placeholder="Сподели впечатленията си от услугата."></textarea>
         </label>
+        <label class="confirm-work"><input type="checkbox" name="workConfirmed" />Потвърждавам, че услугата беше извършена.</label>
         <button class="button button-primary" type="submit">Публикувай отзив</button>
         <small>Името и снимката ти ще се виждат публично с отзива. <a href="rules.html#reviews">Правила</a></small>
         <p class="form-feedback" id="client-review-feedback" role="status" aria-live="polite"></p>
@@ -254,8 +258,9 @@
     <script src="availability-calendar.js?v=20261125-availability-period" defer></script>
     <script src="generated-avatars.js?v=20261129-generated-professional-photos" defer></script>
     <script src="client-workspace.js?v=4" defer></script>
-    <script src="confirm-exit.js?v=1" defer></script>
-    <script src="auth-session.js?v=4"></script>
-    <script src="dashboard.js?v=noit1" defer></script>
+    <script src="confirm-exit.js?v=account-delete2" defer></script>
+    <script src="auth-session.js?v=labels3"></script>
+    <script src="work-confirmation.js?v=labels3" defer></script>
+    <script src="dashboard.js?v=labels3" defer></script>
   </body>
 </html>

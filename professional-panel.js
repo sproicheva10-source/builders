@@ -45,6 +45,7 @@ const professionalWorkspace = (() => {
   }
 
   function showRecent(requests) {
+    workCalendar.syncRequests(requests);
     const list = get("#recent-list");
     const sorted = [...requests].sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
     for (const queue of ["new","offer","active"]) {
@@ -74,6 +75,39 @@ const professionalWorkspace = (() => {
     }
   }
 
+  async function loadStatistics() {
+    const panel = get("#statistics-content");
+    if (!StroiSession.user()) {
+      panel.innerHTML = '<a href="login.html">Влез в профила си, за да видиш статистиката.</a>';
+      return;
+    }
+    panel.textContent = "Зареждане…";
+    try {
+      const response = await StroiSession.request("/api/account/plan");
+      if (!response.ok) throw new Error();
+      const {stats, role} = await response.json();
+      if (!stats) {
+        panel.innerHTML = `<p>Запитванията по месеци и броят на клиентите, които са те добавили в любими, са достъпни с ${role === "company" ? "BUSINESS" : "PRO"}.</p>
+          <a class="button button-primary" href="plans.html">Виж абонаментите</a>`;
+        return;
+      }
+      const total = stats.months.reduce((sum,month) => sum + month.count,0);
+      const max = Math.max(1,...stats.months.map(month => month.count));
+      panel.innerHTML = `<dl class="stats-totals">
+        <div><dt>Запитвания за 6 месеца</dt><dd>${total}</dd></div>
+        <div><dt>Добавяния в любими към момента</dt><dd>${stats.favorites}</dd></div>
+      </dl>
+      <h3>Запитвания по месеци</h3>
+      <div class="request-chart">${stats.months.map(month => {
+        const label = new Date(month.start).toLocaleString("bg-BG",{month:"short",timeZone:"UTC"});
+        return `<div><b>${month.count}</b><i style="height:${3+120*month.count/max}px"></i>${label}</div>`;
+      }).join("")}</div>
+      <p>${total ? "В златисто е текущият месец." : "Все още няма запитвания за този период."}</p>`;
+    } catch {
+      panel.textContent = "Не успяхме да заредим статистиката. Опитай отново.";
+    }
+  }
+
   let pendingRequest;
   function route() {
     const current = [...nav.children].find(a => a.hash === location.hash) || nav.firstElementChild;
@@ -86,6 +120,11 @@ const professionalWorkspace = (() => {
       else link.removeAttribute("aria-current");
     }
     document.body.dataset.view = current.hash.slice(1);
+    if (document.body.classList.contains("demo-preview")) {
+      get(".pro-heading h1").textContent = current.hash === "#profile-settings" ? "Лични данни" : "Панел на майстора";
+    }
+    if (current.hash === "#calendar") void workCalendar.open();
+    if (current.hash === "#statistics") void loadStatistics();
     if (location.hash === "#main-content") return;
     window.scrollTo({top:0,behavior:"instant"});
     if (pendingRequest && current.hash === "#requests") {
@@ -100,7 +139,10 @@ const professionalWorkspace = (() => {
   }
 
   function init(preview) {
-    const shortNames = {"#requests":"Заявки", "#portfolio":"Проекти", "#profile-settings":"Профил"};
+    if (preview || new URLSearchParams(location.search).get("timing") === "demo") {
+      import("./timing-preview.js?v=profile3").then(module => module.setupProfile());
+    }
+    const shortNames = {"#calendar":"График", "#requests":"Заявки", "#portfolio":"Проекти", "#profile-settings":"Профил", "#statistics":"Анализ"};
     const compact = matchMedia("(max-width: 700px)");
     const fold = get("#fold-nav");
     fold.onclick = () => {
@@ -133,13 +175,15 @@ const professionalWorkspace = (() => {
       };
     });
     if (preview) {
-      get(".pro-heading h1").textContent = "Панел на майстора";
       get("#public-profile-menu-link").hidden = true;
       get(".dashboard-footer").before(get(".preview-notice"));
       get("#recent-list").replaceChildren(
         createTextElement("p","","Влез в профила си, за да видиш запитванията на клиентите и да изпратиш оферта."),
         Object.assign(createTextElement("a","button button-primary","Вход в профила"), {href:"login.html"}));
-      get("#profile-settings").append(createTextElement("p","empty-copy","Влез в профила си, за да редактираш личните си данни."));
+      get("#profile-settings .section-title").innerHTML = `
+        <span class="demo-initials" aria-hidden="true">ГД</span>
+        <div><h2>Георги Димитров</h2><p>Промените важат само в този браузър.</p></div>
+        <a class="button button-primary" href="login.html">Вход за редакция</a>`;
       get(".feedback-layout").hidden = true;
       get("#feedback-empty").hidden = false;
       get("#feedback-empty h3").textContent = "Какво споделят клиентите ти?";
@@ -155,5 +199,58 @@ const professionalWorkspace = (() => {
     }
     route();
   }
-  return {init,queueFor,applyFilter,showRecent,serviceMark,icon};
+  function loadCompanyDetails(user) {
+    const form = get("#professional-profile-form");
+    const description = form.elements.description;
+    if (!description) return;
+    if (!description.value && !description.dataset.edited) description.value = user.profileDescription || "";
+    document.querySelectorAll("[data-company-eik]").forEach(node => {
+      node.textContent = user.companyEik || "не е посочен";
+    });
+    get("#company-category").textContent = user.primaryCategory || "Фирмен профил";
+  }
+
+  function setupCompany(user) {
+    document.body.classList.add("company-panel");
+    document.title = "Фирмен панел · StroiHub";
+    get(".header-user-copy small").textContent = "Фирмен профил";
+    get('#pro-nav a[href="#profile-settings"]').lastChild.textContent = "Фирмени данни";
+    get(".pro-heading h1").innerHTML = '<span data-user-name></span>';
+    get(".pro-heading h1").insertAdjacentHTML("afterend",
+      '<div class="company-meta"><span id="company-category"></span><span>ЕИК <b data-company-eik></b></span></div>');
+    const identity = document.createElement("div");
+    identity.className = "company-identity";
+    get(".pro-heading").prepend(identity);
+    identity.append(get(".pro-heading h1"), get(".company-meta"));
+    get(".work-summary h2").textContent = "Дейност на фирмата";
+    get(".pro-links h2").textContent = "Фирмен профил";
+    get('.pro-links a[href="#services"] span').firstChild.textContent = "Услуги на фирмата";
+    get(".work-summary>svg").innerHTML = `
+      <path stroke-dasharray="4 6" d="M12 36h430M12 114h430M12 200h430M60 14v210M230 14v210M397 14v210"/>
+      <path fill="#12395a" d="M51 200V98h113V37h130v36h79v127Z"/>
+      <path stroke="#ffce59" stroke-width="2.5" d="M36 201h374M48 98h116V36h130v37h84"/>
+      <path d="M164 98v102M294 73v127M181 36v164M276 36v164M213 200v-35h31v35M228 165v35M197 158h63M76 98V86h55v12M313 73V61h43v12"/>
+      <g stroke-width="10" stroke-dasharray="14 8">
+        <path d="M70 119h77m-77 25h77m-77 25h77M192 59h80m-80 22h80m-80 22h80m-80 22h80M316 96h37m-37 25h37m-37 25h37m-37 25h37"/>
+        <path stroke="#ffce59" d="M92 144h14m108-63h36m-58 44h14m132 21h14"/>
+      </g>
+      <path d="M45 215h337m-290-6-12 12m243-12-12 12M397 34v167m-6-121 12-10m-12 133 12-10"/>`;
+    const form = get("#professional-profile-form");
+    get("#profile-settings h2").lastChild.textContent = "Фирмени данни и настройки";
+    form.elements.name.parentElement.firstChild.textContent = "Наименование на фирмата";
+    form.elements.name.autocomplete = "organization";
+    form.elements.name.minLength = 2;
+    get('label[for="professional-profile-photo-input"]').textContent = "Избери лого";
+    form.querySelector(".notification-title").before(get("#company-settings").content.cloneNode(true));
+    const description = form.elements.description;
+    description.addEventListener("input", () => { description.dataset.edited = "true"; });
+    loadCompanyDetails(user);
+  }
+  function showRequest(id) {
+    filter = "all";
+    applyFilter();
+    pendingRequest = id;
+    location.hash = "requests";
+  }
+  return {showRequest,init,queueFor,applyFilter,showRecent,serviceMark,icon,setupCompany,loadCompanyDetails};
 })();

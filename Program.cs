@@ -96,7 +96,7 @@ if (hostedDemo)
     EnsureDemoProjects(sample);
     sample.Projects.Single().ProfessionalId = sample.Users.Single(u => u.Email == "master@stroihub.bg").Id;
     sample.Users.Add(new User { Id = Guid.NewGuid().ToString("N"), Email = "admin@stroihub.bg",
-        Name = "Демо администратор", Role = "admin", CreatedAt = DateTimeOffset.UtcNow });
+        Name = "Тестов администратор", Role = "admin", CreatedAt = DateTimeOffset.UtcNow });
     samplePasswords["client@stroihub.bg"] = sample.Users.Single(u => u.Role == "client").Password;
     samplePasswords["master@stroihub.bg"] = HashPassword("Master123!");
     samplePasswords["admin@stroihub.bg"] = "v2.jQi7oo8FZ/BWPMWUkTlgRA==.2NKusGnjcSM2eeNY11WhQSDzXQZ0ZjuRvvVUbp3OZYk=";
@@ -130,7 +130,11 @@ WebSecurity.Configure(app, sessions);
 app.MapPost("/api/auth/register", (RegisterRequest request, HttpRequest httpRequest) =>
 {
     var data = liveData;
-    var isProfessional = request.Role == "professional";
+    var isProfessional = request.Role is "professional" or "company";
+    if (request.Role == "company" && (request.Name?.Trim().Length is null or < 2 ||
+        request.CompanyEik is not { Length: 9 } || !request.CompanyEik.All(char.IsAsciiDigit) ||
+        !request.RepresentsCompany))
+        return Results.BadRequest(new { message = "Въведи име и 9-цифрен ЕИК и потвърди, че представляваш фирмата." });
     if (!IsValidEmail(request.Email) || ReservedEmail(request.Email.Trim().ToLowerInvariant()))
         return Results.BadRequest(new { message = "Въведи валиден имейл адрес с домейн, например name@example.com." });
     if (request.Password is null || !IsValidPassword(request.Password))
@@ -159,7 +163,7 @@ app.MapPost("/api/auth/register", (RegisterRequest request, HttpRequest httpRequ
              request.Experience is null or < 0 or > 70 ||
              string.IsNullOrWhiteSpace(request.ProfileDescription) ||
              request.ProfileDescription.Trim().Length is < 20 or > 600 ||
-             request.WorkPreference is not ("Самостоятелно" or "С екип") ||
+             (request.Role == "professional" && request.WorkPreference is not ("Самостоятелно" or "С екип")) ||
              (request.ProfessionalLink?.Trim().Length ?? 0) > 500 ||
              (!string.IsNullOrWhiteSpace(request.ProfessionalLink) &&
               (!Uri.TryCreate(request.ProfessionalLink, UriKind.Absolute, out var professionalUri) ||
@@ -177,6 +181,7 @@ app.MapPost("/api/auth/register", (RegisterRequest request, HttpRequest httpRequ
         {
             Id = Guid.NewGuid().ToString("N"),
             Name = request.Name.Trim(),
+            CompanyEik = request.Role == "company" ? request.CompanyEik : null,
             Email = email,
             Password = HashPassword(request.Password),
             Role = request.Role!,
@@ -187,7 +192,7 @@ app.MapPost("/api/auth/register", (RegisterRequest request, HttpRequest httpRequ
             PrimaryCategory = request.PrimaryCategory?.Trim() ?? "",
             Categories = request.Categories ?? [],
             Services = request.Services ?? [],
-            WorkPreference = request.WorkPreference?.Trim() ?? "",
+            WorkPreference = request.Role == "professional" ? request.WorkPreference!.Trim() : "",
             ProfessionalLink = request.ProfessionalLink?.Trim() ?? "",
             ProfilePhoto = request.ProfilePhoto ?? "",
             TermsAcceptedAt = request.TermsAccepted ? DateTimeOffset.UtcNow : null,
@@ -213,6 +218,59 @@ app.MapPost("/api/auth/register", (RegisterRequest request, HttpRequest httpRequ
         SaveData(dbFactory, data);
         sessions.Start(httpRequest, user, false);
         return LoginResult(user);
+    }
+});
+
+app.MapGet("/api/account/calendar", (HttpRequest request) =>
+{
+    var userId = sessions.Get(request);
+    if (userId is null) return Results.Unauthorized();
+    var data = sessions.DataFor(request, liveData);
+    lock (dataLock)
+    {
+        var user = data.Users.FirstOrDefault(u => u.Id == userId);
+        if (user is null || user.Role is not ("professional" or "company")) return Results.StatusCode(403);
+        return Results.Ok(CalendarView(data, user));
+    }
+});
+
+app.MapPost("/api/account/calendar", (HttpRequest request, CalendarChange change) =>
+{
+    var userId = sessions.Get(request);
+    if (userId is null) return Results.Unauthorized();
+    var data = sessions.DataFor(request, liveData);
+    lock (dataLock)
+    {
+        var user = data.Users.FirstOrDefault(u => u.Id == userId);
+        if (user is null || user.Role is not ("professional" or "company")) return Results.StatusCode(403);
+        var rules = CalendarRules.Read(user);
+        if (change.Weekly is not null)
+        {
+            if (change.Weekly.Length > 7 || change.Weekly.Any(day => day is < 0 or > 6) || change.Off is not null)
+                return Results.BadRequest(new { message = "Избери валидни дни от седмицата." });
+            rules.Weekly = change.Weekly.ToHashSet();
+        }
+        else
+        {
+            if (change.Off is null || change.Start < DateOnly.FromDateTime(DateTime.Today) ||
+                change.End < change.Start || change.End > GetLatestSelectableDate())
+                return Results.BadRequest(new { message = "Избери валиден период от днес до края на разрешения срок." });
+            if (change.Off.Value && CalendarJobs(data, user).Any(job => job.Start <= change.End && job.End >= change.Start))
+                return Results.Conflict(new { message = "В периода има уговорка с клиент. Избери други дни." });
+
+            for (var date = change.Start; date <= change.End; date = date.AddDays(1))
+            {
+                rules.Off.Remove(date);
+                rules.Working.Remove(date);
+                if (change.Off.Value) rules.Off.Add(date);
+                else if (rules.Weekly.Contains((int)date.DayOfWeek)) rules.Working.Add(date);
+            }
+        }
+        var previous = user.DaysOff;
+        user.DaysOff = JsonSerializer.Serialize(rules);
+        try { SaveData(dbFactory, data); }
+        catch { user.DaysOff = previous; throw; }
+        return Results.Ok(CalendarView(data, user));
     }
 });
 
@@ -372,6 +430,8 @@ app.MapPost("/api/account/portfolio", (HttpRequest httpRequest, PortfolioRequest
         if (!data.Listings.Any(listing => listing.UserId == userId &&
             string.Equals(listing.Service, request.Category.Trim(), StringComparison.Ordinal)))
             return Results.BadRequest(new { message = "Избери услуга, която вече си добавил." });
+        if (data.PortfolioProjects.Count(p => p.UserId == userId) >= Plans.State(user).Limit)
+            return Results.BadRequest(new { message = "Достигна лимита на портфолиото. Виж „Моят абонамент“ за повече места." });
         var project = new PortfolioProject
         {
             Id = Guid.NewGuid().ToString("N"),
@@ -503,6 +563,29 @@ app.MapPost("/api/auth/logout", (HttpRequest httpRequest) =>
 
 app.MapGet("/api/account/session", () => Results.NoContent());
 
+app.MapGet("/api/plans", () => Results.Ok(Plans.Offers));
+
+IResult ManagePlan(HttpRequest request, PlanChoice? choice)
+{
+    var data = sessions.DataFor(request, liveData);
+    lock (dataLock)
+    {
+        var user = data.Users.FirstOrDefault(u => u.Id == sessions.Get(request));
+        if (user?.Role is not ("professional" or "company")) return Results.StatusCode(403);
+        if (choice == null) return Results.Ok(Plans.Account(user, data));
+        return Plans.Change(user, choice, data, () => SaveData(dbFactory, data));
+    }
+}
+
+app.MapGet("/api/account/plan", (HttpRequest request) => ManagePlan(request, null));
+app.MapPost("/api/account/plan", (HttpRequest request, PlanChoice choice) => ManagePlan(request, choice));
+app.MapGet("/api/admin/revenue", (HttpRequest request) =>
+{
+    var data = sessions.DataFor(request, liveData);
+    if (!IsAdminUser(data, sessions, dataLock, request)) return Results.StatusCode(403);
+    lock (dataLock) return Results.Ok(Plans.Report(data));
+});
+
 app.MapGet("/api/account", (HttpRequest httpRequest) =>
 {
     var data = sessions.DataFor(httpRequest, liveData);
@@ -512,7 +595,7 @@ app.MapGet("/api/account", (HttpRequest httpRequest) =>
     {
         var user = data.Users.FirstOrDefault(candidate => candidate.Id == userId);
         if (user is null) return Results.NotFound(new { message = "Профилът не е намерен." });
-        return Results.Ok(new { user = new { user.Id, user.Name, user.Email, user.Role, user.Phone, user.City, user.ProfilePhoto, user.ProfileDescription, user.Experience, isDemoSession = data is SampleData } });
+        return Results.Ok(new { user = new { user.Id, user.Name, user.Email, user.Role, user.Phone, user.City, user.ProfilePhoto, user.ProfileDescription, user.Experience, user.CompanyEik, user.PrimaryCategory, isDemoSession = data is SampleData } });
     }
 });
 
@@ -553,7 +636,7 @@ app.MapPut("/api/account", (HttpRequest httpRequest, AccountUpdateRequest reques
         if (request.Experience is not null) user.Experience = request.Experience.Value;
         if (request.ProfilePhoto is not null) user.ProfilePhoto = request.ProfilePhoto.Trim();
         SaveData(dbFactory, data);
-        return Results.Ok(new { user = new { user.Id, user.Name, user.Email, user.Role, user.Phone, user.City, user.ProfilePhoto, user.ProfileDescription, user.Experience, isDemoSession = data is SampleData } });
+        return Results.Ok(new { user = new { user.Id, user.Name, user.Email, user.Role, user.Phone, user.City, user.ProfilePhoto, user.ProfileDescription, user.Experience, user.CompanyEik, user.PrimaryCategory, isDemoSession = data is SampleData } });
     }
 });
 
@@ -566,6 +649,7 @@ app.MapGet("/api/professionals", (HttpRequest httpRequest, string? service, stri
             .Where(user => user.Role is "professional" or "company")
             .Select(user =>
             {
+                var membership = Plans.State(user);
                 var listings = data.Listings
                     .Where(listing => listing.UserId == user.Id)
                     .ToArray();
@@ -587,6 +671,7 @@ app.MapGet("/api/professionals", (HttpRequest httpRequest, string? service, stri
                     id = user.Id,
                     name = user.Name,
                     role = user.Role,
+                    plan = membership.Plan?.Name, promoted = membership.BoostEnd != null,
                     profilePhoto = user.ProfilePhoto,
                     isDemo = IsDemoProfessional(user),
                     service = string.Join(" · ", services),
@@ -645,7 +730,7 @@ app.MapGet("/api/professionals/{userId}", (HttpRequest httpRequest, string userI
                 project.CreatedAt
             })
             .ToList();
-        return Results.Ok(new { id = user.Id, name = user.Name, role = user.Role, isDemo = IsDemoProfessional(user), city = user.City, cities = GetProfessionalCities(user, professionalListings), busyDates = GetProfessionalBusyDates(data, user).Select(date => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ToList(), region = user.Region, additionalCities = user.AdditionalCities, description = user.ProfileDescription, experience = user.Experience, primaryCategory = user.PrimaryCategory, categories = user.Categories, services = user.Services, workPreference = user.WorkPreference, professionalLink = user.ProfessionalLink, profilePhoto = user.ProfilePhoto, portfolioPhotos = user.PortfolioPhotos, reviews = GetProfileReviews(data, user), listings, portfolio });
+        return Results.Ok(new { id = user.Id, name = user.Name, role = user.Role, companyEik = user.CompanyEik, plan = Plans.State(user).Plan?.Name, isDemo = IsDemoProfessional(user), city = user.City, cities = GetProfessionalCities(user, professionalListings), busyDates = GetProfessionalBusyDates(data, user).Select(date => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ToList(), region = user.Region, additionalCities = user.AdditionalCities, description = user.ProfileDescription, experience = user.Experience, primaryCategory = user.PrimaryCategory, categories = user.Categories, services = user.Services, workPreference = user.Role == "company" ? "" : user.WorkPreference, professionalLink = user.ProfessionalLink, profilePhoto = user.ProfilePhoto, portfolioPhotos = user.PortfolioPhotos, reviews = GetProfileReviews(data, user), listings, portfolio });
     }
 });
 
@@ -662,7 +747,7 @@ app.MapGet("/api/account/export", (HttpRequest request) =>
         {
             exportedAt = DateTimeOffset.UtcNow,
             profile = new {
-                u.Id, u.Name, u.Email, u.Phone, u.Role, u.Region, u.City, u.AdditionalCities,
+                u.Id, u.Name, u.Email, u.Phone, u.Role, u.CompanyEik, u.DaysOff, u.DemoOrders, u.Region, u.City, u.AdditionalCities,
                 u.ProfileDescription, u.Experience, u.PrimaryCategory, u.Categories, u.Services,
                 u.WorkPreference, u.ProfessionalLink, u.ProfilePhoto, u.PortfolioPhotos,
                 u.TermsAcceptedAt, u.PrivacyAcceptedAt, u.CreatedAt
@@ -811,6 +896,9 @@ app.MapPost("/api/account/reviews", (HttpRequest httpRequest, ReviewRequest requ
             ProjectId = project.Id,
             ProfessionalId = project.ProfessionalId,
             ReviewerId = userId,
+            WorkConfirmed = request.WorkConfirmed && data is not SampleData && !project.Id.StartsWith("demo-", StringComparison.Ordinal) &&
+                data.Users.Any(u => u.Id == userId && !DemoEmail(u.Email)) &&
+                data.Users.Any(u => u.Id == project.ProfessionalId && !DemoEmail(u.Email)),
             Rating = request.Rating,
             Comment = request.Comment.Trim(),
             CreatedAt = DateTimeOffset.UtcNow
@@ -1117,7 +1205,7 @@ app.MapPost("/api/contact", async (ContactRequest request, IConfiguration config
     if (data is SampleData)
         return Results.Ok(new { message = "Тестово съобщение само в тази сесия. Не е изпратено до екипа." });
     if (demoMode || hostedDemo || seedCatalog)
-        return Results.Ok(new { message = "Съобщението е записано за преглед в административния панел. Демо режимът не изпраща имейл." });
+        return Results.Ok(new { message = "Съобщението е записано за преглед в административния панел. В този режим не се изпраща имейл." });
     var smtpHost = configuration["STROIHUB_SMTP_HOST"];
     var smtpFrom = configuration["STROIHUB_SMTP_FROM"];
     var smtpUser = configuration["STROIHUB_SMTP_USER"];
@@ -1392,7 +1480,7 @@ app.MapFallback(async (HttpContext context) =>
 app.Run();
 
 static IResult LoginResult(User user, bool isDemoSession = false) =>
-    Results.Ok(new { user = new { user.Id, user.Name, user.Email, user.Role, user.Phone, user.City, user.ProfilePhoto, isDemoSession } });
+    Results.Ok(new { user = new { user.Id, user.Name, user.Email, user.Role, user.Phone, user.City, user.ProfilePhoto, user.CompanyEik, user.PrimaryCategory, isDemoSession } });
 
 static IResult InvalidLogin() =>
     Results.Json(new { message = "Невалидни данни за вход. Провери имейла, паролата и кода, ако е необходим." }, statusCode:401);
@@ -1565,7 +1653,9 @@ static PublishedReview[] GetPublishedReviews(AppData data, string professionalId
                     review.CreatedAt,
                     IsDemoReview(review),
                     project?.Service ?? "",
-                    project?.City ?? "");
+                    project?.City ?? "",
+                    review.WorkConfirmed && !IsDemoReview(review) && project?.Status == "Приключено" &&
+                        project.UserId == reviewer.Id && project.ProfessionalId == professionalId);
         })
         .Where(review => review is not null)
         .Select(review => review!)
@@ -1589,49 +1679,50 @@ static PublishedReview[] GetDemoReviews(User professional)
 
     DemoReviewSeed[] samples = number switch
     {
-        1 => [new("Ралица Тодорова", 5, "Боядиса хола за два дни. Покри паркета и не остана нито капка боя по него."),
-              new("Борис Колев", 4, "Помогна ни да изберем нюанс за спалнята. Наложи се още една ръка боя и приключихме ден по-късно.")],
-        2 => [new("Никола Маринов", 5, "След шпакловката дори на странична светлина не личат старите пукнатини в коридора.")],
+        1 => [new("Ралица Тодорова", 5, "Боядиса хола за два дни. Покри паркета и не остана нито капка боя по него.", true),
+              new("Борис Колев", 2, "Цветът стана както го искахме, но останаха петна по паркета. Наложи се да ги чистим сами.", true)],
+        2 => [new("Никола Маринов", 3, "Стените са гладки, но на две места около вратата личат ръбове. Върна се да ги оправи след седмица.", true)],
         3 => [new("Елена Петрова", 5, "Направи две проби на стената, за да видим как стои мазилката на дневна светлина."),
-              new("Виктор Илиев", 5, "Текстурата зад телевизора стана точно като на мострата.")],
-        4 => [new("Мартин Георгиев", 5, "Откри защо пада предпазителят в кухнята и смени повредения кабел още същия ден.")],
-        5 => [new("Десислава Николова", 5, "Монтира трите лампи над острова на еднаква височина. Вечер светлината е много приятна."),
+              new("Виктор Илиев", 1, "Мазилката в хола се напука още първата седмица. Изпратих снимки, но не получих отговор.", true)],
+        4 => [new("Мартин Георгиев", 5, "Откри защо пада предпазителят в кухнята и смени повредения кабел още същия ден.", true)],
+        5 => [new("Десислава Николова", 5, "Монтира трите лампи над острова на еднаква височина. Вечер светлината е много приятна.", true),
               new("Пламен Стоянов", 4, "Дойде малко по-късно, но се обади предварително. Монтира аплиците и провери всички ключове.")],
-        6 => [new("Силвия Димова", 5, "Смени старите контакти в детската стая, без да нарани тапетите.")],
-        7 => [new("Виктор Илиев", 5, "Подмени тръбите под мивката. След седмица ползване шкафът е напълно сух."),
-              new("Анна Христова", 5, "Обясни кои тръби трябва да сменим и кои можем да запазим. Платих точно уговорената сума.")],
+        6 => [new("Силвия Димова", 2, "Контактите бяха сменени, но рамките останаха накриво и около тях имаше отчупена мазилка.", true)],
+        7 => [new("Виктор Илиев", 5, "Подмени тръбите под мивката. След седмица ползване шкафът е напълно сух.", true),
+              new("Анна Христова", 3, "Тръбите вече не текат. Цената обаче се оказа по-висока от уговорената и го разбрах чак накрая.", true)],
         8 => [new("Борис Колев", 4, "Наложи се да купим друг сифон, но до вечерта мивката и смесителят бяха монтирани.")],
-        9 => [new("Мира Василева", 5, "Отпуши канала в банята и вече водата се оттича веднага."),
-              new("Явор Попов", 5, "Дойде в събота за запушената кухненска мивка. Почисти и сифона, преди да си тръгне.")],
-        10 => [new("Калина Ангелова", 5, "Сглоби гардероба и регулира пантите. Вратите се затварят тихо и няма разминаване.")],
-        11 => [new("Румен Николов", 5, "Монтира четири интериорни врати. Нито една не опира в новия под."),
-               new("Надя Павлова", 4, "Изчакахме допълнителен перваз за едната врата. Върна се веднага след доставката и я довърши.")],
-        12 => [new("Ваня Димитрова", 5, "Кухнята е с крив ъгъл, но плотът прилепна плътно до стената. Всички чекмеджета се движат леко.")],
-        13 => [new("Иван Недев", 5, "Иззида преградната стена и остави точния отвор за касата на вратата."),
-               new("Марина Атанасова", 5, "Възстанови падналия участък от зида в двора със запазените стари тухли.")],
-        14 => [new("Асен Петков", 4, "Изместихме бетонирането заради дъжда. Площадката пред гаража стана равна и без локви.")],
-        15 => [new("Дарина Йорданова", 5, "Преди изливането на основите за пристройката премерихме заедно всички размери по проекта."),
-               new("Петър Илиев", 5, "Организира доставката на бетона за основите и ми изпращаше снимки на всеки етап.")],
-        16 => [new("Теодора Иванова", 5, "Фугите в банята са равни, а водата се събира при сифона. Много добре оформи нишата за шампоаните.")],
-        17 => [new("Нина Костова", 5, "Ламинатът в двете стаи е подреден в една посока. Преходът при вратата почти не се забелязва."),
-               new("Андрей Петров", 4, "Трябваше да вземем още един пакет ламинат. Сложи и первазите в рамките на деня.")],
-        18 => [new("Емил Христов", 5, "Скри тръбите в кутия от гипсокартон и остави удобен отвор за достъп до водомерите.")],
-        19 => [new("Росица Михайлова", 5, "След смяната на дограмата в спалнята шумът от булеварда намаля осезаемо."),
+        9 => [new("Мира Василева", 5, "Отпуши канала в банята и вече водата се оттича веднага.", true),
+              new("Явор Попов", 2, "Водата се оттичаше добре само два дни. После се наложи повторно отпушване.", true)],
+        10 => [new("Калина Ангелова", 1, "След монтажа едната врата на гардероба не се затваряше. Изчаках две уговорени посещения за поправка, но никой не дойде.")],
+        11 => [new("Румен Николов", 5, "Монтира четири интериорни врати. Нито една не опира в новия под.", true),
+               new("Надя Павлова", 4, "Изчакахме допълнителен перваз за едната врата. Върна се веднага след доставката и я довърши.", true)],
+        12 => [new("Ваня Димитрова", 3, "Плотът пасна добре, но две от чекмеджетата заяждаха. Регулираха ги при второ посещение.")],
+        13 => [new("Иван Недев", 5, "Иззида преградната стена и остави точния отвор за касата на вратата.", true),
+               new("Марина Атанасова", 2, "Зидът е готов, но горният ред е видимо неравен. Наложи се да търся друг човек за поправка.", true)],
+        14 => [new("Асен Петков", 4, "Изместихме бетонирането заради дъжда. Площадката пред гаража стана равна и без локви.", true)],
+        15 => [new("Дарина Йорданова", 5, "Преди изливането на основите за пристройката премерихме заедно всички размери по проекта.", true),
+               new("Петър Илиев", 4, "Основите са готови и съм доволен от работата. Щеше да е полезно да знам по-рано за промяната в графика.", true)],
+        16 => [new("Теодора Иванова", 3, "Плочките са подредени добре, но около сифона остава малка локва след къпане.", true)],
+        17 => [new("Нина Костова", 5, "Ламинатът в двете стаи е подреден в една посока. Преходът при вратата почти не се забелязва.", true),
+               new("Андрей Петров", 1, "Ламинатът се надигна до вратата след седмица. Уговорихме оглед, но майсторът не дойде.", true)],
+        18 => [new("Емил Христов", 4, "Кутията за тръбите стана добре. Поисках по-голям отвор за водомерите и го коригира още същия ден.")],
+        19 => [new("Росица Михайлова", 2, "След смяната на дограмата още духа от долния ъгъл. Чакам да се върнат за регулиране.", true),
                new("Димо Русев", 5, "Монтира новия прозорец в кухнята и прибра старата рамка за извозване.")],
-        20 => [new("Снежана Тодорова", 4, "Остъкляването отне ден повече от предвиденото. След първия силен дъжд терасата остана суха.")],
-        21 => [new("Христина Колева", 5, "Комарниците прилягат плътно. Показа ми как да ги свалям за почистване."),
-               new("Любо Георгиев", 5, "Поръчахме мрежа за балконската врата. Отваря се лесно и се затваря сама.")],
-        22 => [new("Галина Маринова", 5, "След ремонта имаше фин прах навсякъде. Почистени бяха дори релсите на прозорците и горните шкафове.")],
+        20 => [new("Снежана Тодорова", 4, "Остъкляването отне ден повече от предвиденото. След първия силен дъжд терасата остана суха.", true)],
+        21 => [new("Христина Колева", 3, "Два от комарниците прилегнаха добре. Третият беше с грешен размер и чакахме десет дни за смяна.", true),
+               new("Любо Георгиев", 5, "Поръчахме мрежа за балконската врата. Отваря се лесно и се затваря сама.", true)],
+        22 => [new("Галина Маринова", 1, "След почистването по шкафовете и в релсите на прозорците имаше строителен прах. Почистих ги отново сама.", true)],
         23 => [new("Веселин Стоянов", 5, "Поръчах основно почистване преди нанасяне. Фурната и абсорбаторът изглеждаха като нови."),
-               new("Ирина Вълчева", 4, "За кухнята беше нужен допълнителен час. Уточнихме цената предварително и останах доволна.")],
-        24 => [new("Кирил Симеонов", 5, "Изми високите прозорци в дневната от двете страни. Дори на слънце няма следи по стъклата.")],
+               new("Ирина Вълчева", 2, "Фурната беше добре почистена, но по плочките и в шкафовете останаха мазни петна.", true)],
+        24 => [new("Кирил Симеонов", 5, "Изми високите прозорци в дневната от двете страни. Дори на слънце няма следи по стъклата.", true)],
         _ => []
     };
 
     return samples.Select((sample, index) => new PublishedReview(
         sample.Author, "", sample.Rating, sample.Comment,
         new DateTimeOffset(2026, 11, 5 + number, 12, 0, 0, TimeSpan.FromHours(2)).AddDays(-10 * index),
-        true, professional.Services.FirstOrDefault() ?? professional.PrimaryCategory, professional.City
+        true, professional.Services.FirstOrDefault() ?? professional.PrimaryCategory, professional.City,
+        DemoWorkConfirmed: sample.Confirmed
     )).ToArray();
 }
 
@@ -1641,6 +1732,27 @@ static AppData LoadData(
 {
     using var db = dbFactory.CreateDbContext();
     db.Database.EnsureCreated();
+    if (db.Database.IsSqlite())
+    {
+        if (db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM pragma_table_info('Users') WHERE name = 'CompanyEik'").Single() == 0)
+            db.Database.ExecuteSqlRaw("ALTER TABLE Users ADD COLUMN CompanyEik TEXT NULL");
+    }
+    else
+        db.Database.ExecuteSqlRaw("IF COL_LENGTH(N'dbo.Users', N'CompanyEik') IS NULL ALTER TABLE [dbo].[Users] ADD [CompanyEik] nvarchar(9) NULL");
+    if (db.Database.IsSqlite())
+    {
+        if (db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM pragma_table_info('Users') WHERE name = 'DemoOrders'").Single() == 0)
+            db.Database.ExecuteSqlRaw("ALTER TABLE Users ADD COLUMN DemoOrders TEXT NULL");
+    }
+    else
+        db.Database.ExecuteSqlRaw("IF COL_LENGTH(N'dbo.Users', N'DemoOrders') IS NULL ALTER TABLE [dbo].[Users] ADD [DemoOrders] nvarchar(max) NULL");
+    if (db.Database.IsSqlite())
+    {
+        if (db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM pragma_table_info('Users') WHERE name = 'DaysOff'").Single() == 0)
+            db.Database.ExecuteSqlRaw("ALTER TABLE Users ADD COLUMN DaysOff TEXT NULL");
+    }
+    else
+        db.Database.ExecuteSqlRaw("IF COL_LENGTH(N'dbo.Users', N'DaysOff') IS NULL ALTER TABLE [dbo].[Users] ADD [DaysOff] nvarchar(max) NULL");
     EnsureProjectOfferColumns(db);
     EnsurePortfolioDetailsColumns(db);
     EnsureReviewsTable(db);
@@ -1681,11 +1793,15 @@ static void EnsureReviewsTable(StroiHubDbContext db)
             "CREATE TABLE IF NOT EXISTS \"Reviews\" (\"Id\" TEXT NOT NULL CONSTRAINT \"PK_Reviews\" PRIMARY KEY, \"ProjectId\" TEXT NOT NULL, \"ProfessionalId\" TEXT NOT NULL, \"ReviewerId\" TEXT NOT NULL, \"Rating\" INTEGER NOT NULL, \"Comment\" TEXT NOT NULL, \"CreatedAt\" TEXT NOT NULL)");
         db.Database.ExecuteSqlRaw(
             "CREATE UNIQUE INDEX IF NOT EXISTS \"IX_Reviews_ProjectId\" ON \"Reviews\" (\"ProjectId\")");
+        if (db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM pragma_table_info('Reviews') WHERE name = 'WorkConfirmed'").Single() == 0)
+            db.Database.ExecuteSqlRaw("ALTER TABLE Reviews ADD COLUMN WorkConfirmed INTEGER NOT NULL DEFAULT 0");
         return;
     }
 
     db.Database.ExecuteSqlRaw(
         "IF OBJECT_ID(N'[Reviews]', N'U') IS NULL CREATE TABLE [Reviews] ([Id] nvarchar(32) NOT NULL CONSTRAINT [PK_Reviews] PRIMARY KEY, [ProjectId] nvarchar(32) NOT NULL, [ProfessionalId] nvarchar(32) NOT NULL, [ReviewerId] nvarchar(32) NOT NULL, [Rating] int NOT NULL, [Comment] nvarchar(1000) NOT NULL, [CreatedAt] datetimeoffset NOT NULL)");
+    db.Database.ExecuteSqlRaw(
+        "IF COL_LENGTH(N'dbo.Reviews', N'WorkConfirmed') IS NULL ALTER TABLE [dbo].[Reviews] ADD [WorkConfirmed] bit NOT NULL DEFAULT 0");
     db.Database.ExecuteSqlRaw(
         "IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Reviews_ProjectId' AND object_id = OBJECT_ID(N'[Reviews]')) CREATE UNIQUE INDEX [IX_Reviews_ProjectId] ON [Reviews] ([ProjectId])");
 }
@@ -2278,44 +2394,79 @@ static List<string> GetProfessionalCities(User professional, IEnumerable<Listing
         .ToList();
 }
 
-static List<DateOnly> GetProfessionalBusyDates(AppData data, User professional)
+static HashSet<DateOnly> DaysOff(CalendarRules rules)
 {
-    var busyDates = new HashSet<DateOnly>();
     var today = DateOnly.FromDateTime(DateTime.Today);
-    var periodOffset = professional.Id.Sum(character => (int)character) % 3;
-    var monthStart = new DateOnly(today.Year, today.Month, 1);
-    var preferredDay = 26 + periodOffset;
-    var currentMonthLastDay = DateTime.DaysInMonth(monthStart.Year, monthStart.Month);
-    var samplePeriodStart = new DateOnly(
-        monthStart.Year,
-        monthStart.Month,
-        Math.Min(preferredDay, currentMonthLastDay - 2));
-    if (samplePeriodStart < today)
-    {
-        var nextMonth = monthStart.AddMonths(1);
-        var nextMonthLastDay = DateTime.DaysInMonth(nextMonth.Year, nextMonth.Month);
-        samplePeriodStart = new DateOnly(
-            nextMonth.Year,
-            nextMonth.Month,
-            Math.Min(preferredDay, nextMonthLastDay - 2));
-    }
-    for (var day = 0; day < 3; day++)
-        busyDates.Add(samplePeriodStart.AddDays(day));
+    var last = GetLatestSelectableDate();
+    var days = new HashSet<DateOnly>(rules.Off);
+    for (var date = new DateOnly(today.Year, today.Month, 1); date <= last; date = date.AddDays(1))
+        if (rules.Weekly.Contains((int)date.DayOfWeek) && !rules.Working.Contains(date))
+            days.Add(date);
+    return days;
+}
 
-    foreach (var project in data.Projects.Where(project =>
-                 project.ProfessionalId == professional.Id &&
-                 project.Status is "Прието" or "В процес на обсъждане"))
+static IEnumerable<(Project Job, DateOnly Start, DateOnly End)> CalendarJobs(AppData data, User user)
+{
+    var jobs = data.Projects.Where(p => p.ProfessionalId == user.Id &&
+        p.Status is "Прието" or "В процес на обсъждане").ToList();
+    foreach (var job in jobs)
+        if (TryParsePreferredPeriod(GetProjectPeriod(job), out var start, out var end))
+            yield return (job, start, end);
+
+    if (!TryGetDemoProfileNumber(user, out var number)) yield break;
+    var today = DateOnly.FromDateTime(DateTime.Today);
+    var month = new DateOnly(today.Year, today.Month, 1);
+    string[] names = ["Мария Петрова", "Иван Николов", "Елена Георгиева"];
+    for (var m = 0; m < 2; m++, month = month.AddMonths(1))
     {
-        if (TryParsePreferredPeriod(GetProjectPeriod(project), out var periodStart, out var periodEnd))
+        var monday = month.AddDays((8 - (int)month.DayOfWeek) % 7);
+        for (var i = 0; i < names.Length; i++)
         {
-            for (var date = periodStart; ; date = date.AddDays(1))
-            {
-                busyDates.Add(date);
-                if (date == periodEnd) break;
-            }
+            var a = monday.AddDays(i * 7 + (number + i) % 3);
+            var b = a.AddDays(1);
+            if (jobs.Any(p => TryParsePreferredPeriod(GetProjectPeriod(p), out var x, out var y) && x <= b && y >= a))
+                continue;
+            yield return (new Project { Name = names[i], City = user.City, Service = user.Services.FirstOrDefault() ?? user.PrimaryCategory,
+                Status = "Примерна уговорка" }, a, b);
         }
     }
+}
 
+static object CalendarView(AppData data, User user)
+{
+    var rules = CalendarRules.Read(user);
+    var jobs = CalendarJobs(data, user).OrderBy(j => j.Start).ToList();
+    var days = DaysOff(rules);
+    days.RemoveWhere(d => jobs.Any(j => d >= j.Start && d <= j.End));
+    var requests = new List<object>();
+    foreach (var p in data.Projects.Where(p => p.ProfessionalId == user.Id &&
+                 p.Status is "Изпратено" or "Предложение от майстора").OrderByDescending(p => p.CreatedAt))
+        if (TryParsePreferredPeriod(p.PreferredPeriod, out var start, out var end))
+            requests.Add(new { p.Id, p.Name, p.City, p.Service, p.Status, start, end });
+    return new
+    {
+        today = DateOnly.FromDateTime(DateTime.Today),
+        latest = GetLatestSelectableDate(),
+        weekly = rules.Weekly.Order().ToArray(),
+        daysOff = days.Order().ToArray(),
+        specialOff = rules.Off.Where(days.Contains).Order().ToArray(),
+        requests,
+        jobs = jobs.Select(j => new
+        {
+            j.Job.Id, j.Job.Name, j.Job.City, j.Job.Service, j.Job.Status, j.Start, j.End
+        }).ToArray()
+    };
+}
+
+static List<DateOnly> GetProfessionalBusyDates(AppData data, User professional)
+{
+    var busyDates = DaysOff(CalendarRules.Read(professional));
+    foreach (var (_, start, end) in CalendarJobs(data, professional))
+        for (var date = start; ; date = date.AddDays(1))
+        {
+            busyDates.Add(date);
+            if (date == end) break;
+        }
     return busyDates.Order().ToList();
 }
 
@@ -2472,16 +2623,35 @@ record RegisterRequest(
     string? ProfessionalLink = null,
     string? ProfilePhoto = null,
     bool TermsAccepted = false,
-    bool PrivacyAccepted = false);
+    bool PrivacyAccepted = false,
+    string? CompanyEik = null,
+    bool RepresentsCompany = false);
 record LoginRequest(string Email, string Password, bool Remember = false, string? Challenge = null);
 record AccountUpdateRequest(string Name, string Email, string? Phone, string? City, string? ProfileDescription, int? Experience, string? ProfilePhoto = null);
 record ProjectRequest(string Name, string Description, string? Service, string? City, string? PreferredPeriod, string? ProfessionalId);
 record FavoritesRequest(List<string> ProfessionalIds);
 record RequestStatusUpdate(string Status);
+record CalendarChange(DateOnly Start = default, DateOnly End = default, bool? Off = null, int[]? Weekly = null);
+
+class CalendarRules
+{
+    public HashSet<int> Weekly { get; set; } = [0, 6];
+    public HashSet<DateOnly> Off { get; set; } = [];
+    public HashSet<DateOnly> Working { get; set; } = [];
+
+    public static CalendarRules Read(User user)
+    {
+        if (string.IsNullOrEmpty(user.DaysOff)) return new();
+        // Earlier calendars stored only an array of individual days off.
+        if (user.DaysOff.StartsWith('['))
+            return new() { Off = JsonSerializer.Deserialize<HashSet<DateOnly>>(user.DaysOff) ?? [] };
+        return JsonSerializer.Deserialize<CalendarRules>(user.DaysOff) ?? new();
+    }
+}
 record IncomingRequestUpdate(string Status, string? ProposedPeriod = null, decimal? OfferedPrice = null);
-record ReviewRequest(string ProjectId, int Rating, string Comment);
-record PublishedReview(string Author, string AuthorPhoto, int Rating, string Comment, DateTimeOffset CreatedAt, bool IsDemo, string Service, string City);
-record DemoReviewSeed(string Author, int Rating, string Comment);
+record ReviewRequest(string ProjectId, int Rating, string Comment, bool WorkConfirmed = false);
+record PublishedReview(string Author, string AuthorPhoto, int Rating, string Comment, DateTimeOffset CreatedAt, bool IsDemo, string Service, string City, bool WorkConfirmed = false, bool DemoWorkConfirmed = false);
+record DemoReviewSeed(string Author, int Rating, string Comment, bool Confirmed = false);
 record PortfolioRequest(string Title, string Category, string Description, decimal? Budget, int? DurationDays, string? Image = null);
 record ListingRequest(string Service, string City, string Description, string? Title);
 record AdminUserUpdateRequest(string Name, string Email, string? Phone, string? City);
@@ -2489,12 +2659,12 @@ record ContactRequest(string Name, string Email, string Topic, string Message);
 record ReportRequest(string Name, string Email, string Reason, string Target, string Details, bool GoodFaith);
 sealed class SampleData : AppData { }
 class AppData { public List<User> Users { get; set; } = []; public List<Project> Projects { get; set; } = []; public List<Listing> Listings { get; set; } = []; public List<PortfolioProject> PortfolioProjects { get; set; } = []; public List<ContactMessage> Messages { get; set; } = []; public List<Favorite> Favorites { get; set; } = []; public List<Review> Reviews { get; set; } = []; }
-class User { public string Id { get; set; } = ""; public string Name { get; set; } = ""; public string Email { get; set; } = ""; public string Password { get; set; } = ""; public string Role { get; set; } = "client"; public string Phone { get; set; } = ""; public string City { get; set; } = ""; public string Region { get; set; } = ""; public string AdditionalCities { get; set; } = ""; public string PrimaryCategory { get; set; } = ""; public List<string> Categories { get; set; } = []; public List<string> Services { get; set; } = []; public string WorkPreference { get; set; } = ""; public string ProfessionalLink { get; set; } = ""; public string ProfilePhoto { get; set; } = ""; public List<string> PortfolioPhotos { get; set; } = []; public DateTimeOffset? TermsAcceptedAt { get; set; } public DateTimeOffset? PrivacyAcceptedAt { get; set; } public string ProfileDescription { get; set; } = ""; public int? Experience { get; set; } public string PasswordResetTokenHash { get; set; } = ""; public DateTimeOffset? PasswordResetExpiresAt { get; set; } public DateTimeOffset CreatedAt { get; set; } }
+class User { public string? DaysOff { get; set; } public string? DemoOrders { get; set; } public string? CompanyEik { get; set; } public string Id { get; set; } = ""; public string Name { get; set; } = ""; public string Email { get; set; } = ""; public string Password { get; set; } = ""; public string Role { get; set; } = "client"; public string Phone { get; set; } = ""; public string City { get; set; } = ""; public string Region { get; set; } = ""; public string AdditionalCities { get; set; } = ""; public string PrimaryCategory { get; set; } = ""; public List<string> Categories { get; set; } = []; public List<string> Services { get; set; } = []; public string WorkPreference { get; set; } = ""; public string ProfessionalLink { get; set; } = ""; public string ProfilePhoto { get; set; } = ""; public List<string> PortfolioPhotos { get; set; } = []; public DateTimeOffset? TermsAcceptedAt { get; set; } public DateTimeOffset? PrivacyAcceptedAt { get; set; } public string ProfileDescription { get; set; } = ""; public int? Experience { get; set; } public string PasswordResetTokenHash { get; set; } = ""; public DateTimeOffset? PasswordResetExpiresAt { get; set; } public DateTimeOffset CreatedAt { get; set; } }
 class Project { public string Id { get; set; } = ""; public string UserId { get; set; } = ""; public string Name { get; set; } = ""; public string Phone { get; set; } = ""; public string Description { get; set; } = ""; public string Service { get; set; } = ""; public string City { get; set; } = ""; public string PreferredPeriod { get; set; } = ""; public string ProposedPeriod { get; set; } = ""; public decimal? OfferedPrice { get; set; } public string OfferedPriceCurrency { get; set; } = "EUR"; public string ProfessionalId { get; set; } = ""; public string Status { get; set; } = "Изпратено"; public DateTimeOffset CreatedAt { get; set; } }
 class Listing { public string Id { get; set; } = ""; public string UserId { get; set; } = ""; public string Service { get; set; } = ""; public string Title { get; set; } = ""; public string City { get; set; } = ""; public string Description { get; set; } = ""; public DateTimeOffset CreatedAt { get; set; } }
 class PortfolioProject { public string Id { get; set; } = ""; public string UserId { get; set; } = ""; public string Title { get; set; } = ""; public string Category { get; set; } = ""; public string Description { get; set; } = ""; public decimal? Budget { get; set; } public string CompletedPeriod { get; set; } = ""; public int? DurationDays { get; set; } public string? Image { get; set; } public DateTimeOffset CreatedAt { get; set; } }
 class Favorite { public string UserId { get; set; } = ""; public string ProfessionalId { get; set; } = ""; }
-class Review { public string Id { get; set; } = ""; public string ProjectId { get; set; } = ""; public string ProfessionalId { get; set; } = ""; public string ReviewerId { get; set; } = ""; public int Rating { get; set; } public string Comment { get; set; } = ""; public DateTimeOffset CreatedAt { get; set; } }
+class Review { public bool WorkConfirmed { get; set; } public string Id { get; set; } = ""; public string ProjectId { get; set; } = ""; public string ProfessionalId { get; set; } = ""; public string ReviewerId { get; set; } = ""; public int Rating { get; set; } public string Comment { get; set; } = ""; public DateTimeOffset CreatedAt { get; set; } }
 class ContactMessage { public string Id { get; set; } = ""; public string Name { get; set; } = ""; public string Email { get; set; } = ""; public string Topic { get; set; } = ""; public string Message { get; set; } = ""; public DateTimeOffset CreatedAt { get; set; } }
 
 class StroiHubDbContext(DbContextOptions<StroiHubDbContext> options) : DbContext(options)

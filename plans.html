@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Абонамент · StroiHub</title>
+  <link rel="icon" href="images/favicon.svg">
+  <link rel="stylesheet" href="site-motion.css?v=2">
+  <link rel="stylesheet" href="plans.css?v=5">
+  <script src="auth-session.js?v=labels3"></script>
+  <script src="plans.js?v=labels3" defer></script>
+</head>
+<body class="pricing">
+  <header><nav>
+    <a class="brand" href="index.html"><img src="images/logo.png" width="38" height="38" alt="">Stroi<span>Hub</span></a>
+    <a id="back" href="login.html">Вход →</a>
+  </nav></header>
+  <main>
+    <div class="intro">
+      <h1>Избери абонамент</h1>
+      <p>За клиентите е безплатно. Майсторите и фирмите получават запитвания и изпращат оферти без комисиона при всеки план.</p>
+    </div>
+    <p id="notice" role="status">Зареждане…</p>
+    <section id="account" hidden></section>
+    <button id="compare-toggle" hidden aria-expanded="false" aria-controls="catalog">Сравни плановете</button>
+    <div id="catalog">
+    <div class="switch" role="group" aria-label="Сравни планове">
+      <button data-role="professional" aria-pressed="true">За майстори</button>
+      <button data-role="company" aria-pressed="false">За фирми</button>
+    </div>
+    <div id="options" class="pair"></div>
+    <section id="comparison" hidden>
+      <h2>Какво се променя с плана?</h2>
+      <table id="features"></table>
+      <div class="preview-head">
+        <h3>Примерен профил</h3>
+        <div class="switch" role="group" aria-label="Покажи примерен профил с избрания план">
+          <button data-preview="free" aria-pressed="true">Free</button>
+          <button data-preview="paid" aria-pressed="false"></button>
+        </div>
+      </div>
+      <div id="example" aria-live="polite"></div>
+      <p class="hint">Този пример не променя профила ти и не създава поръчка.</p>
+      <div id="take-plan"></div>
+    </section>
+    </div>
+    <section id="promotion">
+      <h2>Промотиране на профил</h2>
+      <p>В началото на резултатите има до две позиции с етикет „Промотирано“. Подходящите профили се редуват на всеки час. Оценките остават същите.</p>
+      <div id="boosts"></div>
+    </section>
+    <section id="history" hidden></section>
+    <footer>Можеш да се откажеш по всяко време от „Моят абонамент“. При отказ или изтичане се връщаш към Free и запазваш публикуваните проекти. Няма автоматично подновяване. <a href="rules.html">Как подреждаме профилите</a></footer>
+  </main>
+  <dialog aria-labelledby="confirm-title">
+    <form method="dialog">
+      <span class="demo">Примерна поръчка</span>
+      <h2 id="confirm-title"></h2>
+      <p id="summary"></p>
+      <p id="payment-note">Няма да бъдат изтеглени пари. Не се изискват банкови данни.</p>
+      <div class="pair"><button autofocus value="cancel">Отказ</button><button class="gold" value="confirm">Активирай</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

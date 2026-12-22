@@ -1,3 +1,8 @@
+#revenue-report{margin:24px 0;padding:24px;background:white;border:1px solid #d5e0ed;border-radius:16px}
+#revenue-report p{margin:12px 0 22px}
+#revenue-report>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:14px 0;border-top:1px solid #d5e0ed}
+#revenue-report strong{white-space:nowrap}
+@media(max-width:900px){#admin-nav{overflow-x:auto}}
 ﻿*{box-sizing:border-box}
 [hidden],.form-feedback:empty{display:none!important}
 :root{--navy:#081c38;--gold:#ffca42;--line:#dce5ef;--muted:#526781;color:var(--navy);font:15px/1.45 "Segoe UI",Arial,sans-serif;background:#f3f6fa;font-variant-numeric:tabular-nums}

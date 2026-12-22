@@ -11,15 +11,16 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="dashboard.css?v=20261128-service-icon-size" />
     <link rel="stylesheet" href="auth-pages.css?v=20261122-responsive-accessibility-2" />
-    <link rel="stylesheet" href="ui-refresh.css?v=20261218-footer" />
+    <link rel="stylesheet" href="ui-refresh.css?v=confirm1" />
     <script src="generated-avatars.js?v=reviewers1" defer></script>
-    <script src="auth-session.js?v=4"></script>
-    <script src="professional-profile.js?v=noit2" defer></script>
-    <link rel="stylesheet" href="public-profile.css?v=20261218-score" />
+    <script src="auth-session.js?v=labels3"></script>
+    <script src="work-confirmation.js?v=labels3" defer></script>
+    <script src="professional-profile.js?v=labels3" defer></script>
+    <link rel="stylesheet" href="public-profile.css?v=plans1" />
     <link rel="stylesheet" href="site-motion.css?v=1" />
     <script defer src="site-motion.js?v=1"></script>
     <link rel="stylesheet" href="noit.css" />
-    <link rel="stylesheet" href="legal-nav.css?v=1" />
+    <link rel="stylesheet" href="legal-nav.css?v=review-buttons2" />
   </head>
   <body class="professional-profile-page" data-profile-page>
     <a class="skip-link" href="#main-content">Към основното съдържание</a>
@@ -37,6 +38,15 @@
         <div class="profile-cover" aria-hidden="true">
           <svg viewBox="0 0 1160 200" preserveAspectRatio="xMaxYMid slice" fill="none" stroke="#88cdf8" stroke-width="1.2">
             <defs>
+              <linearGradient id="glass" x2=".85" y2="1">
+                <stop stop-color="#306b96"/><stop offset=".46" stop-color="#164871"/><stop offset="1" stop-color="#0b2948"/>
+              </linearGradient>
+              <g id="office-wing" stroke-width="1">
+                <path fill="url(#glass)" d="M0 0h220v115H0z"/>
+                <path fill="#94def1" opacity=".13" stroke="none" d="M8 0h67L0 90V10zm97 0h24L32 115H8z"/>
+                <path d="M0 28H220M0 56H220M0 84H220M20 0V115M40 0V115M60 0V115M80 0V115M100 0V115M120 0V115M140 0V115M160 0V115M180 0V115M200 0V115"/>
+                <path fill="#102f4c" d="M0 24h220v4H0zm0 28h220v4H0zm0 28h220v4H0z"/>
+              </g>
               <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" stroke="#7ab5e0" opacity=".19"/></pattern>
               <pattern id="hatch" width="6" height="8" patternUnits="userSpaceOnUse"><path d="M0 0V8" stroke="#84c9ff"/></pattern>
               <g id="fir"><path d="M0 0V-97M-28-4L0-95 28-4ZM-21-26L0-86 21-26M-15-51L0-91 15-51"/></g>
@@ -51,12 +61,12 @@
               <use href="#fir" transform="translate(1087 167) scale(1.12)"/><use href="#fir" transform="translate(1139 172) scale(.79)"/>
             </g>
             <g class="house-drawing" stroke-linejoin="round">
-              <path fill="#123d64" d="M647 166V96L748 78 1046 103V167L788 183Z"/>
+              <path fill="url(#glass)" d="M647 166V96L748 78 1046 103V167L788 183Z"/>
               <path fill="#0c2d50" d="M647 166V96L788 111V183Z"/>
               <path d="M661 163V110L763 122V175ZM680 112V165M701 115V168M721 117V170M742 120V172M801 176V119L941 114V168ZM824 118V175M849 117V174M873 116V172M898 115V171M922 115V169M971 166V114L1035 111V163ZM991 113V165M1013 112V164"/>
               <path fill="url(#hatch)" d="M949 113L965 112V166L949 167Z"/>
               <path fill="#1c527e" d="M625 91L785 104 1063 95V106L785 117 625 101Z"/>
-              <path fill="#103557" d="M688 96V42L802 27 1013 46V97L785 104Z"/>
+              <path fill="url(#glass)" d="M688 96V42L802 27 1013 46V97L785 104Z"/>
               <path fill="#17476f" d="M688 42L785 53V104L688 96Z"/>
               <path d="M699 94V54L768 62V100ZM717 56V95M734 58V97M751 59V99M798 101V63L925 59V98ZM821 62V100M847 62V100M872 61V99M898 60V98M969 97V57L1003 56V96Z"/>
               <path fill="url(#hatch)" d="M935 58L960 57V97L935 98Z"/>
@@ -64,6 +74,22 @@
               <path fill="#103450" d="M665 34L785 48 1033 39V48L785 58 665 43Z"/>
               <path d="M785 48V117M785 117V182M632 91V73L785 84 1053 78V94M647 74V92M692 77V96M742 81V100M788 84V104M832 83V102M883 82V100M936 81V99M987 80V98M1028 79V96M600 161L789 184 1128 162M583 181L787 194 1146 174"/>
               <path stroke="#ffcb58" stroke-width="2.2" d="M666 43L785 58 1033 48M626 101L785 117 1062 106M800 176L941 168"/>
+            </g>
+            <g class="office-drawing" stroke-linejoin="round">
+              <path d="M587 170 842 186 1122 167M600 183 842 196 1114 179"/>
+              <use href="#office-wing" transform="matrix(.92 .07 0 .76 642 86)"/>
+              <use href="#office-wing" transform="matrix(.55 -.046 0 .76 844 101)"/>
+              <path fill="#215782" d="m633 83 126-10 216 15-131 11z"/>
+              <path stroke="#ffcb58" stroke-width="2" d="m634 86 210 16 131-11"/>
+              <use href="#office-wing" transform="matrix(.48 .055 0 1.28 767 32)"/>
+              <use href="#office-wing" transform="matrix(.81 -.06 0 1.28 873 38)"/>
+              <path fill="#174a66" d="M758 27 939 16 1060 21 873 34Z"/>
+              <path fill="#0c2945" d="m758 27 115 7 187-13v7L873 41 758 34Z"/>
+              <path stroke="#ffce6b" stroke-width="2" d="m758 34 115 7 187-13M873 41v144"/>
+              <path fill="#103550" d="M900 182v-33l80-5v33z"/>
+              <path d="M915 181v-28l49-3v28M939 152v28"/>
+              <path fill="#17476f" stroke="#ffcf66" d="m883 151 22-9 85-5-19 9z"/>
+              <path stroke="#ffcf66" opacity=".65" d="m664 119 35 3m191-15 32-2m51-39 44-3"/>
             </g>
             <path id="trade-detail" stroke="#ffcb58" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
             <g stroke="#ffcf66" opacity=".86">
@@ -110,6 +136,12 @@
       <div class="profile-work" data-view="overview">
         <section class="dashboard-section public-profile-section" id="profile-about" hidden>
           <div class="section-title"><h2>За мен</h2></div>
+          <div id="company-info" hidden>
+            <strong>ЕИК <span id="company-eik"></span></strong>
+            <p>Данните са декларирани от фирмата. За строителни дейности провери дали вписването обхваща конкретния строеж.</p>
+            <a href="https://portal.registryagency.bg/CR/Reports/VerificationPersonOrg" target="_blank" rel="noopener noreferrer">Търговски регистър ↗</a>
+            <a href="https://register.ksb.bg/" target="_blank" rel="noopener noreferrer">ЦПРС ↗</a>
+          </div>
           <p class="profile-description" id="profile-description"></p>
           <p class="profile-description profile-details" id="profile-details"></p>
         </section>
@@ -171,6 +203,7 @@
               <label>Твоето мнение
                 <textarea name="comment" rows="4" minlength="10" maxlength="1000" required placeholder="Сподели впечатленията си от приключената услуга."></textarea>
               </label>
+              <label class="confirm-work"><input type="checkbox" name="workConfirmed" />Потвърждавам, че услугата беше извършена.</label>
               <small>Името и снимката ти ще се виждат публично с отзива. <a href="rules.html#reviews">Правила</a></small>
               <p class="form-feedback" id="profile-review-feedback" role="status" aria-live="polite"></p>
               <button class="button button-primary" type="submit">Публикувай мнение</button>

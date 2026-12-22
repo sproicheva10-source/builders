@@ -10,12 +10,12 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css?v=20261216-search-button" />
-    <link rel="stylesheet" href="ui-refresh.css?v=20261218-footer" />
+    <link rel="stylesheet" href="ui-refresh.css?v=confirm1" />
     <script type="module" src="villa.js?v=12"></script>
     <link rel="stylesheet" href="availability-calendar.css?v=20261125-availability-period" />
-    <link rel="stylesheet" href="home.css?v=noit5" />
+    <link rel="stylesheet" href="home.css?v=search6" />
     <link rel="stylesheet" href="site-motion.css?v=2" />
-    <link rel="stylesheet" href="confirm-exit.css?v=1" />
+    <link rel="stylesheet" href="confirm-exit.css?v=account-delete2" />
     <script defer src="site-motion.js?v=6"></script>
     <link rel="stylesheet" href="legal-nav.css?v=1" />
   </head>
@@ -35,6 +35,10 @@
         <a href="#faq">ЧЗВ</a>
         <a href="#contact">Контакти</a>
       </nav>
+      <a class="pricing-link" href="plans.html">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 6 5.5 5L12 3l4.5 8L22 6l-2.5 11h-15Z" fill="currentColor" fill-opacity=".16"/><path d="M6 21h12"/></svg>
+        <span>Абонамент</span>
+      </a>
       <div class="header-actions">
         <a class="auth-button login-button" href="login.html">Вход</a>
         <a class="auth-button register-button" href="signup.html">Регистрирай се</a>
@@ -52,15 +56,18 @@
         <div class="hero-copy">
           <h1>Намери майстор<br><em>в твоя район.</em></h1>
           <p class="hero-subtitle">От смяна на кран и монтаж на осветление до цялостен ремонт. Сравни майстори по услуга и населено място.</p>
-          <form class="search-panel hero-search-panel" id="search-form">
+          <form role="search" aria-label="Търсене на майстор" class="search-panel hero-search-panel" id="search-form">
             <div class="service-picker-field" id="service-picker">
-              <span class="service-picker-label" id="service-picker-label">Каква услуга търсиш?</span>
               <button class="service-picker-trigger" id="service-picker-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="service-picker-options" aria-labelledby="service-picker-label service-picker-value">
-                <span class="service-picker-copy"><strong id="service-picker-value">Избери услуга</strong></span>
+                <svg class="search-field-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 6.5a6 6 0 0 1-7.9 7.7l-6.5 6.5a2.4 2.4 0 0 1-3.4-3.4l6.5-6.5A6 6 0 0 1 17.5 3l-4 4 3.5 3.5z"/></svg>
+                <span class="service-picker-copy">
+                  <span class="service-picker-label" id="service-picker-label">Услуга</span>
+                  <strong id="service-picker-value">Всички услуги</strong>
+                </span>
                 <span class="service-picker-chevron" aria-hidden="true"></span>
               </button>
               <select id="service-filter" hidden>
-                <option value="all">Избери услуга</option>
+                <option value="all">Всички услуги</option>
                 <option value="Боядисване">Боядисване</option>
                 <option value="Електро услуги">Електро услуги</option>
                 <option value="ВиК услуги">ВиК услуги</option>
@@ -73,9 +80,12 @@
               <div class="service-picker-options" id="service-picker-options" role="listbox" aria-labelledby="service-picker-label" hidden></div>
             </div>
             <div class="location-picker-field" id="location-picker">
-              <span class="location-picker-label" id="location-picker-label">Населено място</span>
-              <button class="location-picker-trigger" id="location-picker-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="location-picker-options" aria-labelledby="location-picker-label location-picker-value">
-                <span class="location-picker-copy"><strong id="location-picker-value">Всички населени места</strong></span>
+              <button class="location-picker-trigger" id="location-picker-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="location-picker-results" aria-labelledby="location-picker-label location-picker-value">
+                <svg class="search-field-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5.6-8 12-8 12S4 15.6 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>
+                <span class="location-picker-copy">
+                  <span class="location-picker-label" id="location-picker-label">Населено място</span>
+                  <strong id="location-picker-value">Навсякъде</strong>
+                </span>
                 <span class="location-picker-chevron" aria-hidden="true"></span>
               </button>
               <select id="location-filter" hidden>
@@ -339,13 +349,13 @@
                 <option value="Ямбол">Ямбол</option>
               </select>
               <div class="location-picker-options" id="location-picker-options" hidden>
-                <label class="location-picker-search">
+                <div class="location-picker-search">
                   <svg class="location-search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
                     <circle cx="11" cy="11" r="7" />
                     <path d="m16 16 4 4" />
                   </svg>
                   <input id="location-picker-search" type="search" autocomplete="off" placeholder="Търси град..." aria-label="Търси град" aria-controls="location-picker-results" />
-                </label>
+                </div>
                 <div class="location-picker-results" id="location-picker-results" role="listbox" aria-labelledby="location-picker-label"></div>
                 <p class="location-picker-empty" id="location-picker-empty" role="status" hidden>Няма намерени градове. Опитай с друго име.</p>
               </div>
@@ -361,7 +371,7 @@
 
       <section class="category-section" id="services">
         <div class="section-heading">
-          <div><h2>Услуги за дома</h2><p class="section-lead">Избери услуга, за да видиш майсторите, които я предлагат.</p></div>
+          <div><h2>Услуги за дома</h2><p class="section-lead">Избери услуга, за да видиш майсторите и фирмите, които я предлагат.</p></div>
         </div>
         <div class="category-grid">
           <button class="category-card" data-category="ВиК услуги"><span class="category-icon" data-service-icon="ВиК услуги" aria-hidden="true"></span><b>ВиК услуги</b><ul class="category-list"><li>Смяна на тръби</li><li>Монтаж на санитария</li><li>Отпушване на канали</li></ul></button>
@@ -406,12 +416,13 @@
 
       <section class="professionals-section" id="professionals">
         <div class="section-heading">
-          <div><h2 id="profiles-title">Майстори</h2></div>
+          <div><h2 id="profiles-title">Майстори и фирми</h2></div>
           <div class="result-count" id="result-count" role="status">Зареждане…</div>
         </div>
-        <div id="craft-filters" role="group" aria-label="Филтрирай майсторите по услуга"></div>
+        <label class="company-filter"><input type="checkbox" id="companies-only" /> Само фирми</label>
+        <div id="craft-filters" role="group" aria-label="Филтрирай изпълнителите по услуга"></div>
         <div class="professional-grid" id="professional-grid"></div>
-        <button type="button" class="button" id="more-profiles" aria-controls="professional-grid" hidden>Виж всички майстори</button>
+        <button type="button" class="button" id="more-profiles" aria-controls="professional-grid" hidden>Виж всички изпълнители</button>
       </section>
 
       <section id="client-quotes" hidden aria-labelledby="quotes-title">
@@ -449,15 +460,14 @@
         </div>
       </section>
 
-      <div id="home-stats" hidden></div>
       <section class="about-section" id="about" aria-labelledby="about-title">
         <div class="about-panel" id="about-panel-story">
           <div class="about-story-copy" id="platform">
             <h2 id="about-title">За Stroi<span>Hub</span></h2>
             <p class="about-lead">Всяко преобразяване на дома започва с правилния човек.</p>
-            <p>В StroiHub можеш да намериш майстори в твоя район, да разгледаш работата им и да избереш с кого да осъществиш проекта си.</p>
-            <p>Ако си майстор, покажи завършените си обекти, посочи къде работиш и получавай запитвания от клиенти.</p>
-            <a href="professional-signup.html">Създай профил на майстор <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+            <p>В StroiHub можеш да намериш майстори и фирми в твоя район, да разгледаш работата им и да избереш с кого да осъществиш проекта си.</p>
+            <p>Ако си майстор или представляваш фирма, покажи завършените си обекти, посочи къде работиш и получавай запитвания от клиенти.</p>
+            <a href="signup.html">Регистрирай се като майстор или фирма <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
           </div>
           <div class="about-photo">
             <img src="images/authors-at-work.jpg" loading="lazy" width="1408" height="768" alt="Майстор и клиент обсъждат чертежите за ремонт на жилище" />
@@ -507,6 +517,7 @@
         <div class="faq-heading"><h2>Често задавани въпроси</h2><a href="#contact">Задай въпрос <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></div>
         <div class="faq-layout">
           <div class="faq-list">
+            <details><summary>Колко струва StroiHub?</summary><p>Клиентите ползват платформата безплатно. За майстори и фирми има безплатен план, допълнителни функции и промотиране. В учебната версия всички плащания са симулирани. <a href="plans.html">Виж плановете и цените</a>.</p></details>
           <details><summary><span class="faq-question"><span>Как да създам профил като майстор/клиент?</span></span></summary><p>Избери „Регистрирай се“ и посочи дали си клиент или майстор. Попълни име, имейл, телефон и населено място. Майсторите добавят категория, услуги, описание на опита и райони за работа; клиентите посочват основните си данни и предпочитано населено място. Приемете общите условия и политиката за поверителност, потвърдете регистрацията и влезте в профила си.</p></details>
           <details><summary><span class="faq-question"><span>Как да открия майстор за моя проект?</span></span></summary><p>Избери категория услуга и населено място в търсачката. Разгледай профилите и прецизирай търсенето според конкретната работа. Преди да се свържеш, подготви кратко описание на проекта, желания срок и приблизителния бюджет.</p></details>
           <details><summary><span class="faq-question"><span>Как да сравня различните майстори?</span></span></summary><p>Сравни предлаганите услуги, опита, района на работа и снимките от предишни проекти. Задай въпрос за срокове, материали, гаранции и допълнителни разходи и поискайте писмена оферта с ясен обхват.</p></details>
@@ -615,7 +626,10 @@
               <div class="account-privacy-note"><span aria-hidden="true">◇</span><p>Данните в профила се използват за вход и за показване на твоите заявки или обяви. Не споделяй паролата си с други хора.</p></div>
               <div class="account-danger-zone">
                 <div><strong>Изтриване на профила</strong><p>Профилът и свързаните с него заявки и обяви ще бъдат изтрити окончателно.</p></div>
-                <button class="account-delete-button" type="button" data-account-delete>Изтрий профила</button>
+                <button class="account-delete-button" type="button" data-account-delete aria-haspopup="dialog">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/></svg>
+              Изтрий профила
+            </button>
               </div>
               <a class="button button-outline" href="/api/account/export" download>Изтегли моите данни</a>
               <p class="account-form-status" id="account-privacy-status" role="status"></p>
@@ -668,8 +682,9 @@
     <script src="service-icons.js?v=20261129-service-icon-design"></script>
     <script src="generated-avatars.js?v=reviewers1"></script>
     <script src="availability-calendar.js?v=20261125-availability-period"></script>
-    <script src="confirm-exit.js?v=1"></script>
-    <script src="auth-session.js?v=4"></script>
-    <script src="app.js?v=noit4"></script>
+    <script src="confirm-exit.js?v=account-delete2"></script>
+    <script src="auth-session.js?v=labels3"></script>
+    <script src="work-confirmation.js?v=labels3"></script>
+    <script src="app.js?v=labels3"></script>
   </body>
 </html>

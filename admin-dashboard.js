@@ -178,11 +178,31 @@ foldNav.addEventListener("click", () => {
   foldNav.setAttribute("aria-expanded", String(!folded));
   foldNav.setAttribute("aria-label", folded ? "Разгъни менюто" : "Свий менюто");
 });
+async function showRevenue() {
+  const panel = document.querySelector("#revenue-report");
+  const euro = cents => (cents/100).toLocaleString("bg-BG",{minimumFractionDigits:2}) + " €";
+  panel.textContent = "Зареждане…";
+  try {
+    const response = await StroiSession.request("/api/admin/revenue");
+    if (!response.ok) throw new Error();
+    const report = await response.json();
+    panel.innerHTML = `<h2>Общо за всички примерни поръчки · ${euro(report.total)}</h2>
+      <p>Активни планове · ${report.active} &nbsp; Промотирани профили · ${report.promoted}</p>`;
+    for (const item of report.items) {
+      const row = document.createElement("div");
+      const amount = document.createElement("strong");
+      amount.textContent = euro(item.cents);
+      row.append((item.promotion ? "Промотиране · " : "") + item.name + " × " + item.count, amount);
+      panel.append(row);
+    }
+  } catch { panel.textContent = "Отчетът не е достъпен. Опитай отново."; }
+}
 document.querySelectorAll("[data-admin-tab]").forEach((tab) => {
   tab.title = tab.getAttribute("aria-label");
   tab.addEventListener("click", () => {
     document.querySelectorAll("[data-admin-tab]").forEach((item) => item.classList.remove("active"));
     tab.classList.add("active");
+    if (tab.dataset.adminTab === "revenue") void showRevenue();
     document.querySelector("[aria-current]")?.removeAttribute("aria-current");
     tab.setAttribute("aria-current","page");
 

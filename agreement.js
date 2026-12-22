@@ -55,5 +55,10 @@ function play(){
   ],460,2830,'448px 365px');
 }
 
-motion.addEventListener('change',play);
-play();
+if (panel.dataset.role === 'professional' && new URLSearchParams(location.search).get('role') === 'company') {
+  const { showCompany } = await import('./company-scene.js');
+  showCompany(panel, motion);
+} else {
+  motion.addEventListener('change',play);
+  play();
+}

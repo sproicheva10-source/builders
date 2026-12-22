@@ -61,7 +61,7 @@ const serviceDetails = {
   "Почистване": {image:"images/services/cleaning.jpg", description:"Дом и почистване след ремонт"}
 };
 
-const serviceOptions = [...serviceFilter.options].filter((option) => option.value !== "all").map((option) => {
+const serviceOptions = [...serviceFilter.options].map((option) => {
   const details = serviceDetails[option.value];
   const button = document.createElement("button");
   button.className = "service-picker-option";
@@ -70,7 +70,8 @@ const serviceOptions = [...serviceFilter.options].filter((option) => option.valu
   button.setAttribute("aria-selected", "false");
   button.tabIndex = -1;
   button.dataset.serviceValue = option.value;
-  button.innerHTML = `<span class="service-option-icon" aria-hidden="true">${getServiceIconMarkup(option.value)}</span><span class="service-option-copy"><strong></strong><small>${details.description}</small></span>`;
+  if (!details) button.innerHTML = '<span class="service-option-copy"><strong></strong></span>';
+  else button.innerHTML = `<span class="service-option-icon" aria-hidden="true">${getServiceIconMarkup(option.value)}</span><span class="service-option-copy"><strong></strong><small>${details.description}</small></span>`;
   button.querySelector("strong").textContent = option.textContent;
   servicePickerOptions.append(button);
   return button;
@@ -105,7 +106,7 @@ function updateServicePicker(value = serviceFilter.value) {
 function updateLocationPicker(value = locationFilter.value) {
   locationFilter.value = value;
   const selectedOption = [...locationFilter.options].find((option) => option.value === value);
-  locationPickerValue.textContent = selectedOption.textContent;
+  locationPickerValue.textContent = value ? selectedOption.textContent : "Навсякъде";
   locationOptions.forEach((option) => {
     const selected = option.dataset.locationValue === value;
     option.setAttribute("aria-selected", String(selected));
@@ -133,11 +134,11 @@ function openPickerMenu(field, menu, trigger) {
 
 function closePickerMenu(field, menu, trigger, returnFocus = false) {
   trigger.setAttribute("aria-expanded", "false");
+  if (returnFocus) trigger.focus({preventScroll:true});
   menu.setAttribute("aria-hidden", "true");
   menu.classList.remove("is-open");
   menu.classList.add("is-closing");
   field.classList.remove("is-open");
-  if (returnFocus) trigger.focus();
 
   const closeTimer = pickerCloseTimers.get(menu);
   if (closeTimer) window.clearTimeout(closeTimer);
@@ -158,9 +159,24 @@ function closeServicePicker(returnFocus = false) {
 }
 
 function fitPickerMenuToViewport(field, menu) {
-  const availableHeight = window.innerHeight - field.getBoundingClientRect().bottom - 12;
-  menu.style.maxHeight = `${Math.max(120, Math.min(360, window.innerHeight * 0.55, availableHeight))}px`;
+  const bounds = field.getBoundingClientRect();
+  const viewport = window.visualViewport;
+  const top = viewport?.offsetTop || 0;
+  const bottom = top + (viewport?.height || innerHeight);
+  const header = document.querySelector(".site-header").getBoundingClientRect();
+  const above = bounds.top - Math.max(top, header.bottom) - 16;
+  const below = bottom - bounds.bottom - 16;
+  const upward = below < 270 && above > below;
+  menu.classList.toggle("opens-up", upward);
+  menu.style.maxHeight = Math.max(120, Math.min(390, upward ? above : below)) + "px";
 }
+
+function resizeOpenPickers() {
+  if (servicePicker.classList.contains("is-open")) fitPickerMenuToViewport(servicePicker, servicePickerOptions);
+  if (locationPicker.classList.contains("is-open")) fitPickerMenuToViewport(locationPicker, locationPickerOptions);
+}
+window.addEventListener("resize", resizeOpenPickers);
+window.visualViewport?.addEventListener("resize", resizeOpenPickers);
 
 function openServicePicker() {
   openPickerMenu(servicePicker, servicePickerOptions, servicePickerTrigger);
@@ -193,6 +209,7 @@ function filterLocationOptions() {
     option.hidden = !matches;
     if (matches) visibleCount += 1;
   });
+  locationPickerResults.scrollTop = 0;
   locationPickerEmpty.hidden = visibleCount > 0;
 }
 
@@ -206,7 +223,7 @@ function selectLocation(option) {
 }
 
 servicePickerTrigger.addEventListener("click", () => {
-  if (servicePickerOptions.hidden) openServicePicker();
+  if (!servicePicker.classList.contains("is-open")) openServicePicker();
   else closeServicePicker();
 });
 
@@ -218,7 +235,7 @@ servicePickerTrigger.addEventListener("keydown", (event) => {
 });
 
 locationPickerTrigger.addEventListener("click", () => {
-  if (locationPickerOptions.hidden) openLocationPicker();
+  if (!locationPicker.classList.contains("is-open")) openLocationPicker();
   else closeLocationPicker();
 });
 
@@ -251,9 +268,9 @@ locationPickerSearch.addEventListener("keydown", (event) => {
   } else if (event.key === "ArrowUp" && visibleOptions.length) {
     event.preventDefault();
     visibleOptions[visibleOptions.length - 1].focus();
-  } else if (event.key === "Enter" && visibleOptions.length) {
+  } else if (event.key === "Enter") {
     event.preventDefault();
-    selectLocation(visibleOptions[0]);
+    if (visibleOptions.length) selectLocation(visibleOptions[0]);
   } else if (event.key === "Escape") {
     event.preventDefault();
     closeLocationPicker(true);
@@ -494,34 +511,6 @@ const sectionObserver = new ResizeObserver(updateHeader);
 sectionObserver.observe(document.querySelector("main"));
 updateHeader();
 
-function showCommunity(profiles) {
-  showReviews(profiles);
-  const people = profiles.filter(p => !p.isDemo);
-  const stats = document.querySelector("#home-stats");
-  if (!people.length || stats.childElementCount) return;
-  stats.hidden = false;
-  const totals = [
-    ["Специалисти", people.length],
-    ["Населени места", new Set(people.map(p => p.city).filter(Boolean)).size],
-    ["Проекти в портфолиата", people.reduce((n,p) => n + (p.portfolioCount || 0), 0)]
-  ];
-  for (const [label,total] of totals) {
-    if (!total) continue;
-    const item = document.createElement("div");
-    const number = document.createElement("strong");
-    item.append(number,label);
-    stats.append(item);
-    const start = performance.now();
-    function countUp(now) {
-      const progress = Math.min(1,(now-start)/900);
-      number.textContent = Math.round(total*progress);
-      if (progress < 1) requestAnimationFrame(countUp);
-    }
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) number.textContent = total;
-    else requestAnimationFrame(countUp);
-  }
-}
-
 function showReviews(profiles) {
   const quotes = document.querySelector("#client-quotes");
   if (!quotes.hidden) return;
@@ -568,7 +557,7 @@ function showReviews(profiles) {
       if (review.isDemo) initials.title = "Илюстративен портрет";
     }
     const details = document.createElement("span");
-    details.textContent = [review.service,review.city].filter(Boolean).join(" · ");
+    details.textContent = [review.isDemo && "Примерен отзив",review.service,review.city].filter(Boolean).join(" · ");
     byline.append(initials,name,rating);
     const link = document.createElement("span");
     link.className = "quote-profile";
@@ -643,6 +632,8 @@ function showReviews(profiles) {
 
 const moreProfiles = document.querySelector("#more-profiles");
 const profilesTitle = document.querySelector("#profiles-title");
+const companiesOnly = document.querySelector("#companies-only");
+companiesOnly.addEventListener("change", () => renderProfessionals(serviceFilter.value === "all"));
 const craftFilters = document.querySelector("#craft-filters");
 const compactFilter = document.createElement("select");
 compactFilter.setAttribute("aria-label", "Услуга");
@@ -710,7 +701,7 @@ moreProfiles.addEventListener("click", () => {
     }
   });
   moreProfiles.hidden = true;
-  profilesTitle.textContent = "Всички майстори";
+  profilesTitle.textContent = "Всички изпълнители";
   count.textContent = `${grid.childElementCount} резултата`;
   firstExtra.querySelector("a")?.focus({preventScroll:true});
   firstExtra.scrollIntoView({behavior: reducedMotion ? "instant" : "smooth", block: "nearest"});
@@ -720,9 +711,16 @@ function clientScore(profile) {
   return profile.isDemo || !ratings.length ? 0 : ratings.reduce((sum,r) => sum+r.rating,0)/ratings.length;
 }
 let searchVersion = 0;
+let profileTransition;
+const timingPreview = new URLSearchParams(location.search).get("timing") === "demo"
+  ? import("./timing-preview.js").then(module => module.setup(() => renderProfessionals()))
+  : null;
 async function renderProfessionals(preview = false) {
+  const timing = timingPreview && await timingPreview;
+  if (timing) preview = false;
   const version = ++searchVersion;
-  profilesTitle.textContent = preview ? "Майстори" : "Резултати от търсенето";
+  profileTransition?.cancel();
+  const animate = grid.childElementCount > 0 && !matchMedia("(prefers-reduced-motion: reduce)").matches;
   moreProfiles.hidden = true;
   const service = serviceFilter.value;
   compactFilter.value = service;
@@ -735,22 +733,49 @@ async function renderProfessionals(preview = false) {
   const query = new URLSearchParams();
   if (service !== "all") query.set("service", service);
   if (location) query.set("city", selectedLocation.dataset.cityName || locationFilter.value);
-  grid.replaceChildren();
-  count.textContent = "Зареждане…";
+  grid.setAttribute("aria-busy", "true");
+  const loading = setTimeout(() => {
+    if (version === searchVersion) count.textContent = "Зареждане…";
+  }, 350);
   try {
     const response = await fetch(`/api/professionals?${query}`);
     const result = await response.json().catch(() => []);
     if (version !== searchVersion) return;
     if (!response.ok) throw new Error(result.message || "Профилите не бяха заредени.");
-    professionals = result;
-    if (!query.toString()) showCommunity(result);
+    if (animate) {
+      profileTransition = grid.animate(
+        [{opacity:1}, {opacity:0, transform:"translateY(-5px)"}],
+        {duration:125, easing:"ease-in", fill:"forwards"}
+      );
+      await profileTransition.finished;
+      if (version !== searchVersion) return;
+      profileTransition.cancel();
+    }
+    profilesTitle.textContent = companiesOnly.checked ? "Фирми" : preview ? "Майстори и фирми" : "Резултати от търсенето";
+    grid.replaceChildren();
+    professionals = companiesOnly.checked ? result.filter(pro => pro.role === "company") : result;
+    if (timing) professionals = timing.filter(professionals);
+    if (!query.toString()) showReviews(result);
     let limit = professionals.length;
-    if (preview && !query.toString()) {
+    if (preview && !companiesOnly.checked && !query.toString()) {
       professionals.sort((a,b) => clientScore(b)-clientScore(a) || Number(a.isDemo)-Number(b.isDemo));
       const recommended = professionals.filter(p => clientScore(p) >= 4);
-      if (recommended.length) profilesTitle.textContent = "Майстори с високи оценки";
+      if (recommended.length) profilesTitle.textContent = "Изпълнители с високи оценки";
       limit = Math.min(6,recommended.length || professionals.length);
       moreProfiles.hidden = limit >= professionals.length;
+    }
+    // Rotate up to two sponsored positions hourly, preserving the other profiles' order.
+    const promoted = professionals.filter(p => p.promoted);
+    const featured = new Set();
+    if (promoted.length) {
+      const hour = Math.floor(Date.now() / 3600000);
+      for (let i=0; i<Math.min(2,promoted.length); i++) featured.add(promoted[(hour+i)%promoted.length]);
+      professionals = [...featured, ...professionals.filter(p => !featured.has(p))];
+      if (preview && !query.toString() && !companiesOnly.checked) {
+        profilesTitle.textContent = "Майстори и фирми";
+        limit = Math.min(6, professionals.length, limit + featured.size);
+        moreProfiles.hidden = limit >= professionals.length;
+      }
     }
     count.textContent = limit < professionals.length
       ? `Показани профили: ${limit} от ${professionals.length}`
@@ -758,8 +783,11 @@ async function renderProfessionals(preview = false) {
     if (!professionals.length) {
       const empty = document.createElement("div");
       empty.className = "empty-state";
-      empty.textContent = "Не открихме публикувани специалисти по тези критерии.";
+      empty.textContent = companiesOnly.checked
+        ? "Няма фирми по тези критерии. Махни отметката „Само фирми“, за да видиш и майсторите."
+        : "Не открихме публикувани специалисти по тези критерии.";
       grid.append(empty);
+      if (timing) empty.textContent = "Няма съвпадения. Пробвай друга дата, услуга или населено място.";
       return;
     }
     professionals.forEach((pro,index) => {
@@ -775,8 +803,8 @@ async function renderProfessionals(preview = false) {
       const generatedPhoto = () => {
         const image = document.createElement("img");
         image.loading = "lazy";
-        image.src = getGeneratedProfessionalPhotoUrl(pro.serviceCategories?.[0], pro.id);
-        image.alt = "Илюстративен портрет, не е реална снимка на специалиста.";
+        image.src = pro.role === "company" ? "images/company.svg" : getGeneratedProfessionalPhotoUrl(pro.serviceCategories?.[0], pro.id);
+        image.alt = pro.role === "company" ? "" : "Илюстративен портрет, не е реална снимка на специалиста.";
         avatar.replaceChildren(image);
       };
       if (pro.profilePhoto) {
@@ -805,7 +833,7 @@ async function renderProfessionals(preview = false) {
       serviceLabel.textContent = pro.service;
       const city = document.createElement("span");
       city.className = "craft-city";
-      city.textContent = pro.city;
+      city.textContent = pro.role === "company" ? "Фирма · " + pro.city : pro.city;
       const profile = document.createElement("a");
       profile.className = "craft-link";
       const profileQuery = new URLSearchParams({id:pro.id});
@@ -815,6 +843,9 @@ async function renderProfessionals(preview = false) {
       profile.setAttribute("aria-label", "Виж профила на " + pro.name);
       identity.className = "craft-identity";
       identity.append(name, serviceLabel, city);
+      if (pro.isDemo) city.textContent += " · Примерен профил";
+      addWorkConfirmation(identity, pro.reviews);
+      if (timing) timing.decorate(identity, pro);
       const reviews = (pro.reviews || []).filter(r => !r.isDemo);
       const info = document.createElement("div");
       info.className = "craft-meta";
@@ -822,10 +853,24 @@ async function renderProfessionals(preview = false) {
       projects.textContent = pro.portfolioCount ? pro.portfolioCount + (pro.portfolioCount === 1 ? " проект" : " проекта") : "";
       info.append(projects, profile);
       card.append(cover, avatar, identity, info);
-      if (reviews.length && !pro.isDemo) {
+      if (featured.has(pro) || pro.plan) {
+        const labels = document.createElement("div");
+        labels.className = "craft-labels";
+        for (const text of [featured.has(pro) ? "Промотирано" : "", pro.plan].filter(Boolean)) {
+          const label = document.createElement("span");
+          label.textContent = text;
+          labels.append(label);
+        }
+        card.append(labels);
+      }
+      const sampleRatings = pro.isDemo && !reviews.length ? (pro.reviews || []).filter(r => r.isDemo) : [];
+      if (sampleRatings.length || (reviews.length && !pro.isDemo)) {
         const score = document.createElement("span");
         score.className = "craft-score";
-        score.textContent = clientScore(pro).toLocaleString("bg", {minimumFractionDigits:1, maximumFractionDigits:1}) + " (" + reviews.length + ")";
+        const average = sampleRatings.length
+          ? sampleRatings.reduce((sum,r) => sum + r.rating,0) / sampleRatings.length : clientScore(pro);
+        score.textContent = average.toLocaleString("bg", {minimumFractionDigits:1, maximumFractionDigits:1})
+          + " (" + (sampleRatings.length || reviews.length) + ")";
         score.setAttribute("aria-label", "Оценка и брой отзиви " + score.textContent);
         card.append(score);
       }
@@ -838,7 +883,18 @@ async function renderProfessionals(preview = false) {
     const empty = document.createElement("div");
     empty.className = "empty-state";
     empty.textContent = error.message;
-    grid.append(empty);
+    grid.replaceChildren(empty);
+  } finally {
+    clearTimeout(loading);
+    if (version === searchVersion) {
+      grid.removeAttribute("aria-busy");
+      if (animate) {
+        profileTransition = grid.animate(
+          [{opacity:0, transform:"translateY(10px)"}, {opacity:1, transform:"translateY(0)"}],
+          {duration:270, easing:"cubic-bezier(.22, 1, .36, 1)"}
+        );
+      }
+    }
   }
 }
 
@@ -1072,7 +1128,23 @@ async function switchAccount() {
   updateHeaderUser();
 }
 
+async function updatePlanLink() {
+  const label = document.querySelector(".pricing-link span");
+  const user = getAuthUser();
+  label.textContent = "Абонамент";
+  if (!["professional","company"].includes(user?.role)) return;
+  try {
+    const response = await StroiSession.request("/api/account/plan");
+    if (!response.ok) return;
+    const account = await response.json();
+    if (account.end && user.id === getAuthUser()?.id) label.textContent = "Моят абонамент";
+  } catch {
+    // Keep the plans page accessible when the status cannot be loaded.
+  }
+}
+window.addEventListener("pageshow", event => { if (event.persisted) updatePlanLink(); });
 function updateHeaderUser() {
+  updatePlanLink();
   const user = getAuthUser();
   if (!user) {
     const login = document.createElement("a");
@@ -1214,8 +1286,7 @@ document.querySelector("[data-account-close]").addEventListener("click", () => {
 document.querySelector("[data-account-logout]").addEventListener("click", logoutUser);
 document.querySelector("[data-account-switch]").addEventListener("click", switchAccount);
 document.querySelectorAll("[data-account-delete]").forEach((button) => button.addEventListener("click", async () => {
-  const confirmed = window.confirm("Изтриването е окончателно. Да изтрия ли профила и свързаните с него заявки и обяви?");
-  if (!confirmed) return;
+  if (!await confirmAccountDeletion()) return;
   accountPrivacyStatus.textContent = "Изтриване на профила...";
   accountPrivacyStatus.classList.remove("error");
   try {
@@ -1419,7 +1490,7 @@ categoryCards.forEach(card => {
 categoryCards.forEach((card) => card.addEventListener("click", () => {
   updateServicePicker(card.dataset.category);
   renderProfessionals();
-  document.querySelector("#professionals").scrollIntoView();
+  document.querySelector("#professionals").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
 }));
 
 document.querySelectorAll("[data-scroll-to]").forEach((button) => button.addEventListener("click", () => {
@@ -1491,3 +1562,8 @@ if (initialTarget && performance.getEntriesByType("navigation")[0]?.type === "na
   }));
 }
 updateHeaderUser();
+const activatedPlan = sessionStorage.getItem("stroihub_activated_plan");
+if (activatedPlan) {
+  sessionStorage.removeItem("stroihub_activated_plan");
+  showToast("Абонаментът " + activatedPlan + " е активен за 30 дни.");
+}

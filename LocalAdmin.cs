@@ -31,7 +31,18 @@ internal sealed record LocalAdmin(string? Password)
     public static void FinishSetup()
     {
         if (!File.Exists(FilePath)) return;
-        var account = Open(false);
+        LocalAdmin account;
+        try
+        {
+            account = Open(false);
+        }
+        catch (CryptographicException)
+        {
+            // The database password has already been verified. A different Windows
+            // identity cannot read the setup file. Leave it for the owner to retire.
+            Console.Error.WriteLine("Local admin setup cleanup deferred. Sign in under the Windows account that created the setup file.");
+            return;
+        }
         if (account.Password is null) return;
         var temp = Path.Combine(DirectoryPath, Path.GetRandomFileName());
         File.WriteAllBytes(temp, (account with { Password = null }).ProtectedBytes());

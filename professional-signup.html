@@ -13,11 +13,12 @@
     <link rel="stylesheet" href="auth-pages.css?v=20261128-registration-stars" />
     <link rel="stylesheet" href="ui-refresh.css?v=20261217-selects" />
     <script src="auth-session.js?v=1"></script>
-    <script src="auth-pages.js?v=security1" defer></script>
+    <script src="auth-pages.js?v=company3" defer></script>
     <script src="location-select.js?v=20261118-region-cities-v2" defer></script>
-    <script src="professional-registration.js?v=20261217-motion1" defer></script>
+    <script src="professional-registration.js?v=company3" defer></script>
     <link rel="stylesheet" href="auth-layout.css?v=11" />
-    <script type="module" src="agreement.js?v=4"></script>
+    <script src="service-icons.js" defer></script>
+    <script type="module" src="agreement.js?v=company2"></script>
     <link rel="stylesheet" href="site-motion.css?v=1" />
     <link rel="stylesheet" href="noit.css" />
   </head>
@@ -28,7 +29,6 @@
     </header>
     <main class="auth-page-main" id="main-content" tabindex="-1">
       <section class="auth-page-card professional-signup-card">
-        <p class="demo-notice">Учебен проект за НОИТ. Използвай тестови данни и снимки, които имаш право да публикуваш. Регистрацията се записва в базата.</p>
         <h1>Регистрация на майстор</h1>
         <p>Представи услугите си и помогни на клиентите да те открият.</p>
 
@@ -38,6 +38,11 @@
           <button type="button" class="registration-step" data-step-indicator="2"><span>03</span> Местоположение и завършване</button>
         </nav>
 
+        <template id="company-fields">
+          <label><span>Име на фирмата <span class="required-mark">*</span></span><input required name="companyName" minlength="2" maxlength="100" autocomplete="organization" placeholder="Наименование с правна форма" /></label>
+          <label><span>ЕИК <span class="required-mark">*</span></span><input required name="companyEik" inputmode="numeric" pattern="[0-9]{9}" maxlength="9" title="Въведи 9 цифри" placeholder="9 цифри" /></label>
+          <p class="registration-full-width registration-help">Името и ЕИК ще се виждат в профила. StroiHub не проверява автоматично данните или вписването в ЦПРС.</p>
+        </template>
         <form class="auth-page-form professional-registration-form" data-auth-form="register" data-role="professional" novalidate>
           <section class="registration-panel" data-step-panel="0" aria-labelledby="personal-heading">
             <h2 id="personal-heading">Лични данни</h2>

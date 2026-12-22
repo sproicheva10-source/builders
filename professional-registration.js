@@ -9,6 +9,22 @@ const stepIndicators = [...document.querySelectorAll("[data-step-indicator]")];
 const backButton = document.querySelector("[data-registration-back]");
 const nextButton = document.querySelector("[data-registration-next]");
 const submitButton = document.querySelector("[data-registration-submit]");
+if (new URLSearchParams(location.search).get("role") === "company") {
+  registrationForm.dataset.role = "company";
+  registrationForm.querySelector('[name="workPreference"]').closest("fieldset").remove();
+  registrationForm.elements.profileDescription.placeholder = "Представи дейността, опита и завършените проекти на фирмата.";
+  document.title = document.querySelector("h1").textContent = "Регистрация на фирма";
+  document.querySelector("h1 + p").textContent = "Представи фирмата си пред клиенти, които търсят изпълнител.";
+  stepIndicators[0].lastChild.textContent = " Фирмени данни";
+  document.querySelector("#personal-heading").textContent = "Фирмени данни";
+  registrationForm.elements.lastName.closest("label").remove();
+  registrationForm.elements.firstName.closest("label").replaceWith(document.querySelector("#company-fields").content.cloneNode(true));
+  registrationForm.elements.profileDescription.previousElementSibling.firstChild.textContent = "Кратко представяне на фирмата ";
+  registrationForm.elements.profilePhoto.parentElement.firstChild.textContent = "Лого на фирмата";
+  registrationForm.querySelector(".registration-consents").insertAdjacentHTML("afterbegin",
+    '<label class="checkbox-row"><input required type="checkbox" name="representsCompany" /><span>Имам право да представлявам фирмата в StroiHub. <span class="required-mark">*</span></span></label>');
+}
+
 const serviceGroups = {
   "Боядисване":["Боядисване на стени","Шпакловка","Декоративни мазилки"],
   "Електро услуги":["Ремонт на електроинсталации","Монтаж на осветление","Смяна на контакти"],

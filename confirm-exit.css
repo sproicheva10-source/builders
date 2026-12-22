@@ -23,6 +23,26 @@
 #exit-prompt button:hover{background:#edf4fb}
 #exit-prompt button[value=confirm]{background:#ffca42;border-color:#ffca42}
 #exit-prompt button[value=confirm]:hover{background:#ffbb16}
+#exit-prompt.delete-prompt button[value=confirm]{
+  background:#bb243b;border-color:#bb243b;color:white;
+}
+#exit-prompt.delete-prompt button[value=confirm]:hover{background:#98182d;border-color:#98182d}
+:is(#remove-account,[data-account-delete]){
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:44px;padding:10px 15px;border:1px solid #efb6bf;border-radius:11px;
+  background:#fff5f6;color:#ae2036;cursor:pointer;text-decoration:none;
+  font:700 14px/1.35 "DM Sans",sans-serif;
+}
+:is(#remove-account,[data-account-delete]) svg{
+  width:18px;height:18px;flex:none;stroke:currentColor;fill:none;
+  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+}
+:is(#remove-account,[data-account-delete]):hover{background:#ffe5e9;border-color:#ce6473}
+:is(#remove-account,[data-account-delete]):focus-visible{outline:3px solid #2275b6;outline-offset:3px}
+@media(max-width:480px){
+  #remove-account{width:100%}
+  #exit-prompt.delete-prompt .exit-actions{grid-template-columns:1fr}
+}
 #exit-prompt button:focus-visible{outline:2px solid #2275b6;outline-offset:3px}
 @media(prefers-reduced-motion:no-preference){
   #exit-prompt[open]{animation:exit-appear .2s ease-out}

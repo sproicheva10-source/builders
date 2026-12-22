@@ -88,13 +88,10 @@ body[data-profile-page] .public-profile-main{width:min(92%,1160px);padding:16px 
 #profile-reviews{scroll-margin-top:96px;container-type:inline-size}
 body[data-profile-page] .public-profile-main .public-profile-section{margin:28px 0 0;min-width:0}
 @media(prefers-reduced-motion:no-preference){
-  .house-drawing path{animation:draw-house 2.8s ease-out both}
-  #trade-detail{animation:draw-house 1.4s 1.25s ease-out both}
-  .house-drawing,#trade-detail{transform:translateX(var(--pan,0px));transition:transform .32s ease-out}
+  .house-drawing,.office-drawing,#trade-detail{transform:translateX(var(--pan,0px));transition:transform .32s ease-out}
   .profile-tabs button::after{transition:transform .19s ease}
   #profile-portfolio-list button img{transition:transform .32s ease}
   #profile-portfolio-list button:hover img{transform:scale(1.035)}
-  @keyframes draw-house{from{stroke-dasharray:1900;stroke-dashoffset:1900;fill-opacity:0}to{stroke-dasharray:1900;stroke-dashoffset:0;fill-opacity:1}}
 }
 .public-profile-main .section-title{margin:0 0 16px;gap:10px;flex-wrap:wrap}
 .public-profile-main .section-title h2{color:var(--ink);font:800 clamp(21px,2vw,27px)/1.3 Manrope,sans-serif;letter-spacing:-.02em;margin:0}
@@ -237,7 +234,7 @@ body:has(#project-preview[open]){overflow:hidden}
 @media(max-width:740px){
   #professional-profile{grid-template-columns:1fr;padding:0 18px;gap:0}
   .profile-cover{margin:0 -18px;height:clamp(112px,28vw,155px)}
-  .profile-cover svg{width:150%;margin-left:-50%}
+  .profile-cover svg{width:100%}
   #profile-image{width:104px;height:104px;border-width:4px;margin-top:-55px}
   #professional-profile h1{font-size:clamp(24px,6.6vw,32px)}
   #professional-profile #profile-specialty{font-size:16px}
@@ -259,6 +256,32 @@ body:has(#project-preview[open]){overflow:hidden}
 }
 @media(max-width:420px){
   .public-profile-header .profile-header-wordmark{display:none}
+}
+.public-company .house-drawing,body:not(.public-company) .office-drawing{display:none}
+@media(prefers-reduced-motion:no-preference){
+  .profile-cover svg{animation:blueprint-in .55s ease-out}
+  @keyframes blueprint-in{from{opacity:0}}
+}
+.public-company #profile-image{border-radius:24%;background:white;object-fit:contain;object-position:center}
+.public-plan{display:inline-block;padding:4px 10px;margin:0 6px 7px 0;background:#123458;color:#ffda6f;border-radius:8px;font-size:14px;font-weight:700}
+.company-badge{margin-right:6px;
+  display:inline-flex;align-items:center;gap:6px;padding:4px 10px;margin-bottom:7px;
+  background:#fff2c9;color:var(--ink);border-radius:8px;font:700 14px/1.35 "DM Sans",sans-serif;
+}
+.company-badge::before{
+  content:"";width:16px;height:16px;background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M2 21h20M4 21V3h11v18m0-12h5v12M8 7h3m-3 4h3m-3 4h3m-2 6v3'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.public-company #profile-description{white-space:pre-line}
+#company-info{padding:16px 18px;margin:18px 0 4px;border-radius:12px;background:white;border:1px solid var(--line);color:#123358;line-height:1.55}
+#profile-about #company-info p{font-size:14px;margin:6px 0 12px}
+#profile-about #company-info a{display:inline-flex;align-items:center;margin:3px 5px 3px 0;min-height:40px;padding:8px 12px;border-radius:9px;color:#123358;background:#edf4fb;font-size:14px;font-weight:700;text-decoration:none}
+#profile-about #company-info a:hover{background:#fff2c9}
+.public-company #profile-about #report-person{display:inline-flex;align-items:center;min-height:40px;color:#526881}
+@media(max-width:740px){
+  .public-company .profile-work[data-view="overview"] #profile-portfolio{order:0}
+  .public-company .public-profile-copy{position:relative}
+  .public-company .company-badge{position:absolute;left:120px;top:-37px}
 }
 #profile-review-form{grid-template-columns:minmax(0,1fr)}
 #profile-review-form label{min-width:0;font-size:14px}

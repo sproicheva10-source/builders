@@ -3,7 +3,12 @@ a[href="terms.html"] {--legal-icon:url("data:image/svg+xml,%3Csvg xmlns='http://
 a[href="privacy.html"] {--legal-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2 4 5v6c0 5 3 9 8 11 5-2 8-6 8-11V5z M8.5 12l2.5 2.5 4.5-5'/%3E%3C/svg%3E")}
 a[href="cookies.html"] {--legal-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7h3m4 0h11 M3 17h11m4 0h3 M10 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0'/%3E%3C/svg%3E")}
 a[href="rules.html"] {--legal-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-6 4V5a2 2 0 0 1 2-2z M8 8h8 M8 13h5'/%3E%3C/svg%3E")}
-a[href="report.html"] {--legal-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 22V4c6-5 9 4 15 0v11c-6 4-9-5-15 0'/%3E%3C/svg%3E")}
+a[href="report.html"],#profile-reviews-list .report-link {--legal-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 22V4c6-5 9 4 15 0v11c-6 4-9-5-15 0'/%3E%3C/svg%3E")}
+#profile-reviews-list .report-link{
+  width:fit-content;
+  max-width:100%;
+  margin-top:2px;
+}
 body:is(#top,.professional-profile-page) .site-footer .footer-column,
 .legal-content .legal-links,.profile-settings .data-tools:not([hidden]){
   gap:9px;
@@ -16,7 +21,7 @@ body:is(#top,.professional-profile-page) .site-footer .footer-column {
   --btn-icon:#ffcf56;
 }
 body:is(#top,.professional-profile-page) .site-footer .footer-column a,
-.legal-content .legal-links a,.profile-settings .data-tools a {
+.legal-content .legal-links a,.profile-settings .data-tools a,#profile-reviews-list .report-link {
   display:inline-flex;
   align-items:center;
   justify-content:center;
@@ -32,7 +37,7 @@ body:is(#top,.professional-profile-page) .site-footer .footer-column a,
   text-decoration:none;
   transition:background-color .18s,color .18s,border-color .18s,transform .18s;
 }
-:is(.footer-column,.legal-links,.data-tools) a::before{
+:is(.footer-column,.legal-links,.data-tools) a::before,#profile-reviews-list .report-link::before{
   content:"";
   width:18px;
   height:18px;
@@ -50,14 +55,16 @@ body:is(#top,.professional-profile-page) .site-footer .footer-column a[href="rep
 }
 body:is(#top,.professional-profile-page) .site-footer .footer-column a:is(:hover,:focus-visible),
 .legal-content .legal-links a:is(:hover,:focus-visible),
-.profile-settings .data-tools a:is(:hover,:focus-visible){
+.profile-settings .data-tools a:is(:hover,:focus-visible),
+#profile-reviews-list .report-link:is(:hover,:focus-visible){
   background:#fff3ce;
   color:#071935;
   --btn-icon:#071935;
   border-color:#ffca42;
   transform:translateY(-2px);
 }
-:is(.footer-column,.legal-links,.data-tools) a:focus-visible{outline:3px solid #53afff;outline-offset:3px}
+:is(.footer-column,.legal-links,.data-tools) a:focus-visible,
+#profile-reviews-list .report-link:focus-visible{outline:3px solid #53afff;outline-offset:3px}
 @media(max-width:1280px){
   body:is(#top,.professional-profile-page) .site-footer{justify-content:center;row-gap:20px}
   body:is(#top,.professional-profile-page) .site-footer .footer-column{justify-content:center}
@@ -84,5 +91,5 @@ body:is(#top,.professional-profile-page) .site-footer .footer-column a:is(:hover
 }
 @media(prefers-reduced-motion:reduce){
   body:is(#top,.professional-profile-page) .site-footer .footer-column a,
-  .legal-content .legal-links a,.profile-settings .data-tools a{transition:none;transform:none!important}
+  .legal-content .legal-links a,.profile-settings .data-tools a,#profile-reviews-list .report-link{transition:none;transform:none!important}
 }

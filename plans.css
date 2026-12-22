@@ -1,0 +1,111 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:#0b2445;background:#f3f6fa;font:16px/1.5 "Segoe UI",Arial,sans-serif}
+header{background:white;border-bottom:1px solid #dfe6ef}
+nav,main{width:min(94%,960px);margin:auto}
+nav,.row,.brand{display:flex;align-items:center;justify-content:space-between}
+nav{height:74px}
+a{color:#145486;font-weight:650}
+nav a,.cta{text-decoration:none}
+.brand{font:bold 25px Arial;color:#091f41}
+.brand img{margin-right:8px}
+.brand span{border-bottom:3px solid #ffc32d}
+.intro{text-align:center;padding:40px 0 18px;max-width:680px;margin:auto}
+.demo{display:inline-block;background:#fff0bf;color:#644006;border-radius:8px;padding:6px 12px;font-size:14px;font-weight:650}
+h1,h2,p{margin:0}
+h1{font-size:clamp(34px,5vw,50px);letter-spacing:-.04em;margin:10px 0;line-height:1.2}
+h2{font-size:23px;line-height:1.3}
+p,footer{color:#475f7a}
+#notice:not(:empty){text-align:center;padding:12px;background:#fff2c9;margin-bottom:12px;border-radius:10px;color:#102e52}
+button,.cta{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center;border-radius:10px;padding:11px 18px;min-height:44px;background:white;border:1px solid #bccfe1;color:#102e52;font:650 15px/1.35 "Segoe UI",Arial,sans-serif}
+button:hover,.cta:hover{background:#e8f4ff}
+:focus-visible{outline:3px solid #348de1;outline-offset:3px}
+.switch{display:flex;justify-content:center;margin:8px auto 22px;background:#e2ebf5;border-radius:14px;width:fit-content;padding:4px}
+.switch button{border:0;background:transparent}
+.switch [aria-pressed=true]{color:white;background:#103457}
+.pair,#boosts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+article,section,dialog{padding:clamp(18px,3vw,32px);border:1px solid #d7e3ef;border-radius:18px;background:white;box-shadow:0 6px 22px #19395708}
+article{display:flex;flex-direction:column;align-items:stretch}
+article h2{margin-bottom:10px}
+article strong{font-size:38px;line-height:1.2}
+small{font-size:14px}
+.premium{color:white;background:linear-gradient(120deg,#0b2445,#174a76)}
+.premium h2,li:before{color:#ffcb46}
+ul{list-style:none;padding:0;margin:20px 0 24px;flex:1}
+li{padding:5px 0 5px 27px;position:relative}
+li:before{content:"✓";position:absolute;left:0;font-weight:bold}
+article:first-child li:before{color:#19649b}
+.action{display:grid;place-items:stretch;text-align:center;font-weight:600;min-height:46px;align-items:center}
+.premium :is(button,.cta),.gold{background:#ffca42;border-color:#ffca42}
+.premium :is(button,.cta):hover,.gold:hover{background:#ffda76}
+section{margin:22px 0}
+section p,dialog p,dialog h2{margin:10px 0}
+#account{border-left:5px solid #ffca42;overflow-wrap:anywhere;padding-block:18px}
+#account .plan-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.plan-summary strong{background:#102f52;color:#ffda76;padding:8px 14px;border-radius:10px;font-size:18px}
+.plan-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px;margin:18px 0}
+.plan-facts div{background:#f1f6fc;padding:14px;border-radius:10px}
+.plan-facts dt{color:#486078;font-size:14px}
+.plan-facts dd{margin:4px 0 0;font-weight:650}
+#account .plan-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0 0}
+#account .plan-actions #cancel-plan{margin:0 0 0 auto}
+#compare-toggle{margin:0 auto 18px;display:flex}
+@media(max-width:560px){#account .plan-actions>*{width:100%}}
+#cancel-plan{display:block;margin-top:14px;color:#a21c32;border-color:#e4b7bf;background:#fff7f8}
+#cancel-plan:hover{background:#ffeaee;border-color:#bf475b}
+dialog.cancelling .gold{color:white;background:#ad2038;border-color:#ad2038}
+dialog.cancelling .gold:hover{background:#8e192e}
+@media(max-width:420px){dialog.cancelling .pair{grid-template-columns:1fr}}
+#boosts{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:20px}
+#boosts div{display:grid;text-align:center;gap:8px;background:#f1f6fc;border-radius:12px;padding:16px}
+#boosts strong{font-size:24px}
+.row{border-top:1px solid #dae5ef;padding:12px 0;gap:12px}
+.row b{white-space:nowrap}
+#features{width:100%;border-collapse:collapse;table-layout:fixed;margin:18px 0}
+#features th,#features td{padding:12px 10px;text-align:center;border-bottom:1px solid #dfe6ef}
+#features th:first-child{width:42%;text-align:left}
+#features tr>:last-child{background:#edf5fc;font-weight:700}
+#features thead th:last-child{background:#103457;color:#ffda76;border-radius:10px 10px 0 0}
+.preview-head,.sample-name{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.preview-head .switch,.preview-head h3{margin:0}
+#example{background:#f2f6fa;padding:20px;border-radius:14px;margin:14px 0 6px}
+.sample-name{justify-content:flex-start;font-size:18px}
+.sample-name span{background:#103457;color:#ffda76;font-size:13px;font-weight:700;padding:3px 10px;border-radius:7px}
+.sample-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:18px}
+.sample-grid>div{display:grid;align-content:start;gap:4px}
+.sample-grid small,.hint{color:#465b74;font-size:14px}
+.sample-grid progress{width:100%;height:10px;accent-color:#175581}
+.spark{display:flex;align-items:end;gap:5px}
+.spark i{background:#175581;width:10%;border-radius:3px 3px 0 0}
+#take-plan{margin-top:16px}
+#take-plan button{background:#ffca42;border-color:#ffca42}
+#take-plan button:hover{background:#ffda76}
+@media(max-width:680px){
+  #features{font-size:13px}
+  #features th,#features td{padding:10px 2px}
+  #features th:first-child{width:38%;overflow-wrap:anywhere}
+  .sample-grid{grid-template-columns:1fr}
+  .preview-head .switch{width:100%}
+  .preview-head button{flex:1}
+  #comparison{padding:16px 12px}
+}
+footer{padding:22px 0 42px;font-size:15px}
+dialog{max-width:min(94%,460px);color:inherit}
+dialog::backdrop{background:#071935aa;backdrop-filter:blur(4px)}
+dialog .pair{margin-top:24px;gap:10px}
+@media(prefers-reduced-motion:no-preference){
+  html{scroll-behavior:smooth}
+  dialog[open]{animation:plan-enter .23s ease-out}
+  dialog[open]::backdrop{animation:plan-dim .2s ease-out}
+  @keyframes plan-enter{from{opacity:0;transform:translateY(12px) scale(.98)}}
+  @keyframes plan-dim{from{opacity:0}}
+  .premium button:hover,.gold:hover,#take-plan button:hover{transform:translateY(-2px)}
+}
+@media(max-width:680px){
+  .intro{padding-top:25px}
+  main,nav{width:92%}
+  main .pair,#boosts{grid-template-columns:1fr}
+  .switch button{padding-inline:13px}
+  .brand{font-size:21px}
+  .row{font-size:14px}
+}

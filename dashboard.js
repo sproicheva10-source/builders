@@ -108,12 +108,14 @@ function initializeProfile() {
     : {name:"", email:"", city:"", phone:""};
   const savedProfile = readStoredValue("profile", {});
   const user = getMatchingUser();
+  if (isProfessionalDashboard && user?.role === "company") professionalWorkspace.setupCompany(user);
   const publicProfileMenuLink = document.querySelector("#public-profile-menu-link");
   if (publicProfileMenuLink) {
     if (user?.id) publicProfileMenuLink.href = `professional-profile.html?id=${encodeURIComponent(user.id)}`;
     else publicProfileMenuLink.href = "login.html";
     if (dashboardSession && isProfessionalDashboard) {
       void apiRequest("/api/account", {headers:apiHeaders()}).then((account) => {
+        if (account?.user?.role === "company") professionalWorkspace.loadCompanyDetails(account.user);
         if (account?.user?.id) {
           publicProfileMenuLink.href = `professional-profile.html?id=${encodeURIComponent(account.user.id)}`;
         }
@@ -176,7 +178,7 @@ function initializeSectionNavigation() {
 }
 
 document.querySelector("#remove-account").addEventListener("click", async () => {
-  if (!confirm("Да изтрия ли окончателно профила, заявките, отзивите, обявите и портфолиото? Това действие е необратимо.")) return;
+  if (!await confirmAccountDeletion()) return;
   try {
     const response = await StroiSession.request("/api/account", {method:"DELETE", headers:{"X-StroiHub":"1"}});
     if (!response.ok) throw new Error("Профилът не беше изтрит. Провери дали си влязъл.");
@@ -358,18 +360,19 @@ function createClientCard(professional) {
     content.className = "professional-card-body";
     content.append(createTextElement("span", "service-tag", professional.service));
     content.append(
-      createTextElement("h3", "", professional.name + (professional.isDemo ? " · Демо" : ""))
+      createTextElement("h3", "", professional.name)
     );
+    addWorkConfirmation(content, professional.reviews);
     const ratings = (Array.isArray(professional.reviews) ? professional.reviews : [])
-      .filter((review) => !review.isDemo)
+      .filter((review) => professional.isDemo ? review.isDemo : !review.isDemo)
       .map((review) => Number(review.rating))
       .filter((rating) => Number.isFinite(rating) && rating >= 1 && rating <= 5);
     if (ratings.length) {
       const average = ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length;
-      content.append(createTextElement("p", "rating-line", `Оценка ${average.toFixed(1)} / 5 · ${ratings.length} отзива`));
+      content.append(createTextElement("p", "rating-line", `Оценка ${average.toFixed(1)} / 5 · ${ratings.length} ${ratings.length === 1 ? "отзив" : "отзива"}`));
     }
     content.append(
-      createTextElement("p", "maker-city", professional.city)
+      createTextElement("p", "maker-city", professional.city + (professional.isDemo ? " · Примерен профил" : ""))
     );
     const actions = document.createElement("div");
     actions.className = "card-actions";
@@ -869,6 +872,7 @@ function initializeClientReviewForm() {
         body:JSON.stringify({
           projectId:values.get("projectId"),
           rating:Number(values.get("rating")),
+          workConfirmed:values.has("workConfirmed"),
           comment:values.get("comment")
         })
       });
@@ -961,6 +965,7 @@ function initializeProfessionalProfile() {
         phone:profile.phone,
         city:profile.city
       };
+      if (dashboardUser.role === "company") accountUpdate.profileDescription = form.elements.description.value.trim();
       const pendingPhoto = photoEditor?.getPendingPhoto();
       if (pendingPhoto) accountUpdate.profilePhoto = pendingPhoto;
       const result = await apiRequest("/api/account", {
@@ -1785,7 +1790,7 @@ async function initializeProfessionalReviews() {
         row.append(createTextElement("b","",score + " ★"),track,createTextElement("span","",number));
         bars.append(row);
       }
-      if (real.length < result.reviews.length) bars.append(createTextElement("small","","Демо отзивите не участват в оценката."));
+      if (real.length < result.reviews.length) bars.append(createTextElement("small","","Примерните отзиви не участват в оценката."));
       panel.hidden = false;
     }
     list.replaceChildren();
@@ -1822,7 +1827,7 @@ async function initializeProfessionalReviews() {
       rating.setAttribute("role","img");
       rating.setAttribute("aria-label", `Оценка ${review.rating} от 5`);
       card.append(heading, rating, createTextElement("p", "", review.comment));
-      const context = [review.service, review.city, review.isDemo && "Демо отзив"].filter(Boolean);
+      const context = [review.service, review.city, review.isDemo && "Примерен отзив", (review.workConfirmed || review.demoWorkConfirmed) && "Потвърдена услуга"].filter(Boolean);
       if (context.length) card.append(createTextElement("footer","review-context",context.join(" · ")));
       return {card, rating:review.rating, date:Date.parse(review.createdAt)};
     });

@@ -28,7 +28,6 @@ cover.addEventListener("pointermove", event => {
 });
 cover.addEventListener("pointerleave", () => cover.style.removeProperty("--pan"));
 
-// Highlight the relevant building element on the drawing.
 function showTradeDetail(service) {
   const details = [
     [/ламинат|подов|паркет|настил|плочк/i, "M650 170L787 187 1050 170M680 169L712 178M735 175L758 183M830 181L854 178M888 178L910 175M945 174L972 171"],
@@ -203,18 +202,16 @@ function renderProfileReviews(reviews) {
   const order = document.querySelector("#public-review-order");
   order.hidden = reviews.length < 2;
   const score = document.querySelector("#profile-score");
-  score.hidden = !realReviews.length;
+  score.hidden = !reviews.length;
   const ratings = realReviews.length ? realReviews : reviews;
   profileReviewsSummary.hidden = !ratings.length;
   if (ratings.length) {
     const average = ratings.reduce((sum, review) => sum + review.rating, 0) / ratings.length;
-    if (realReviews.length) {
-      score.textContent = average.toFixed(1) + " (" + realReviews.length + ")";
-      score.setAttribute("aria-label", `Оценка ${average.toFixed(1)} от 5, отзиви: ${realReviews.length}`);
-    }
+    score.textContent = average.toLocaleString("bg-BG",{minimumFractionDigits:1,maximumFractionDigits:1}) + " (" + ratings.length + ")";
+    score.setAttribute("aria-label", "Оценка " + average.toFixed(1) + " от 5, отзиви: " + ratings.length);
     profileReviewsSummary.querySelector("strong").textContent = average.toLocaleString("bg-BG",{minimumFractionDigits:1,maximumFractionDigits:1});
     profileReviewsSummary.querySelector(".public-stars").style.setProperty("--filled", average * 20 + "%");
-    profileReviewsSummary.querySelector(".public-count").textContent = ratings.length === 1 ? "1 отзив" : ratings.length + " отзива";
+    profileReviewsSummary.querySelector(".public-count").textContent = (ratings.length === 1 ? "1 отзив" : ratings.length + " отзива");
     const distribution = profileReviewsSummary.querySelector(".public-distribution");
     distribution.replaceChildren();
     for (let grade = 5; grade >= 1; grade--) {
@@ -277,9 +274,9 @@ function renderProfileReviews(reviews) {
     const verification = document.createElement("span");
     if (!review.isDemo) {
       verification.className = "review-verified";
-      verification.textContent = "Клиент по приключена заявка";
+      verification.textContent = review.workConfirmed ? "Клиентът потвърди изпълнението" : "Клиент по приключена заявка";
     } else {
-      verification.textContent = "Демо отзив";
+      verification.textContent = review.demoWorkConfirmed ? "Потвърдена услуга" : "Примерен отзив";
     }
     identity.append(author, verification);
     const reviewer = document.createElement("div");
@@ -390,6 +387,7 @@ profileReviewForm.addEventListener("submit", async (event) => {
       body:JSON.stringify({
         projectId:formData.get("projectId"),
         rating:Number(formData.get("rating")),
+        workConfirmed:formData.has("workConfirmed"),
         comment:formData.get("comment")
       })
     });
@@ -416,18 +414,44 @@ async function loadProfessionalProfile() {
     document.querySelector("#report-person").href = "report.html?" + new URLSearchParams({target:"Профил " + profile.name + " · " + profile.id});
     const profileImage = document.querySelector("#profile-image");
     const firstListing = profile.listings[0];
+    const isCompany = profile.role === "company";
+    if (isCompany) {
+      document.body.classList.add("public-company");
+      const badge = document.createElement("span");
+      badge.className = "company-badge";
+      badge.textContent = "Фирма";
+      document.querySelector("#profile-name").before(badge);
+      const about = document.querySelector("#profile-about");
+      about.querySelector("h2").textContent = "За фирмата";
+      about.append(document.querySelector("#company-info"), document.querySelector("#report-person"));
+      document.querySelector("#company-info").hidden = false;
+      document.querySelector("#company-eik").textContent = profile.companyEik || "не е посочен";
+    }
+    if (profile.plan) {
+      const plan = document.createElement("span");
+      plan.className = "public-plan";
+      plan.textContent = profile.plan;
+      plan.title = "Абонаментен план";
+      document.querySelector("#profile-name").before(plan);
+    }
     const hasUploadedProfilePhoto = Boolean(profile.profilePhoto);
     profileImage.alt = hasUploadedProfilePhoto
       ? `Снимка на ${profile.name}`
-      : "Илюстративен портрет, не е реална снимка на специалиста.";
+      : isCompany ? "" : "Илюстративен портрет, не е реална снимка на специалиста.";
     const profileCity = profile.city || firstListing?.city || "";
     profileLocationText.textContent = `${profileCity}${profile.region && profile.region !== profileCity ? `, обл. ${profile.region}` : ""}`;
     const services = [...new Set([
       ...(Array.isArray(profile.services) ? profile.services : []),
       ...profile.listings.map((listing) => listing.service)
     ].filter(Boolean))];
-    document.querySelector("#profile-specialty").textContent = services[0] || profile.primaryCategory || "";
-    showTradeDetail(services[0] || profile.primaryCategory || "");
+    const specialty = services[0] || profile.primaryCategory || "";
+    document.querySelector("#profile-specialty").textContent = specialty;
+    if (!isCompany) showTradeDetail(specialty);
+    if (profile.isDemo) {
+      const note = document.createElement("small");
+      note.textContent = "Примерен профил с илюстративни оценки и потвърждения.";
+      document.querySelector(".profile-meta").after(note);
+    }
     profileFacts.textContent = profile.experience == null ? "" : `${profile.experience} г. опит`;
     document.querySelector("#profile-description").textContent = profile.description || firstListing?.description || "";
     const additionalCategories = (profile.categories || []).filter((category) => category !== profile.primaryCategory);
@@ -448,9 +472,10 @@ async function loadProfessionalProfile() {
       link.textContent = "Професионална страница";
       profileDetailsElement.append(link);
     }
-    document.querySelector("#profile-about").hidden = !profileDetailsElement.textContent && !document.querySelector("#profile-description").textContent;
+    document.querySelector("#profile-about").hidden = !isCompany && !profileDetailsElement.textContent && !document.querySelector("#profile-description").textContent;
     profileImage.src = profile.profilePhoto
-      || getGeneratedProfessionalPhotoUrl(requestedServiceCategory || firstListing?.serviceCategory || profile.primaryCategory, profile.id || profileId);
+      || (isCompany ? "images/company.svg" : getGeneratedProfessionalPhotoUrl(requestedServiceCategory || firstListing?.serviceCategory || profile.primaryCategory, profile.id || profileId));
+    addWorkConfirmation(document.querySelector(".profile-meta"), profile.reviews, () => selectView("reviews"));
     renderProfileReviews(Array.isArray(profile.reviews) ? profile.reviews : []);
     profileListings.replaceChildren();
     portfolioList.replaceChildren();

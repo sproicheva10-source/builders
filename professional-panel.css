@@ -17,7 +17,27 @@
 .recent-work .section-title a:hover{text-decoration:underline}
 #workspace .section-symbol{display:none}
 #workspace .pro-heading h1{overflow-wrap:anywhere}
+.company-identity{min-width:0;max-width:100%}
+.company-meta,.company-details{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;font-size:14px;color:#405b72}
+.company-meta{margin-top:8px}
+.company-meta>span:first-child{padding:4px 11px;background:#fff2c9;color:#071935;border-radius:8px;font-weight:700}
+.company-details{border-left:3px solid #ffca42;background:#edf4fb;padding:12px 16px;border-radius:6px}
+#workspace.company-panel .profile-photo-preview,#workspace.company-panel .profile-photo-preview img{border-radius:14px}
+#workspace.company-panel .profile-photo-preview img{object-fit:contain;background:white}
+#workspace.company-panel #professional-profile-form textarea{width:100%;resize:vertical;min-height:110px}
 #workspace #overview{display:grid;gap:22px}
+#statistics-content p{color:#455d76;margin:15px 0;line-height:1.55}
+.stats-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:14px;margin:20px 0 28px}
+.stats-totals div{padding:18px 22px;background:#103458;color:white;border-radius:14px}
+.stats-totals dd{margin:6px 0 0;font-size:34px;font-weight:800;color:#ffca42}
+.request-chart{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:end;gap:6px;margin-top:24px;padding:18px 6px;background:#f3f7fc;border-radius:14px}
+.request-chart div{display:grid;justify-items:center;gap:7px;font-size:14px}
+.request-chart i{width:min(70%,72px);background:#175581;border-radius:6px 6px 0 0}
+.request-chart div:last-child i{background:#ffca42}
+@media(prefers-reduced-motion:no-preference){
+  .request-chart i{transform-origin:bottom;animation:stats-rise .36s ease-out}
+  @keyframes stats-rise{from{transform:scaleY(0)}}
+}
 .work-summary{position:relative;isolation:isolate;overflow:hidden;padding:32px clamp(24px,3vw,48px) 38px;background:linear-gradient(112deg,#0b2445,#194c78);border-radius:20px;color:white}
 .work-windows path{opacity:.22}
 .work-summary>svg{position:absolute;height:100%;width:40%;right:1%;top:0;color:#8bcbfa;z-index:-1}
@@ -93,7 +113,43 @@
 #workspace .dashboard-section .empty-copy{background:white;border:1px solid var(--line);padding:26px;font-size:16px;text-align:center;border-radius:15px}
 #workspace .dashboard-section .button:disabled{opacity:.55}
 #workspace #profile-settings .settings-form{gap:20px}
-#workspace #profile-settings .settings-toggle{padding:12px;background:#f4f7fb;border-radius:10px}
+#profile-settings {container-type:inline-size}
+#workspace.demo-preview[data-view="profile-settings"] .preview-notice {display:none}
+#profile-settings h3 {margin:0;font:800 20px/1.4 Manrope,sans-serif;color:#10294a}
+#profile-settings .section-title {justify-content:flex-start;gap:16px}
+#profile-settings .section-title div {flex:1 1 200px}
+#profile-settings .section-title p {margin:4px 0 0;color:#506680;font-size:14px}
+#profile-settings .demo-initials,#profile-settings .profile-photo-preview {
+  display:grid;place-items:center;flex:none;width:64px;height:64px;border-radius:50%;
+  background:#12375d;color:#ffce50;font:800 21px Manrope,sans-serif;
+}
+#profile-settings .notification-title {border-top:1px solid #dce5ef;padding-top:20px}
+#workspace #profile-settings .settings-toggle {
+  flex-direction:row-reverse;justify-content:space-between;padding:12px 16px;
+  background:#f1f6fb;border-radius:10px;font-weight:600;font-size:15px;
+}
+#workspace #profile-settings input[role=switch] {
+  appearance:none;box-sizing:border-box;flex:none;width:44px;height:24px;min-height:0;
+  padding:3px;border:0;border-radius:20px;margin:0;background:#687e96;cursor:inherit;box-shadow:none;
+}
+#workspace #profile-settings input[role=switch]::before {
+  content:"";display:block;width:18px;height:18px;border-radius:50%;background:white;
+}
+#workspace #profile-settings input[role=switch]:checked {background:#007365}
+#workspace #profile-settings input[role=switch]:checked::before {transform:translateX(20px)}
+#profile-settings .data-tools {margin-top:26px;padding-top:22px;gap:12px}
+#profile-settings .data-tools h3 {flex-basis:100%;margin-bottom:4px}
+#profile-settings #remove-account {margin-left:auto}
+#profile-settings .settings-form input:not([type=file],[type=checkbox]) {width:100%;border-radius:9px;font-size:16px}
+@container (max-width:600px) {
+  #workspace #profile-settings .settings-form {grid-template-columns:100%;gap:14px}
+  #profile-settings .section-title .button,#profile-settings .data-tools>* {width:100%}
+}
+@media (forced-colors:active) {
+  #workspace #profile-settings input[role=switch] {appearance:auto}
+  #workspace #profile-settings input[role=switch]::before {display:none}
+  .visit-days input:checked+span {outline:2px solid Highlight;outline-offset:-4px}
+}
 #workspace :is(#service-form-wrap,#project-form-wrap){background:white;border:1px solid var(--line);border-radius:16px;padding:clamp(16px,2vw,28px)}
 #workspace #service-form-wrap>label:first-of-type{grid-column:1/-1}
 #workspace #service-options .choice-option{font-size:14px;min-height:44px;cursor:pointer;padding:9px 12px}

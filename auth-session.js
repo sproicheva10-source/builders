@@ -32,7 +32,7 @@ const StroiSession = (() => {
       const label = document.querySelector(".header-user-copy small");
       if (label) {
         label.hidden = false;
-        label.textContent = "Демо профил";
+        label.textContent = "Временен профил";
         label.title = "Промените се пазят само в тази сесия.";
       }
     });

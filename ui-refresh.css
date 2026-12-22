@@ -1337,3 +1337,22 @@ body :is(button:enabled,.button[href],.auth-button[href],.role-choice,.legal-hom
   }
   body :is(.button,.auth-button,.role-choice,.legal-home,.admin-action,#platform a):hover{transform:none}
 }
+
+/* Customer confirmation on completed requests */
+:is(#client-review-form,#profile-review-form) .confirm-work {
+  grid-column:1/-1;display:flex;align-items:center;gap:10px;min-height:44px;
+  color:#183957;font:600 14px/1.45 "DM Sans",Arial,sans-serif;cursor:pointer;
+}
+:is(#client-review-form,#profile-review-form) .confirm-work input {
+  flex:none;appearance:auto;width:20px;height:20px;min-height:0;margin:0;padding:0;accent-color:#086454;
+}
+body .confirmed-work,#professional-profile .profile-meta .confirmed-work {
+  display:flex;align-items:center;gap:7px;width:fit-content;max-width:100%;
+  margin:7px 0;padding:5px 9px;border-radius:8px;background:#def6ee;color:#075b49;
+  font:700 13px/1.4 "DM Sans",Arial,sans-serif;text-decoration:none;
+}
+.confirmed-work::before {
+  content:"";flex:none;width:6px;height:11px;margin:0 3px 3px 2px;
+  border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);
+}
+a.confirmed-work:hover {text-decoration:underline}

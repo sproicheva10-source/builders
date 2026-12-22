@@ -15,9 +15,10 @@
     <link rel="stylesheet" href="account.css?v=3" />
     <link rel="stylesheet" href="professional-workspace.css?v=3" />
     <link rel="stylesheet" href="workspace-shell.css?v=1" />
-    <link rel="stylesheet" href="professional-panel.css?v=5" />
+    <link rel="stylesheet" href="professional-panel.css?v=profile2" />
+    <link rel="stylesheet" href="work-calendar.css?v=2" />
     <link rel="stylesheet" href="site-motion.css?v=3" />
-    <link rel="stylesheet" href="confirm-exit.css?v=1" />
+    <link rel="stylesheet" href="confirm-exit.css?v=account-delete2" />
     <script defer src="site-motion.js?v=1"></script>
     <link rel="stylesheet" href="noit.css" />
     <link rel="stylesheet" href="legal-nav.css?v=1" />
@@ -33,16 +34,18 @@
       <nav class="header-links" id="pro-nav" aria-label="Навигация в професионалния профил">
         <a class="active" href="#overview" aria-current="page"><span class="dashboard-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/></svg></span>Начало</a>
         <a href="#requests"><span class="dashboard-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8m-8 4h5"/></svg></span>Запитвания</a>
+        <a href="#calendar"><span class="dashboard-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-14 5 3 3 6-5"/></svg></span>Календар</a>
         <a href="#services"><span class="dashboard-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18l3 3 5.3-5.3a5 5 0 0 0 6.4-6.4l-3.1 3.1-3-3Z"/></svg></span>Услуги</a>
         <a href="#portfolio"><span class="dashboard-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg></span>Портфолио</a>
         <a href="#reviews"><span class="dashboard-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg></span>Отзиви</a>
+        <a href="#statistics"><span class="dashboard-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 3v18h18M8 16v-5m5 5V5m5 11V8"/></svg></span>Статистика</a>
         <a href="#profile-settings"><span class="dashboard-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a7.8 7.8 0 0 1-1.6.9L16 20h-2.8l-.3-1.8a7.8 7.8 0 0 1-1.7-.9l-1.6.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.7a7.8 7.8 0 0 1 1.6-.9L13.2 7h2.8l.3 1.8a7.8 7.8 0 0 1 1.7.9l1.6-.7 1.4 2.4-1.4 1.1a7 7 0 0 1-.2 2.5Z"/></svg></span>Лични данни</a>
       </nav>
       <div class="header-user">
         <span class="profile-shortcut" aria-label="Професионален потребител">
           <span class="header-avatar" data-user-initials aria-hidden="true"></span>
         </span>
-        <span class="header-user-copy"><strong data-user-name></strong><small>Професионален профил</small></span>
+        <span class="header-user-copy"><strong data-user-name></strong><small>Майсторски профил</small></span>
         <button class="text-button" type="button" data-logout><svg class="logout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>Изход</button>
       </div>
     </header>
@@ -84,6 +87,7 @@
             </section>
             <section class="pro-links">
               <h2>Моят профил</h2>
+              <a href="plans.html"><svg class="pro-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg><span>Моят абонамент<small>Планове, срокове и промотиране</small></span>→</a>
               <a href="#services"><svg class="pro-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16a1 1 0 0 1 1 1v12H3V8a1 1 0 0 1 1-1ZM9 7V4h6v3M3 12h18M8 11v3m8-3v3"/></svg><span>Моите услуги<small id="listing-total">Управлявай услугите си</small></span>→</a>
               <a href="#portfolio"><svg class="pro-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m5 20 10-10 6 6"/></svg><span>Портфолио<small id="project-total">Покажи работата си</small></span>→</a>
               <a href="#reviews"><svg class="pro-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.5 7 1-5 5 1.2 7-6.2-3.4-6.2 3.4 1.2-7-5-5 7-1z"/></svg><span>Отзиви и оценки<small id="review-total">Виж мненията на клиентите</small></span>→</a>
@@ -199,8 +203,55 @@
           </div>
         </section>
 
+        <section class="dashboard-section panel" id="statistics" hidden>
+          <div class="section-title"><h2>Статистика на профила</h2></div>
+          <div id="statistics-content" role="status"></div>
+        </section>
+        <section class="dashboard-section" id="calendar" hidden>
+          <div class="section-title"><h2>Работен календар</h2>
+            <div class="work-navigation">
+              <button type="button" data-shift="-1" aria-label="Предишен месец">‹</button>
+              <strong id="work-month" aria-live="polite"></strong>
+              <button type="button" data-shift="1" aria-label="Следващ месец">›</button>
+              <button type="button" data-shift="0">Днес</button>
+            </div>
+          </div>
+          <p id="work-demo" hidden>Примерен график с измислени клиенти. Промените остават в този браузър.</p>
+          <div class="work-weekly">
+            <div><strong>Почивни дни всяка седмица</strong><p>Избери дните, в които не работиш. Уговорките се запазват.</p></div>
+            <div id="work-weekly" role="group" aria-label="Седмични почивни дни"></div>
+          </div>
+          <div class="work-layout">
+            <div class="work-page">
+              <div class="work-week" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Нд</span></div>
+              <div id="work-days" role="group" aria-labelledby="work-month"></div>
+              <div class="work-key"><span>Свободен</span><span class="booked">С клиент</span><span class="requested">Заявка</span><span class="off">Почивен</span><span class="chosen">Избран</span></div>
+              <div class="work-controls">
+                <strong id="work-range">Избери ден или период</strong>
+                <p>Избери първия ден, а за период и последния. Можеш да преминеш в следващия месец.</p>
+                <div>
+                  <button type="button" id="work-off" disabled>Няма да работя</button>
+                  <button type="button" id="work-free" disabled>Освободи</button>
+                  <button type="button" id="work-clear" disabled>Изчисти избора</button>
+                </div>
+              </div>
+              <p id="work-status" role="status"></p>
+            </div>
+            <aside class="work-agenda">
+              <div id="work-inbox" hidden><h3>Заявки от клиенти</h3><div id="work-requests"></div></div>
+              <h3>График за месеца</h3><div id="work-events"></div></aside>
+          </div>
+        </section>
+
         <section class="dashboard-section profile-settings panel" id="profile-settings">
           <div class="section-title"><h2><span class="section-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a7.8 7.8 0 0 1-1.6.9L16 20h-2.8l-.3-1.8a7.8 7.8 0 0 1-1.7-.9l-1.6.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.7a7.8 7.8 0 0 1 1.6-.9L13.2 7h2.8l.3 1.8a7.8 7.8 0 0 1 1.7.9l1.6-.7 1.4 2.4-1.4 1.1a7 7 0 0 1-.2 2.5Z"/></svg></span>Профил и настройки</h2></div>
+          <template id="company-settings">
+            <div class="company-details full-field">
+              <strong>ЕИК <span data-company-eik></span></strong>
+              <span>Наименованието и ЕИК се виждат в публичния профил.</span>
+            </div>
+            <label class="full-field">Представяне на фирмата<textarea name="description" rows="4" minlength="20" maxlength="600" required></textarea></label>
+          </template>
           <form class="settings-form" id="professional-profile-form">
             <div class="profile-photo-editor full-field">
               <div class="profile-photo-preview">
@@ -214,20 +265,25 @@
                 <p class="form-feedback" id="professional-profile-photo-feedback" role="status" aria-live="polite"></p>
               </div>
             </div>
-            <label>Име и фамилия<input name="name" maxlength="100" autocomplete="name" required /></label>
+            <label>Име и фамилия<input name="name" autocomplete="name" maxlength="100" required /></label>
             <label>Имейл адрес<input name="email" type="email" maxlength="254" autocomplete="email" required /></label>
             <label>Телефон<input name="phone" type="tel" maxlength="40" autocomplete="tel" /></label>
             <label>Населено място<input name="city" maxlength="80" autocomplete="address-level2" /></label>
-            <label class="settings-toggle"><input name="requestNotifications" type="checkbox" checked /><span>Известия за нови запитвания</span></label>
-            <label class="settings-toggle"><input name="reviewNotifications" type="checkbox" checked /><span>Известия за отзиви и съобщения</span></label>
+            <h3 class="full-field notification-title">Известия</h3>
+            <label class="settings-toggle"><input name="requestNotifications" type="checkbox" checked role="switch" /><span>Нови запитвания</span></label>
+            <label class="settings-toggle"><input name="reviewNotifications" type="checkbox" checked role="switch" /><span>Отзиви и съобщения</span></label>
             <button class="button button-primary button-small" type="submit">Запази промените</button>
             <p class="form-feedback" id="professional-profile-feedback" role="status"></p>
           </form>
           <div class="data-tools">
+            <h3>Данни и поверителност</h3>
             <a href="privacy.html">Поверителност</a>
             <a href="cookies.html">Бисквитки и настройки</a>
             <a href="/api/account/export" download>Изтегли моите данни (JSON)</a>
-            <button type="button" id="remove-account">Изтрий профила</button>
+            <button type="button" id="remove-account" aria-haspopup="dialog">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/></svg>
+              Изтрий профила
+            </button>
           </div>
         </section>
 
@@ -252,9 +308,10 @@
     </template>
     <div class="toast" id="dashboard-toast" role="status" aria-live="polite"></div>
     <script src="availability-calendar.js?v=20261125-euro-calendar" defer></script>
-    <script src="professional-panel.js?v=4" defer></script>
-    <script src="confirm-exit.js?v=1" defer></script>
-    <script src="auth-session.js?v=4"></script>
-    <script src="dashboard.js?v=offers1" defer></script>
+    <script src="work-calendar.js?v=2" defer></script>
+    <script src="professional-panel.js?v=labels3" defer></script>
+    <script src="confirm-exit.js?v=account-delete2" defer></script>
+    <script src="auth-session.js?v=labels3"></script>
+    <script src="dashboard.js?v=labels3" defer></script>
   </body>
 </html>
