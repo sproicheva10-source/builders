@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="ui-refresh.css?v=confirm1" />
     <script type="module" src="villa.js?v=12"></script>
     <link rel="stylesheet" href="availability-calendar.css?v=20261125-availability-period" />
-    <link rel="stylesheet" href="home.css?v=search6" />
+    <link rel="stylesheet" href="home.css?v=search30" />
     <link rel="stylesheet" href="site-motion.css?v=2" />
     <link rel="stylesheet" href="confirm-exit.css?v=account-delete2" />
     <script defer src="site-motion.js?v=6"></script>
@@ -34,6 +34,7 @@
         <a href="#about">За нас</a>
         <a href="#faq">ЧЗВ</a>
         <a href="#contact">Контакти</a>
+        <a class="info-menu-link" href="info.html" aria-label="Ръководство за услугите и приложението"><img src="images/icons/info.png" alt="" /> <span>Ръководство</span></a>
       </nav>
       <a class="pricing-link" href="plans.html">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 6 5.5 5L12 3l4.5 8L22 6l-2.5 11h-15Z" fill="currentColor" fill-opacity=".16"/><path d="M6 21h12"/></svg>
@@ -54,12 +55,12 @@
     <main id="main-content" tabindex="-1">
       <section class="hero" id="home">
         <div class="hero-copy">
-          <h1>Намери майстор<br><em>в твоя район.</em></h1>
+          <h1>Всичко за ремонта <em>на едно място</em></h1>
           <p class="hero-subtitle">От смяна на кран и монтаж на осветление до цялостен ремонт. Сравни майстори по услуга и населено място.</p>
           <form role="search" aria-label="Търсене на майстор" class="search-panel hero-search-panel" id="search-form">
             <div class="service-picker-field" id="service-picker">
               <button class="service-picker-trigger" id="service-picker-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="service-picker-options" aria-labelledby="service-picker-label service-picker-value">
-                <svg class="search-field-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 6.5a6 6 0 0 1-7.9 7.7l-6.5 6.5a2.4 2.4 0 0 1-3.4-3.4l6.5-6.5A6 6 0 0 1 17.5 3l-4 4 3.5 3.5z"/></svg>
+                <img class="search-field-icon" src="images/icons/wrench-alt.png" alt="" />
                 <span class="service-picker-copy">
                   <span class="service-picker-label" id="service-picker-label">Услуга</span>
                   <strong id="service-picker-value">Всички услуги</strong>
@@ -68,20 +69,32 @@
               </button>
               <select id="service-filter" hidden>
                 <option value="all">Всички услуги</option>
-                <option value="Боядисване">Боядисване</option>
-                <option value="Електро услуги">Електро услуги</option>
-                <option value="ВиК услуги">ВиК услуги</option>
-                <option value="Монтажи">Монтажи</option>
                 <option value="Строителство">Строителство</option>
-                <option value="Ремонти">Ремонти</option>
-                <option value="Дограма и остъкляване">Дограма и остъкляване</option>
+                <option value="Къртене и извозване">Къртене и извозване</option>
+                <option value="Покриви">Покриви</option>
+                <option value="ВиК услуги">ВиК услуги</option>
+                <option value="Електроуслуги">Електроуслуги</option>
+                <option value="Отопление и климатизация">Отопление и климатизация</option>
+                <option value="Гипсокартон">Гипсокартон</option>
+                <option value="Шпакловка и боядисване">Шпакловка и боядисване</option>
+                <option value="Плочки и настилки">Плочки и настилки</option>
+                <option value="Изолации">Изолации</option>
+                <option value="Дограма и врати">Дограма и врати</option>
+                <option value="Мебели и монтаж">Мебели и монтаж</option>
                 <option value="Почистване">Почистване</option>
+                <option value="Двор и градина">Двор и градина</option>
+                <option value="Сигурност и видеонаблюдение">Сигурност и видеонаблюдение</option>
+                <option value="Металообработване и заваряване">Металообработване и заваряване</option>
+                <option value="Ремонт на уреди">Ремонт на уреди</option>
+                <option value="Външни конструкции">Външни конструкции</option>
+                <option value="Изкопни работи">Изкопни работи</option>
+                <option value="Дезинфекция">Дезинфекция</option>
               </select>
               <div class="service-picker-options" id="service-picker-options" role="listbox" aria-labelledby="service-picker-label" hidden></div>
             </div>
             <div class="location-picker-field" id="location-picker">
               <button class="location-picker-trigger" id="location-picker-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="location-picker-results" aria-labelledby="location-picker-label location-picker-value">
-                <svg class="search-field-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5.6-8 12-8 12S4 15.6 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>
+                <img class="search-field-icon" src="images/icons/marker.png" alt="" />
                 <span class="location-picker-copy">
                   <span class="location-picker-label" id="location-picker-label">Населено място</span>
                   <strong id="location-picker-value">Навсякъде</strong>
@@ -360,7 +373,7 @@
                 <p class="location-picker-empty" id="location-picker-empty" role="status" hidden>Няма намерени градове. Опитай с друго име.</p>
               </div>
             </div>
-            <button class="button button-primary" type="submit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>Търси</button>
+            <button class="button button-primary" type="submit"><img src="images/icons/search.png" alt="" width="20" height="20" />Търси</button>
           </form>
         </div>
         <div class="hero-art villa">
@@ -374,14 +387,26 @@
           <div><h2>Услуги за дома</h2><p class="section-lead">Избери услуга, за да видиш майсторите и фирмите, които я предлагат.</p></div>
         </div>
         <div class="category-grid">
-          <button class="category-card" data-category="ВиК услуги"><span class="category-icon" data-service-icon="ВиК услуги" aria-hidden="true"></span><b>ВиК услуги</b><ul class="category-list"><li>Смяна на тръби</li><li>Монтаж на санитария</li><li>Отпушване на канали</li></ul></button>
-          <button class="category-card" data-category="Електро услуги"><span class="category-icon" data-service-icon="Електро услуги" aria-hidden="true"></span><b>Електроуслуги</b><ul class="category-list"><li>Ремонт на електроинсталации</li><li>Монтаж на осветление</li><li>Смяна на контакти</li></ul></button>
-          <button class="category-card" data-category="Боядисване"><span class="category-icon" data-service-icon="Боядисване" aria-hidden="true"></span><b>Боядисване</b><ul class="category-list"><li>Боядисване на стени</li><li>Шпакловка</li><li>Декоративни мазилки</li></ul></button>
-          <button class="category-card" data-category="Строителство"><span class="category-icon" data-service-icon="Строителство" aria-hidden="true"></span><b>Строителство</b><ul class="category-list"><li>Зидария</li><li>Изливане на бетон</li><li>Изграждане на основи</li></ul></button>
-          <button class="category-card" data-category="Ремонти"><span class="category-icon" data-service-icon="Ремонти" aria-hidden="true"></span><b>Ремонти</b><ul class="category-list"><li>Лепене на плочки</li><li>Поставяне на ламинат</li><li>Монтаж на гипсокартон</li></ul></button>
-          <button class="category-card" data-category="Монтажи"><span class="category-icon" data-service-icon="Монтажи" aria-hidden="true"></span><b>Монтажи</b><ul class="category-list"><li>Сглобяване на мебели</li><li>Монтаж на врати</li><li>Монтаж на кухни</li></ul></button>
-          <button class="category-card" data-category="Дограма и остъкляване"><span class="category-icon" data-service-icon="Дограма и остъкляване" aria-hidden="true"></span><b>Дограма и остъкляване</b><ul class="category-list"><li>Монтаж на PVC дограма</li><li>Остъкляване на тераси</li><li>Монтаж на комарници</li></ul></button>
-          <button class="category-card" data-category="Почистване"><span class="category-icon" data-service-icon="Почистване" aria-hidden="true"></span><b>Почистване</b><ul class="category-list"><li>Почистване след ремонт</li><li>Основно почистване</li><li>Почистване на прозорци</li></ul></button>
+          <button class="category-card" data-category="Строителство" data-filter="Строителство"><span class="category-icon" aria-hidden="true"></span><b>Строителство</b></button>
+          <button class="category-card" data-category="Къртене и извозване" data-filter="Къртене и извозване"><span class="category-icon" aria-hidden="true"></span><b>Къртене и извозване</b></button>
+          <button class="category-card" data-category="Покриви" data-filter="Покриви"><span class="category-icon" aria-hidden="true"></span><b>Покриви</b></button>
+          <button class="category-card" data-category="ВиК услуги" data-filter="ВиК услуги"><span class="category-icon" aria-hidden="true"></span><b>ВиК услуги</b></button>
+          <button class="category-card" data-category="Електроуслуги" data-filter="Електроуслуги"><span class="category-icon" aria-hidden="true"></span><b>Електроуслуги</b></button>
+          <button class="category-card" data-category="Отопление и климатизация" data-filter="Отопление и климатизация"><span class="category-icon" aria-hidden="true"></span><b>Отопление и климатизация</b></button>
+          <button class="category-card" data-category="Гипсокартон" data-filter="Гипсокартон"><span class="category-icon" aria-hidden="true"></span><b>Гипсокартон</b></button>
+          <button class="category-card" data-category="Шпакловка и боядисване" data-filter="Шпакловка и боядисване"><span class="category-icon" aria-hidden="true"></span><b>Шпакловка и боядисване</b></button>
+          <button class="category-card" data-category="Плочки и настилки" data-filter="Плочки и настилки"><span class="category-icon" aria-hidden="true"></span><b>Плочки и настилки</b></button>
+          <button class="category-card" data-category="Изолации" data-filter="Изолации"><span class="category-icon" aria-hidden="true"></span><b>Изолации</b></button>
+          <button class="category-card" data-category="Дограма и врати" data-filter="Дограма и врати"><span class="category-icon" aria-hidden="true"></span><b>Дограма и врати</b></button>
+          <button class="category-card" data-category="Мебели и монтаж" data-filter="Мебели и монтаж"><span class="category-icon" aria-hidden="true"></span><b>Мебели и монтаж</b></button>
+          <button class="category-card" data-category="Почистване" data-filter="Почистване"><span class="category-icon" aria-hidden="true"></span><b>Почистване</b></button>
+          <button class="category-card" data-category="Двор и градина" data-filter="Двор и градина"><span class="category-icon" aria-hidden="true"></span><b>Двор и градина</b></button>
+          <button class="category-card" data-category="Сигурност и видеонаблюдение" data-filter="Сигурност и видеонаблюдение"><span class="category-icon" aria-hidden="true"></span><b>Сигурност и видеонаблюдение</b></button>
+          <button class="category-card" data-category="Металообработване и заваряване" data-filter="Металообработване и заваряване"><span class="category-icon" aria-hidden="true"></span><b>Металообработване и заваряване</b></button>
+          <button class="category-card" data-category="Ремонт на уреди" data-filter="Ремонт на уреди"><span class="category-icon" aria-hidden="true"></span><b>Ремонт на уреди</b></button>
+          <button class="category-card" data-category="Външни конструкции" data-filter="Външни конструкции"><span class="category-icon" aria-hidden="true"></span><b>Външни конструкции</b></button>
+          <button class="category-card" data-category="Изкопни работи" data-filter="Изкопни работи"><span class="category-icon" aria-hidden="true"></span><b>Изкопни работи</b></button>
+          <button class="category-card" data-category="Дезинфекция" data-filter="Дезинфекция"><span class="category-icon" aria-hidden="true"></span><b>Дезинфекция</b></button>
         </div>
       </section>
 
@@ -405,8 +430,8 @@
             </div>
           </div>
           <div class="guide-demo" aria-hidden="true" hidden>
-            <div class="guide-match"><img loading="lazy" src="images/projects/project_09.jpg" alt=""><strong>Иван П.</strong><span>★ 4,8</span></div>
-            <div class="guide-match"><img loading="lazy" src="images/projects/project_10.jpg" alt=""><strong>Петър В.</strong><span>★ 4,9</span></div>
+            <div class="guide-match"><img loading="lazy" src="images/projects/project_09.jpg" alt=""><strong>Иван Иванов</strong><span>★ 4,8</span></div>
+            <div class="guide-match"><img loading="lazy" src="images/projects/project_10.jpg" alt=""><strong>Петър Петров</strong><span>★ 4,9</span></div>
           </div>
           <div class="guide-demo guide-chat" aria-hidden="true" hidden>
             <span>Кога можем да направим оглед?</span><span>В събота в 10 ч. удобно ли е?</span><span>Да, благодаря!  ✓</span>
@@ -419,8 +444,15 @@
           <div><h2 id="profiles-title">Майстори и фирми</h2></div>
           <div class="result-count" id="result-count" role="status">Зареждане…</div>
         </div>
-        <label class="company-filter"><input type="checkbox" id="companies-only" /> Само фирми</label>
-        <div id="craft-filters" role="group" aria-label="Филтрирай изпълнителите по услуга"></div>
+        <div class="professionals-filter-bar">
+          <fieldset class="role-filter">
+            <legend>Тип изпълнител</legend>
+            <label><input type="radio" name="professional-role" value="all" checked /> Всички</label>
+            <label><input type="radio" name="professional-role" value="professional" /> Само майстори</label>
+            <label><input type="radio" name="professional-role" value="company" /> Само фирми</label>
+          </fieldset>
+          <div id="craft-filters" role="group" aria-label="Филтрирай изпълнителите по услуга"></div>
+        </div>
         <div class="professional-grid" id="professional-grid"></div>
         <button type="button" class="button" id="more-profiles" aria-controls="professional-grid" hidden>Виж всички изпълнители</button>
       </section>
@@ -546,7 +578,7 @@
       <div class="footer-brand"><a class="brand footer-brand-link" href="#"><span class="brand-mark" aria-hidden="true"><img src="images/logo.png" alt="" /></span><span class="footer-wordmark">Stroi<span>Hub</span></span></a></div>
       <div class="footer-column"><a href="terms.html">Общи условия</a><a href="privacy.html">Политика за поверителност</a><a href="cookies.html">Бисквитки и настройки</a><a href="rules.html">Отзиви и безопасност</a><a href="report.html">Подай сигнал</a></div>
     </footer>
-    <div class="footer-bottom"><p><span>Сайтът е създаден за НЕТИТ "Джон Атанасов" 2026/2027.</span><span>Автори: Николай Гьошев и София Пройчева</span></p></div>
+    <div class="footer-bottom"><p><span>Сайтът е създаден за НОИТ 2026/2027.</span><span>Автори: Николай Гьошев и София Пройчева</span></p></div>
     <div class="auth-overlay" id="auth-overlay" hidden>
       <section class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
         <button class="auth-close" type="button" aria-label="Затвори" data-auth-close>×</button>
@@ -685,6 +717,6 @@
     <script src="confirm-exit.js?v=account-delete2"></script>
     <script src="auth-session.js?v=labels3"></script>
     <script src="work-confirmation.js?v=labels3"></script>
-    <script src="app.js?v=labels3"></script>
+    <script src="app.js?v=labels22"></script>
   </body>
 </html>

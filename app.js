@@ -50,15 +50,50 @@ const siteHeader = document.querySelector(".site-header");
 const getAuthUser = StroiSession.user;
 const clearAuthSession = StroiSession.clear;
 
+const serviceIconFiles = {
+  "Строителство":"brickwall",
+  "Къртене и извозване":"demolition-hammer",
+  "Покриви":"roof",
+  "ВиК услуги":"washing-machine",
+  "Електроуслуги":"flash",
+  "Отопление и климатизация":"air-conditioner",
+  "Гипсокартон":"knife",
+  "Шпакловка и боядисване":"paint",
+  "Плочки и настилки":"floor",
+  "Изолации":"insulator",
+  "Дограма и врати":"window",
+  "Мебели и монтаж":"armchair",
+  "Почистване":"cleaning",
+  "Двор и градина":"garden",
+  "Сигурност и видеонаблюдение":"cctv",
+  "Металообработване и заваряване":"torch-fire",
+  "Ремонт на уреди":"repairing",
+  "Външни конструкции":"swimming-pool",
+  "Изкопни работи":"backhoe",
+  "Дезинфекция":"pesticide"
+};
+
 const serviceDetails = {
-  "Боядисване": {image:"images/services/painting.jpg", description:"Боядисване и шпакловка"},
-  "Електро услуги": {image:"images/services/electrical_services.jpg", description:"Инсталации и осветление"},
-  "ВиК услуги": {image:"images/services/plumbing_services.jpg", description:"Тръби и санитария"},
-  "Монтажи": {image:"images/services/montage.jpg", description:"Мебели, врати и кухни"},
   "Строителство": {image:"images/services/construction.jpg", description:"Строежи и зидария"},
-  "Ремонти": {image:"images/services/repairs.jpg", description:"Плочки, подове и гипсокартон"},
-  "Дограма и остъкляване": {image:"images/services/glazing.jpg", description:"Прозорци и тераси"},
-  "Почистване": {image:"images/services/cleaning.jpg", description:"Дом и почистване след ремонт"}
+  "Къртене и извозване": {image:"images/services/demolition-removal.jpg", description:"Къртене и извозване"},
+  "Покриви": {image:"images/services/roofing.jpg", description:"Ремонт и хидроизолация"},
+  "ВиК услуги": {image:"images/services/plumbing.jpg", description:"Тръби и санитария"},
+  "Електроуслуги": {image:"images/services/electrical-service.jpg", description:"Инсталации и осветление"},
+  "Отопление и климатизация": {image:"images/services/hvac.jpg", description:"Климатици и отопление"},
+  "Гипсокартон": {image:"images/services/drywall.jpg", description:"Стени, тавани и обивки"},
+  "Шпакловка и боядисване": {image:"images/services/painting.jpg", description:"Подготовка и боядисване"},
+  "Плочки и настилки": {image:"images/services/tiling-flooring.jpg", description:"Плочки, ламинат и паркет"},
+  "Изолации": {image:"images/services/insulation.jpg", description:"Топло и хидроизолация"},
+  "Дограма и врати": {image:"images/services/windows-doors.jpg", description:"Прозорци, врати и комарници"},
+  "Мебели и монтаж": {image:"images/services/furniture.jpg", description:"Мебели, кухни и монтажи"},
+  "Почистване": {image:"images/services/cleaning.jpg", description:"Дом и почистване след ремонт"},
+  "Двор и градина": {image:"images/services/garden.jpg", description:"Озеленяване и поддръжка"},
+  "Сигурност и видеонаблюдение": {image:"images/services/security-cameras.jpg", description:"Камери, СОТ и достъп"},
+  "Металообработване и заваряване": {image:"images/services/welding.jpg", description:"Метални конструкции и огради"},
+  "Ремонт на уреди": {image:"images/services/appliance-repair.jpg", description:"Диагностика и ремонт"},
+  "Външни конструкции": {image:"images/services/outdoor-pools.jpg", description:"Навеси, тераси и огради"},
+  "Изкопни работи": {image:"images/services/excavation.jpg", description:"Изкопи и подготовка на терен"},
+  "Дезинфекция": {image:"images/services/pest-control.jpg", description:"Дезинфекция и профилактика"}
 };
 
 const serviceOptions = [...serviceFilter.options].map((option) => {
@@ -71,7 +106,7 @@ const serviceOptions = [...serviceFilter.options].map((option) => {
   button.tabIndex = -1;
   button.dataset.serviceValue = option.value;
   if (!details) button.innerHTML = '<span class="service-option-copy"><strong></strong></span>';
-  else button.innerHTML = `<span class="service-option-icon" aria-hidden="true">${getServiceIconMarkup(option.value)}</span><span class="service-option-copy"><strong></strong><small>${details.description}</small></span>`;
+  else button.innerHTML = `<span class="service-option-icon" aria-hidden="true"><img src="images/icons/${serviceIconFiles[option.value]}.png" alt="" /></span><span class="service-option-copy"><strong></strong><small>${details.description}</small></span>`;
   button.querySelector("strong").textContent = option.textContent;
   servicePickerOptions.append(button);
   return button;
@@ -100,7 +135,7 @@ function updateServicePicker(value = serviceFilter.value) {
     option.setAttribute("aria-selected", String(selected));
     option.classList.toggle("selected", selected);
   });
-  categoryCards.forEach((card) => card.classList.toggle("selected", card.dataset.category === value));
+  categoryCards.forEach((card) => card.classList.toggle("selected", (card.dataset.filter || card.dataset.category) === value));
 }
 
 function updateLocationPicker(value = locationFilter.value) {
@@ -632,20 +667,25 @@ function showReviews(profiles) {
 
 const moreProfiles = document.querySelector("#more-profiles");
 const profilesTitle = document.querySelector("#profiles-title");
-const companiesOnly = document.querySelector("#companies-only");
-companiesOnly.addEventListener("change", () => renderProfessionals(serviceFilter.value === "all"));
+const roleFilters = [...document.querySelectorAll('input[name="professional-role"]')];
+const selectedRole = () => document.querySelector('input[name="professional-role"]:checked')?.value || "all";
+roleFilters.forEach((radio) => radio.addEventListener("change", () => renderProfessionals(serviceFilter.value === "all")));
 const craftFilters = document.querySelector("#craft-filters");
 const compactFilter = document.createElement("select");
 compactFilter.setAttribute("aria-label", "Услуга");
 function filterCrafts(value) {
   updateServicePicker(value);
   renderProfessionals(value === "all");
+  [...craftFilters.querySelectorAll("button")].forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.value === value));
+  });
 }
 for (const option of serviceFilter.options) {
   const filter = document.createElement("button");
   filter.type = "button";
   filter.value = option.value;
   filter.textContent = option.value === "all" ? "Всички" : option.textContent;
+  filter.setAttribute("aria-pressed", String(option.value === "all"));
   filter.addEventListener("click", () => filterCrafts(filter.value));
   compactFilter.add(new Option(option.value === "all" ? "Всички услуги" : option.textContent, option.value));
   craftFilters.append(filter);
@@ -751,13 +791,14 @@ async function renderProfessionals(preview = false) {
       if (version !== searchVersion) return;
       profileTransition.cancel();
     }
-    profilesTitle.textContent = companiesOnly.checked ? "Фирми" : preview ? "Майстори и фирми" : "Резултати от търсенето";
+    const role = selectedRole();
+    profilesTitle.textContent = role === "company" ? "Фирми" : role === "professional" ? "Майстори" : preview ? "Майстори и фирми" : "Резултати от търсенето";
     grid.replaceChildren();
-    professionals = companiesOnly.checked ? result.filter(pro => pro.role === "company") : result;
+    professionals = role === "all" ? result : result.filter(pro => pro.role === role);
     if (timing) professionals = timing.filter(professionals);
     if (!query.toString()) showReviews(result);
     let limit = professionals.length;
-    if (preview && !companiesOnly.checked && !query.toString()) {
+    if (preview && role === "all" && !query.toString()) {
       professionals.sort((a,b) => clientScore(b)-clientScore(a) || Number(a.isDemo)-Number(b.isDemo));
       const recommended = professionals.filter(p => clientScore(p) >= 4);
       if (recommended.length) profilesTitle.textContent = "Изпълнители с високи оценки";
@@ -771,7 +812,7 @@ async function renderProfessionals(preview = false) {
       const hour = Math.floor(Date.now() / 3600000);
       for (let i=0; i<Math.min(2,promoted.length); i++) featured.add(promoted[(hour+i)%promoted.length]);
       professionals = [...featured, ...professionals.filter(p => !featured.has(p))];
-      if (preview && !query.toString() && !companiesOnly.checked) {
+      if (preview && !query.toString() && role === "all") {
         profilesTitle.textContent = "Майстори и фирми";
         limit = Math.min(6, professionals.length, limit + featured.size);
         moreProfiles.hidden = limit >= professionals.length;
@@ -783,8 +824,10 @@ async function renderProfessionals(preview = false) {
     if (!professionals.length) {
       const empty = document.createElement("div");
       empty.className = "empty-state";
-      empty.textContent = companiesOnly.checked
-        ? "Няма фирми по тези критерии. Махни отметката „Само фирми“, за да видиш и майсторите."
+      empty.textContent = role === "company"
+        ? "Няма фирми по тези критерии. Избери „Всички“, за да видиш останалите изпълнители."
+        : role === "professional"
+        ? "Няма майстори по тези критерии. Избери „Всички“, за да видиш останалите изпълнители."
         : "Не открихме публикувани специалисти по тези критерии.";
       grid.append(empty);
       if (timing) empty.textContent = "Няма съвпадения. Пробвай друга дата, услуга или населено място.";
@@ -1477,18 +1520,76 @@ document.querySelector("#search-form").addEventListener("submit", (event) => {
 });
 
 const categoryPhotos = {
-  "ВиК услуги":"03", "Електро услуги":"05", "Боядисване":"09", "Строителство":"10",
-  "Ремонти":"14", "Монтажи":"18", "Дограма и остъкляване":"20", "Почистване":"22"
+  "Строителство":"construction",
+  "Къртене и извозване":"demolition-removal",
+  "Покриви":"roofing",
+  "ВиК услуги":"plumbing",
+  "Електроуслуги":"electrical-service",
+  "Отопление и климатизация":"hvac",
+  "Гипсокартон":"drywall",
+  "Шпакловка и боядисване":"painting",
+  "Плочки и настилки":"tiling-flooring",
+  "Изолации":"insulation",
+  "Дограма и врати":"windows-doors",
+  "Мебели и монтаж":"furniture",
+  "Почистване":"cleaning",
+  "Двор и градина":"garden",
+  "Сигурност и видеонаблюдение":"security-cameras",
+  "Металообработване и заваряване":"welding",
+  "Ремонт на уреди":"appliance-repair",
+  "Външни конструкции":"outdoor-pools",
+  "Изкопни работи":"excavation",
+  "Дезинфекция":"pest-control"
+};
+const categorySlugs = {
+  "Строителство":"stroitelstvo",
+  "Къртене и извозване":"kurtene-izvozvane",
+  "Покриви":"pokrivi",
+  "ВиК услуги":"vik-uslugi",
+  "Електроуслуги":"elektro-uslugi",
+  "Отопление и климатизация":"otoplenie-klimatizatsiya",
+  "Гипсокартон":"gypsokarton",
+  "Шпакловка и боядисване":"shpaklovka-boyadisvane",
+  "Плочки и настилки":"plochki-nastilki",
+  "Изолации":"izolatsii",
+  "Дограма и врати":"dograma-vrati",
+  "Мебели и монтаж":"mebeli-montazh",
+  "Почистване":"pochistvane",
+  "Двор и градина":"dvor-gradina",
+  "Сигурност и видеонаблюдение":"sigurnost-videonablyudenie",
+  "Металообработване и заваряване":"metalovarabotvane-zavaryavane",
+  "Ремонт на уреди":"remont-na-uredii",
+  "Външни конструкции":"vunshni-konstruktsii",
+  "Изкопни работи":"izkopni-raboti",
+  "Дезинфекция":"dezinfektsiya"
 };
 categoryCards.forEach(card => {
   const photo = document.createElement("img");
-  photo.src = "images/projects/project_" + categoryPhotos[card.dataset.category] + ".jpg";
-  photo.alt = "";
+  photo.src = "images/services/" + categoryPhotos[card.dataset.category] + ".jpg";
+  photo.alt = card.querySelector("b")?.textContent || "";
   photo.loading = "lazy";
   card.prepend(photo);
+
+  const info = document.createElement("span");
+  info.className = "category-info-link";
+  info.setAttribute("role", "link");
+  info.setAttribute("tabindex", "0");
+  info.setAttribute("aria-label", `Информация за ${card.dataset.category}`);
+  info.innerHTML = '<img src="images/icons/info.png" alt="" />';
+  const slug = categorySlugs[card.dataset.category];
+  const openInfo = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    window.location.href = `info.html#${slug}`;
+  };
+  info.addEventListener("click", openInfo);
+  info.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") openInfo(event);
+  });
+  card.append(info);
 });
 categoryCards.forEach((card) => card.addEventListener("click", () => {
-  updateServicePicker(card.dataset.category);
+  updateServicePicker(card.dataset.filter || card.dataset.category);
   renderProfessionals();
   document.querySelector("#professionals").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
 }));

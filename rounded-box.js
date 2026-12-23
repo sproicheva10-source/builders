@@ -1,4 +1,4 @@
-﻿import {
+import {
 	BoxGeometry,
 	Vector3
 } from './three.module.min.js';

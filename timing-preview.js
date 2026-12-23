@@ -1,4 +1,4 @@
-﻿function offset(months, days = 0) {
+function offset(months, days = 0) {
   const today = new Date();
   const d = new Date(today.getFullYear(), today.getMonth() + months, 1, 12);
   const last = new Date(d.getFullYear(), d.getMonth()+1, 0).getDate();

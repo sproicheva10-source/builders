@@ -54,6 +54,8 @@ var seedCatalog = demoMode || (app.Configuration.GetValue<bool>("STROIHUB_SAMPLE
 if (seedCatalog)
     dataChanged |= EnsureDemoProfessionals(liveData, app.Environment.ContentRootPath, demoMode);
 if (demoMode)
+    dataChanged |= EnsureDemoCompanies(liveData, demoMode);
+if (demoMode)
 {
     dataChanged |= EnsureDemoLoginAccounts(liveData);
     dataChanged |= EnsureDemoReviewerAccounts(liveData);
@@ -2020,33 +2022,42 @@ static bool EnsureProfessionalListings(AppData data)
 
 static bool EnsureDemoProfessionals(AppData data, string contentRoot, bool enableLogin)
 {
-    var demoProfiles = new[]
+    var categoryServices = new[]
     {
-        (Name: "Николай Петров", City: "София", Region: "София-град", Category: "Боядисване", Service: "Боядисване на стени", Experience: 8, Photo: "profile-01.png", Description: "Извършвам професионално боядисване на стени, подготовка на повърхности и защита на помещенията."),
-        (Name: "Димитър Колев", City: "Благоевград", Region: "Благоевград", Category: "Боядисване", Service: "Шпакловка", Experience: 6, Photo: "profile-02.png", Description: "Извършвам шпакловка, изравняване и подготовка на стени преди боядисване."),
-        (Name: "Милен Стоянов", City: "Пловдив", Region: "Пловдив", Category: "Боядисване", Service: "Декоративни мазилки", Experience: 7, Photo: "profile-03.png", Description: "Предлагам нанасяне на декоративни мазилки и обработка на интериорни стени."),
-        (Name: "Николай Иванов", City: "Варна", Region: "Варна", Category: "Електро услуги", Service: "Ремонт на електроинсталации", Experience: 11, Photo: "profile-04.png", Description: "Ремонтирам и диагностицирам електроинсталации в жилища и офиси."),
-        (Name: "Росен Маринов", City: "Русе", Region: "Русе", Category: "Електро услуги", Service: "Монтаж на осветление", Experience: 9, Photo: "profile-05.jpg", Description: "Монтирам осветителни тела, ключове, аплици и външно осветление."),
-        (Name: "Калин Петров", City: "Бургас", Region: "Бургас", Category: "Електро услуги", Service: "Смяна на контакти", Experience: 5, Photo: "profile-06.png", Description: "Сменям и монтирам контакти, ключове и електрически модулни елементи."),
-        (Name: "Георги Димитров", City: "Пловдив", Region: "Пловдив", Category: "ВиК услуги", Service: "Смяна на тръби", Experience: 12, Photo: "profile-07.png", Description: "Сменям и ремонтирам водопроводни тръби и свързващи елементи."),
-        (Name: "Стефан Василев", City: "Добрич", Region: "Добрич", Category: "ВиК услуги", Service: "Монтаж на санитария", Experience: 8, Photo: "profile-08.png", Description: "Монтирам мивки, тоалетни, душ кабини, смесители и санитарни елементи."),
-        (Name: "Васил Николов", City: "Велико Търново", Region: "Велико Търново", Category: "ВиК услуги", Service: "Отпушване на канали", Experience: 10, Photo: "profile-09.jpg", Description: "Отпушвам канали и сифони и отстранявам локални ВиК запушвания."),
-        (Name: "Александър Николов", City: "Русе", Region: "Русе", Category: "Монтажи", Service: "Сглобяване на мебели", Experience: 7, Photo: "profile-10.png", Description: "Сглобявам шкафове, легла, бюра и различни видове мебели."),
-        (Name: "Йордан Георгиев", City: "Стара Загора", Region: "Стара Загора", Category: "Монтажи", Service: "Монтаж на врати", Experience: 9, Photo: "profile-11.jpg", Description: "Монтирам и регулирам интериорни и входни врати."),
-        (Name: "Борислав Иванов", City: "София", Region: "София-град", Category: "Монтажи", Service: "Монтаж на кухни", Experience: 13, Photo: "profile-12.png", Description: "Монтирам кухненски модули, плотове и вградени кухненски елементи."),
-        (Name: "Петър Стоянов", City: "Велико Търново", Region: "Велико Търново", Category: "Строителство", Service: "Зидария", Experience: 14, Photo: "profile-13.jpg", Description: "Извършвам зидария, прегради, малки конструкции и ремонтни строителни дейности."),
-        (Name: "Георги Тодоров", City: "Плевен", Region: "Плевен", Category: "Строителство", Service: "Изливане на бетон", Experience: 11, Photo: "profile-14.png", Description: "Изливам бетон за основи, подови замазки и малки строителни конструкции."),
-        (Name: "Атанас Великов", City: "Шумен", Region: "Шумен", Category: "Строителство", Service: "Изграждане на основи", Experience: 16, Photo: "profile-15.jpg", Description: "Изграждам леки и средни основи и извършвам подготовка на строителни площадки."),
-        (Name: "Даниел Петров", City: "Бургас", Region: "Бургас", Category: "Ремонти", Service: "Лепене на плочки", Experience: 10, Photo: "profile-16.jpg", Description: "Поставям стени и подови плочки с подготовка, рязане и фуговане."),
-        (Name: "Тодор Димитров", City: "Варна", Region: "Варна", Category: "Ремонти", Service: "Поставяне на ламинат", Experience: 8, Photo: "profile-17.jpg", Description: "Монтирам ламинат и подови первази, включително подготовка на основата."),
-        (Name: "Красимир Ангелов", City: "Стара Загора", Region: "Стара Загора", Category: "Ремонти", Service: "Монтаж на гипсокартон", Experience: 12, Photo: "profile-18.jpg", Description: "Монтирам гипсокартонени прегради, тавани и облицовки."),
-        (Name: "Мартин Георгиев", City: "Стара Загора", Region: "Стара Загора", Category: "Дограма и остъкляване", Service: "Монтаж на PVC дограма", Experience: 12, Photo: "profile-19.jpg", Description: "Монтирам PVC дограма, подпрозорци и елементи за изолация."),
-        (Name: "Стоян Христов", City: "Пловдив", Region: "Пловдив", Category: "Дограма и остъкляване", Service: "Остъкляване на тераси", Experience: 9, Photo: "profile-20.jpg", Description: "Остъклявам тераси и балкони с подходяща дограма и прозоречни системи."),
-        (Name: "Владимир Радев", City: "Плевен", Region: "Плевен", Category: "Дограма и остъкляване", Service: "Монтаж на комарници", Experience: 6, Photo: "profile-21.jpg", Description: "Монтирам външни и вътрешни комарници за прозорци и врати."),
-        (Name: "Христо Михайлов", City: "Плевен", Region: "Плевен", Category: "Почистване", Service: "Почистване след ремонт", Experience: 5, Photo: "profile-22.jpg", Description: "Извършвам професионално почистване и премахване на строителна прах и остатъци."),
-        (Name: "Елена Иванова", City: "София", Region: "София-град", Category: "Почистване", Service: "Основно почистване", Experience: 7, Photo: "profile-23.jpg", Description: "Предлагам основно почистване на жилища, кухни, баня и труднодостъпни повърхности."),
-        (Name: "Мария Георгиева", City: "Бургас", Region: "Бургас", Category: "Почистване", Service: "Почистване на прозорци", Experience: 6, Photo: "profile-24.jpg", Description: "Почиства прозорци, рамки и стъклени повърхности без следи.")
+        (Category:"Строителство", Services:new[]{"Зидария","Бетонови работи","Монтаж на основи"}),
+        (Category:"Къртене и извозване", Services:new[]{"Къртене на стени","Къртене на баня","Извозване на отпадъци"}),
+        (Category:"Покриви", Services:new[]{"Ремонт на покриви","Улуци и водосточни системи","Хидроизолация на покрив"}),
+        (Category:"ВиК услуги", Services:new[]{"Смяна на тръби","Монтаж на санитария","Отпушване на канали"}),
+        (Category:"Електроуслуги", Services:new[]{"Ремонт на електроинсталации","Монтаж на осветление","Монтаж на контакти"}),
+        (Category:"Отопление и климатизация", Services:new[]{"Монтаж на климатици","Монтаж на радиатори","Ремонт на отопление"}),
+        (Category:"Гипсокартон", Services:new[]{"Монтаж на гипсокартонени стени","Монтаж на тавани","Шумоизолационни конструкции"}),
+        (Category:"Шпакловка и боядисване", Services:new[]{"Боядисване на стени","Шпакловка","Грундиране и подготовка"}),
+        (Category:"Плочки и настилки", Services:new[]{"Лепене на плочки","Монтаж на ламинат","Монтаж на паркет"}),
+        (Category:"Изолации", Services:new[]{"Топлоизолация","Хидроизолация","Термоизолация на фасади"}),
+        (Category:"Дограма и врати", Services:new[]{"Монтаж на PVC дограма","Монтаж на входни врати","Монтаж на комарници"}),
+        (Category:"Мебели и монтаж", Services:new[]{"Сглобяване на мебели","Монтаж на кухни","Монтаж на вградени елементи"}),
+        (Category:"Почистване", Services:new[]{"Почистване след ремонт","Основно почистване","Почистване на прозорци"}),
+        (Category:"Двор и градина", Services:new[]{"Озеленяване","Косене и подрязване","Поддържане на двор"}),
+        (Category:"Сигурност и видеонаблюдение", Services:new[]{"Монтаж на камери","Монтаж на СОТ","Контрол на достъпа"}),
+        (Category:"Металообработване и заваряване", Services:new[]{"Заваряване","Монтаж на огради","Метални конструкции"}),
+        (Category:"Ремонт на уреди", Services:new[]{"Ремонт на перални","Ремонт на хладилници","Ремонт на фурни"}),
+        (Category:"Външни конструкции", Services:new[]{"Монтаж на навеси","Изграждане на тераси","Монтаж на огради"}),
+        (Category:"Изкопни работи", Services:new[]{"Изкопни канали","Изкопи за основи","Нивелиране на терен"}),
+        (Category:"Дезинфекция", Services:new[]{"Дезинфекция на помещения","Дезинсекция","Дезинфекция след ремонт"})
     };
+    var firstNames = new[]{"Иван","Георги","Николай","Петър","Стефан","Мартин","Димитър","Александър","Йордан","Васил","Стоян","Красимир","Калин","Росен","Тодор","Милен","Борис","Христо","Владимир","Даниел","Елена","Мария","Анна","Силвия","Дарина","Ралица","Нина","Галина","Весела","Ирина"};
+    var lastNames = new[]{"Петров","Иванов","Колев","Стоянов","Георгиев","Михайлов","Димитров","Ангелов","Маринов","Василев"};
+    var cities = new[]{("София","София-град"),("Пловдив","Пловдив"),("Варна","Варна"),("Бургас","Бургас"),("Плевен","Плевен"),("Русе","Русе"),("Велико Търново","Велико Търново"),("Стара Загора","Стара Загора"),("Благоевград","Благоевград"),("Шумен","Шумен")};
+    var demoProfiles = Enumerable.Range(1, 60).Select(index =>
+    {
+        var categoryIndex = (index - 1) / 3;
+        var serviceIndex = (index - 1) % 3;
+        var category = categoryServices[categoryIndex];
+        var city = cities[(index - 1) % cities.Length];
+        var name = firstNames[(index - 1) % firstNames.Length] + " " + lastNames[(index - 1) / firstNames.Length % lastNames.Length];
+        var service = category.Services[serviceIndex];
+        return (Name:name, City:city.Item1, Region:city.Item2, Category:category.Category, Service:service, Experience:4 + index % 13, Photo:$"profile-{index:D2}.jpg", Description:$"Предлагам професионална услуга „{service}“ за жилища и фирми с отговорно изпълнение и ясни срокове.");
+    }).ToArray();
     var changed = false;
     var demoProfileNumbers = new HashSet<int>();
     for (var index = 0; index < demoProfiles.Length; index++)
@@ -2056,9 +2067,9 @@ static bool EnsureDemoProfessionals(AppData data, string contentRoot, bool enabl
         var photoName = Path.GetFileNameWithoutExtension(profile.Photo);
         if (!photoName.StartsWith(photoPrefix, StringComparison.Ordinal) ||
             !int.TryParse(photoName.AsSpan(photoPrefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out var profileNumber) ||
-            profileNumber is < 1 or > 24 ||
+            profileNumber is < 1 or > 60 ||
             !demoProfileNumbers.Add(profileNumber))
-            throw new InvalidOperationException("Demo professional photos must map uniquely to profile-01 through profile-24.");
+            throw new InvalidOperationException("Demo professional photos must map uniquely to profile-01 through profile-60.");
         var email = profileNumber == 1
             ? "master@stroihub.bg"
             : $"demo-pro-{profileNumber:D2}@example.invalid";
@@ -2157,8 +2168,100 @@ static bool EnsureDemoProfessionals(AppData data, string contentRoot, bool enabl
         }
     }
 
-    if (demoProfileNumbers.Count != 24)
-        throw new InvalidOperationException("Demo professionals must include every photo mapping from profile-01 through profile-24.");
+    if (demoProfileNumbers.Count != 60)
+        throw new InvalidOperationException("Demo professionals must include every photo mapping from profile-01 through profile-60.");
+
+    return changed;
+}
+
+static bool EnsureDemoCompanies(AppData data, bool enableLogin)
+{
+    var categoryServices = new[]
+    {
+        ("Строителство", "Зидария"),
+        ("Къртене и извозване", "Къртене на стени"),
+        ("Покриви", "Ремонт на покриви"),
+        ("ВиК услуги", "Монтаж на санитария"),
+        ("Електроуслуги", "Монтаж на осветление"),
+        ("Отопление и климатизация", "Монтаж на климатици"),
+        ("Гипсокартон", "Монтаж на тавани"),
+        ("Шпакловка и боядисване", "Боядисване на стени"),
+        ("Плочки и настилки", "Лепене на плочки"),
+        ("Изолации", "Топлоизолация"),
+        ("Дограма и врати", "Монтаж на PVC дограма"),
+        ("Мебели и монтаж", "Монтаж на кухни"),
+        ("Почистване", "Основно почистване"),
+        ("Двор и градина", "Озеленяване"),
+        ("Сигурност и видеонаблюдение", "Монтаж на камери"),
+        ("Металообработване и заваряване", "Метални конструкции"),
+        ("Ремонт на уреди", "Ремонт на перални"),
+        ("Външни конструкции", "Монтаж на навеси"),
+        ("Изкопни работи", "Изкопни канали"),
+        ("Дезинфекция", "Дезинфекция на помещения")
+    };
+    var names = new[]
+    {
+        "СтройДом", "Ремонт Груп", "Покрив Профи", "ВиК Сервиз",
+        "ЕлектроХаус", "КлимаПро", "ГипсСтрой", "Колор Студио",
+        "Плочка Мастер", "ИзоСтрой", "Дограма Про", "Мебел Монт",
+        "ЧистДом", "Зелена Територия", "Сигурност 24",
+        "МеталКонсулт", "Уред Сервиз", "Гардън Строй",
+        "Копаем ЕООД", "Санитарно Мастер", "СтройИнженеринг",
+        "ТоплоРемонт", "Вътрешни Решения", "Фасада Плюс",
+        "Класик Монтаж", "Профи Ремонт", "ЕкоКлин",
+        "ДомСтрой 24", "Силвър Билд", "Стандарт Строй"
+    };
+    var cities = new[]{("София","София-град"),("Пловдив","Пловдив"),("Варна","Варна"),("Бургас","Бургас"),("Русе","Русе"),("Плевен","Плевен"),("Велико Търново","Велико Търново"),("Стара Загора","Стара Загора"),("Благоевград","Благоевград"),("Шумен","Шумен")};
+    var changed = false;
+
+    for (var index = 1; index <= 30; index++)
+    {
+        var email = $"demo-company-{index:D2}@example.invalid";
+        var category = categoryServices[(index - 1) % categoryServices.Length];
+        var city = cities[(index - 1) % cities.Length];
+        var name = names[index - 1];
+        var user = data.Users.FirstOrDefault(candidate =>
+            candidate.Email.Equals(email, StringComparison.OrdinalIgnoreCase));
+
+        if (user is null)
+        {
+            user = new User
+            {
+                Id = Guid.NewGuid().ToString("N"),
+                Email = email,
+                Password = enableLogin ? HashPassword("Company123!") : "disabled",
+                Role = "company",
+                CreatedAt = DateTimeOffset.UtcNow
+            };
+            data.Users.Add(user);
+            changed = true;
+        }
+
+        if (user.Role != "company" ||
+            user.Name != name ||
+            user.City != city.Item1 ||
+            user.Region != city.Item2 ||
+            user.CompanyEik != $"BG{100000000 + index:D9}" ||
+            user.PrimaryCategory != category.Item1 ||
+            !user.Categories.SequenceEqual([category.Item1]) ||
+            !user.Services.SequenceEqual([category.Item2]) ||
+            user.ProfilePhoto != "/images/company.svg" ||
+            user.Phone != $"+359 8{index:D2} 000 000")
+        {
+            user.Role = "company";
+            user.Name = name;
+            user.City = city.Item1;
+            user.Region = city.Item2;
+            user.CompanyEik = $"BG{100000000 + index:D9}";
+            user.PrimaryCategory = category.Item1;
+            user.Categories = [category.Item1];
+            user.Services = [category.Item2];
+            user.ProfilePhoto = "/images/company.svg";
+            user.ProfileDescription = $"Фирма, специализирана в {category.Item1.ToLowerInvariant()}. Предлага услугата {category.Item2.ToLowerInvariant()} на професионално ниво.";
+            user.Phone = $"+359 8{index:D2} 000 000";
+            changed = true;
+        }
+    }
 
     return changed;
 }
@@ -2176,7 +2279,7 @@ static bool TryGetDemoProfileNumber(User user, out int profileNumber)
     if (user.Email.StartsWith("demo-pro-", StringComparison.OrdinalIgnoreCase) &&
         user.Email.EndsWith("@example.invalid", StringComparison.OrdinalIgnoreCase) &&
         int.TryParse(user.Email.AsSpan("demo-pro-".Length, 2), NumberStyles.None, CultureInfo.InvariantCulture, out profileNumber))
-        return profileNumber is >= 1 and <= 24;
+        return profileNumber is >= 1 and <= 60;
 
     profileNumber = 0;
     return false;
@@ -2192,7 +2295,7 @@ static string? GetDemoProjectImage(User user)
         7, 8, 9, 4, 5, 6, 1, 2, 3, 16, 17, 18,
         10, 11, 12, 13, 14, 15, 19, 20, 21, 22, 23, 24
     };
-    var tableNumber = tableNumberByProfileNumber[profileNumber - 1];
+    var tableNumber = tableNumberByProfileNumber[(profileNumber - 1) % tableNumberByProfileNumber.Length];
     return $"/images/projects/project_{tableNumber:D2}.jpg";
 }
 
@@ -2226,8 +2329,8 @@ static bool EnsureDemoPortfolioProjects(AppData data)
         (Title:"Почистване на прозорци и рамки", Description:"Почистих стъклените повърхности и рамките отвътре и отвън без следи.", Budget:120m, DurationDays:1)
     };
     var demoProfessionals = data.Users.Where(IsDemoProfessional).ToList();
-    if (demoProfessionals.Count != projectSeeds.Length)
-        throw new InvalidOperationException($"Expected {projectSeeds.Length} demo professionals, found {demoProfessionals.Count}.");
+    if (demoProfessionals.Count != 60)
+        throw new InvalidOperationException($"Expected 60 demo professionals, found {demoProfessionals.Count}.");
 
     var changed = false;
     var tableNumberByProfileNumber = new[]
@@ -2239,8 +2342,8 @@ static bool EnsureDemoPortfolioProjects(AppData data)
     {
         if (!TryGetDemoProfileNumber(professional, out var profileNumber))
             throw new InvalidOperationException($"Demo professional email '{professional.Email}' has an invalid profile number.");
-        var seed = projectSeeds[profileNumber - 1];
-        var tableNumber = tableNumberByProfileNumber[profileNumber - 1];
+        var seed = projectSeeds[(profileNumber - 1) % projectSeeds.Length];
+        var tableNumber = tableNumberByProfileNumber[(profileNumber - 1) % tableNumberByProfileNumber.Length];
         var projectImage = $"/images/projects/project_{tableNumber:D2}.jpg";
         var existingProject = data.PortfolioProjects.FirstOrDefault(project => project.UserId == professional.Id);
         if (existingProject is not null)
@@ -2292,8 +2395,12 @@ static bool HasData(AppData data) =>
     data.Favorites.Count > 0;
 
 static bool IsProfessionalCategory(string category) =>
-    category is "Боядисване" or "Електро услуги" or "ВиК услуги" or "Монтажи" or
-        "Строителство" or "Ремонти" or "Дограма и остъкляване" or "Почистване";
+    category is "Строителство" or "Къртене и извозване" or "Покриви" or "ВиК услуги" or
+        "Електроуслуги" or "Отопление и климатизация" or "Гипсокартон" or
+        "Шпакловка и боядисване" or "Плочки и настилки" or "Изолации" or
+        "Дограма и врати" or "Мебели и монтаж" or "Почистване" or "Двор и градина" or
+        "Сигурност и видеонаблюдение" or "Металообработване и заваряване" or
+        "Ремонт на уреди" or "Външни конструкции" or "Изкопни работи" or "Дезинфекция";
 
 static bool IsValidPhone(string phone)
 {
@@ -2513,22 +2620,38 @@ static DateOnly GetLatestSelectableDate()
 
 static bool IsServiceInCategory(string category, string service) => category switch
 {
-    "Боядисване" => service is "Боядисване на стени" or "Шпакловка" or "Декоративни мазилки",
-    "Електро услуги" => service is "Ремонт на електроинсталации" or "Монтаж на осветление" or "Смяна на контакти",
+    "Строителство" => service is "Зидария" or "Бетонови работи" or "Монтаж на основи",
+    "Къртене и извозване" => service is "Къртене на стени" or "Къртене на баня" or "Извозване на отпадъци",
+    "Покриви" => service is "Ремонт на покриви" or "Улуци и водосточни системи" or "Хидроизолация на покрив",
     "ВиК услуги" => service is "Смяна на тръби" or "Монтаж на санитария" or "Отпушване на канали",
-    "Монтажи" => service is "Сглобяване на мебели" or "Монтаж на врати" or "Монтаж на кухни",
-    "Строителство" => service is "Зидария" or "Изливане на бетон" or "Изграждане на основи",
-    "Ремонти" => service is "Лепене на плочки" or "Поставяне на ламинат" or "Монтаж на гипсокартон",
-    "Дограма и остъкляване" => service is "Монтаж на PVC дограма" or "Остъкляване на тераси" or "Монтаж на комарници",
+    "Електроуслуги" => service is "Ремонт на електроинсталации" or "Монтаж на осветление" or "Монтаж на контакти",
+    "Отопление и климатизация" => service is "Монтаж на климатици" or "Монтаж на радиатори" or "Ремонт на отопление",
+    "Гипсокартон" => service is "Монтаж на гипсокартонени стени" or "Монтаж на тавани" or "Шумоизолационни конструкции",
+    "Шпакловка и боядисване" => service is "Боядисване на стени" or "Шпакловка" or "Грундиране и подготовка",
+    "Плочки и настилки" => service is "Лепене на плочки" or "Монтаж на ламинат" or "Монтаж на паркет",
+    "Изолации" => service is "Топлоизолация" or "Хидроизолация" or "Термоизолация на фасади",
+    "Дограма и врати" => service is "Монтаж на PVC дограма" or "Монтаж на входни врати" or "Монтаж на комарници",
+    "Мебели и монтаж" => service is "Сглобяване на мебели" or "Монтаж на кухни" or "Монтаж на вградени елементи",
     "Почистване" => service is "Почистване след ремонт" or "Основно почистване" or "Почистване на прозорци",
+    "Двор и градина" => service is "Озеленяване" or "Косене и подрязване" or "Поддържане на двор",
+    "Сигурност и видеонаблюдение" => service is "Монтаж на камери" or "Монтаж на СОТ" or "Контрол на достъпа",
+    "Металообработване и заваряване" => service is "Заваряване" or "Монтаж на огради" or "Метални конструкции",
+    "Ремонт на уреди" => service is "Ремонт на перални" or "Ремонт на хладилници" or "Ремонт на фурни",
+    "Външни конструкции" => service is "Монтаж на навеси" or "Изграждане на тераси" or "Монтаж на огради",
+    "Изкопни работи" => service is "Изкопни канали" or "Изкопи за основи" or "Нивелиране на терен",
+    "Дезинфекция" => service is "Дезинфекция на помещения" or "Дезинсекция" or "Дезинфекция след ремонт",
     _ => false
 };
 
 static string[] GetServiceCategories(string service) =>
     new[]
     {
-        "Боядисване", "Електро услуги", "ВиК услуги", "Монтажи",
-        "Строителство", "Ремонти", "Дограма и остъкляване", "Почистване"
+        "Строителство", "Къртене и извозване", "Покриви", "ВиК услуги",
+        "Електроуслуги", "Отопление и климатизация", "Гипсокартон",
+        "Шпакловка и боядисване", "Плочки и настилки", "Изолации",
+        "Дограма и врати", "Мебели и монтаж", "Почистване", "Двор и градина",
+        "Сигурност и видеонаблюдение", "Металообработване и заваряване",
+        "Ремонт на уреди", "Външни конструкции", "Изкопни работи", "Дезинфекция"
     }
     .Where(category => IsServiceInCategory(category, service))
     .ToArray();
