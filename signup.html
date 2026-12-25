@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="bg">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Регистрация</title>
+    <link rel="icon" type="image/svg+xml" href="images/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="dashboard.css?v=20261122-professional-portraits" />
+    <link rel="stylesheet" href="auth-pages.css?v=20261122-responsive-accessibility-2" />
+    <link rel="stylesheet" href="ui-refresh.css?v=20261216-buttons1" />
+    <link rel="stylesheet" href="auth-layout.css?v=11" />
+    <script type="module" src="villa.js?v=12"></script>
+    <link rel="stylesheet" href="site-motion.css?v=1" />
+  </head>
+  <body class="auth-page role-selection-page">
+    <a class="skip-link" href="#main-content">Към основното съдържание</a>
+    <header class="auth-mast">
+      <a href="index.html" aria-label="StroiHub – начало"><img src="images/logo.png" width="46" height="46" alt="" /><span>Stroi<span>Hub</span></span></a>
+    </header>
+    <main class="auth-page-main" id="main-content" tabindex="-1">
+      <section class="auth-page-card">
+        <div class="role-selection-heading">
+          <h1 class="role-selection-title">Създай профил</h1>
+        </div>
+        <p class="role-selection-intro">Избери как ще използваш платформата.</p>
+        <div class="role-card-grid">
+          <a class="role-choice" href="client-signup.html">
+            <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3z"/></svg>
+            <span><strong>Клиент</strong>Търся майстор или фирма за моя проект.</span>
+            <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+          </a>
+          <a class="role-choice" href="professional-signup.html">
+            <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 0 1 6-7m6 0a9 9 0 0 1 6 7v3H3z M9 9V3h6v6 M2 14h20v4H2z M6 18v2h12v-2"/></svg>
+            <span><strong>Майстор</strong>Предлагам услуги и искам да показвам работата си на клиенти.</span>
+            <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+          </a>
+          <a class="role-choice" href="professional-signup.html?role=company">
+            <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 21h20M4 21V3h11v18m0-12h5v12M8 7h3m-3 4h3m-3 4h3m-2 6v-3"/></svg>
+            <span><strong>Фирма</strong>Представлявам фирма и искам да показвам услугите и проектите ни.</span>
+            <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+          </a>
+        </div>
+        <p class="auth-page-links role-selection-login"><span>Вече имаш профил? <a href="login.html">Влез тук</a></span></p>
+      </section>
+    </main>
+    <aside class="villa" aria-label="Строеж на къща в 3D">
+      <img src="images/villa.webp" alt="Двуетажна къща с тераса и басейн" />
+      <button type="button" class="lighting" hidden>Ден</button>
+    </aside>
+  </body>
+</html>

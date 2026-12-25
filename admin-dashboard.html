@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="bg">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Административен профил | StroiHub</title>
+    <link rel="icon" type="image/svg+xml" href="images/favicon.svg" />
+    <link rel="stylesheet" href="admin-dashboard.css?v=plans1" />
+    <link rel="stylesheet" href="confirm-exit.css?v=1" />
+    <script src="confirm-exit.js?v=1" defer></script>
+    <script src="auth-session.js?v=labels3"></script>
+    <script src="admin-dashboard.js?v=labels3" defer></script>
+    <link rel="stylesheet" href="site-motion.css?v=3" />
+    <link rel="stylesheet" href="noit.css" />
+  </head>
+  <body data-dashboard="admin">
+    <header class="dashboard-header">
+      <a class="brand" href="index.html" aria-label="Начална страница"><span class="brand-mark"><img src="images/logo.png" alt="" /></span><strong>Stroi<span>Hub</span></strong></a>
+      <button id="fold-nav" type="button" aria-label="Свий менюто" aria-expanded="true" aria-controls="admin-nav">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+      </button>
+      <nav class="header-links" id="admin-nav" aria-label="Административна навигация">
+        <button aria-current="page" class="admin-tab active" type="button" data-admin-tab="overview" aria-label="Обзор"><svg class="admin-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 13 9-9 9 9M5 11v9h14v-9M9 20v-6h6v6"/></svg><span class="admin-tab-label">Обзор</span></button>
+        <button class="admin-tab" type="button" data-admin-tab="users" aria-label="Потребители"><svg class="admin-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="admin-tab-label">Потребители</span></button>
+        <button class="admin-tab" type="button" data-admin-tab="listings" aria-label="Обяви"><svg class="admin-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.59 13.41 11 3.83A2 2 0 0 0 9.59 3H4a1 1 0 0 0-1 1v5.59A2 2 0 0 0 3.59 11l9.58 9.59a2 2 0 0 0 2.83 0l4.59-4.59a2 2 0 0 0 0-2.59ZM7 7h.01"/></svg><span class="admin-tab-label">Обяви</span></button>
+        <button class="admin-tab" type="button" data-admin-tab="categories" aria-label="Категории"><svg class="admin-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z"/></svg><span class="admin-tab-label">Категории</span></button>
+        <button class="admin-tab" type="button" data-admin-tab="projects" aria-label="Проекти"><svg class="admin-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="admin-tab-label">Проекти</span></button>
+        <button class="admin-tab" type="button" data-admin-tab="revenue" aria-label="Приходи"><svg class="admin-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 16v-4m6 4V8m6 8V4"/></svg><span class="admin-tab-label">Приходи</span></button>
+      </nav>
+      <svg class="sidebar-house" viewBox="0 0 1080 840" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="window-light" x2="0" y2="1">
+            <stop stop-color="#ffe4a0" stop-opacity=".85"/>
+            <stop offset="1" stop-color="#ffb331" stop-opacity=".12"/>
+          </linearGradient>
+        </defs>
+        <image href="images/plan.png?v=2" width="1080" height="840"/>
+        <g class="house-outline" stroke-width="4">
+          <path pathLength="1" d="M32 602 301 449 1048 537 779 692Z M106 596 168 560 565 608 503 644Z"/>
+          <path pathLength="1" d="M217 397V542L779 603V475 M779 603 912 526V407 M166 392 807 461 967 382V353L807 439 166 370Z"/>
+          <path pathLength="1" d="M216 361V221 M714 416V264 M856 339V224 M169 214 716 282 895 182V160L344 93 169 192Z M169 192 716 260 895 160"/>
+        </g>
+        <g class="house-windows" fill="url(#window-light)" stroke="#ffda87" stroke-width="2">
+          <path d="M265 411 358 421V551L265 541Z M371 423 455 432V562L371 553Z"/>
+          <path d="M380 246 453 254V378L380 370Z M464 255 536 264V388L464 379Z"/>
+          <path d="M723 284 767 259V382L723 407Z M779 253 819 230V353L779 376Z"/>
+        </g>
+      </svg>
+      <div class="header-user">
+        <span class="header-avatar" data-user-initials aria-hidden="true">A</span>
+        <span class="header-user-copy"><strong data-user-name>Администратор</strong><small>Администратор</small></span>
+        <button class="text-button" type="button" data-admin-logout><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></svg>Изход</button>
+      </div>
+    </header>
+
+    <main class="dashboard-main">
+      <section data-admin-section="revenue" hidden>
+        <div class="page-heading"><h1>Абонаменти и приходи</h1></div>
+        <p>Учебна симулация за съществуващите профили. Няма получени плащания.</p>
+        <div id="revenue-report" role="status"></div>
+      </section>
+      <section data-admin-section="overview">
+        <div class="page-heading">
+          <h1>Обзор</h1>
+          <svg class="skyline" viewBox="0 0 640 100" aria-hidden="true" focusable="false">
+            <path d="M0 94h640M0 90V65h53v25m-41-17h28m-28 8h28M53 90V51l43-19 42 19v39M44 55l52-24 50 24M72 90V59h15v31m16-31h18v14h-18z"/>
+            <path d="M138 90V43h61v47m-67-47h73m-67 13h61m-61 13h61m-61 13h61m-50-39v47m38-47v47M199 90V68h28m-28 10h28"/>
+            <path d="M227 90V27h73v63m-82-63h91m-74 0v-8h57v8m-53 12h49m-49 12h49m-49 12h49m-49 12h49M253 27v63m21-63v63"/>
+            <path d="M300 90V54l32-12 33 12v36M293 56l39-15 40 15m-61 6h12v12h-12zm25 28V62h16v28"/>
+            <path d="M365 90V36h88v54m-95-54h102m-87 0v-9h54v9m-62 13h88m-88 13h88m-88 13h88m-75-39v54m19-54v54m24-54v54m19-54v54"/>
+            <path d="M453 90V64h29v26m-29-16h29m0 16V50l44-22 44 22v40M474 53l52-26 52 26m-75 37V58h46v32m-23-32v32m-23-16h46m21 16V61h70m-70 11h70m-70 11h70"/>
+          </svg>
+          <div class="sync">
+            <span id="sync-time" role="status"></span>
+            <button type="button" id="refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6"/></svg>Обнови</button>
+          </div>
+        </div>
+        <div class="stats-grid">
+          <button class="metric" type="button" data-open="users">
+            <svg class="admin-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Потребители</span><strong data-summary="users">—</strong>
+            <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+          </button>
+          <button class="metric" type="button" data-open="listings">
+            <svg class="admin-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.59 13.41 11 3.83A2 2 0 0 0 9.59 3H4a1 1 0 0 0-1 1v5.59A2 2 0 0 0 3.59 11l9.58 9.59a2 2 0 0 0 2.83 0l4.59-4.59a2 2 0 0 0 0-2.59ZM7 7h.01"/></svg><span>Обяви</span><strong data-summary="listings">—</strong>
+            <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+          </button>
+          <button class="metric" type="button" data-open="projects">
+            <svg class="admin-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Проекти</span><strong data-summary="projects">—</strong>
+            <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+          </button>
+        </div>
+        <div class="admin-overview-grid">
+          <article class="admin-insight-card">
+            <h2>Профили по роли</h2>
+            <div class="role-chart">
+              <div class="ring"><strong data-summary="users">—</strong><span>Общо профили</span></div>
+              <dl class="legend">
+                <div data-role-row="client"><dt>Клиенти</dt><dd></dd></div>
+                <div data-role-row="professional"><dt>Специалисти и фирми</dt><dd></dd></div>
+                <div data-role-row="admin"><dt>Администратори</dt><dd></dd></div>
+              </dl>
+            </div>
+          </article>
+          <article class="admin-insight-card admin-recent-card">
+            <div class="admin-card-heading"><h2>Последни регистрации</h2>
+              <button type="button" class="admin-card-link" data-open="users">Виж всички <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+            </div>
+            <div id="admin-recent-users"></div>
+          </article>
+        </div>
+        <details id="inbox"><summary>Сигнали и съобщения <span id="inbox-count"></span></summary><div id="messages-list"></div></details>
+      </section>
+
+      <section class="dashboard-section admin-section" data-admin-section="users" hidden>
+        <h1>Всички профили</h1>
+        <div class="tools"><input type="search" aria-label="Търсене по име, имейл, роля или град" placeholder="Име, имейл, роля или град"><output></output></div>
+        <p class="no-results" hidden>Няма съвпадения. Пробвай с друга дума.</p>
+        <div class="admin-table-wrap"><table><thead><tr><th>Име</th><th>Имейл</th><th>Роля</th><th>Град</th><th>Действие</th></tr></thead><tbody id="admin-users"></tbody></table></div>
+      </section>
+
+      <section class="dashboard-section admin-section" data-admin-section="listings" hidden>
+        <h1>Обяви на специалистите</h1>
+        <div class="tools"><input type="search" aria-label="Търсене по услуга, специалист или град" placeholder="Услуга, специалист или град"><output></output></div>
+        <p class="no-results" hidden>Няма съвпадения. Пробвай с друга дума.</p>
+        <div class="admin-table-wrap"><table><thead><tr><th>Услуга</th><th>Специалист</th><th>Град</th><th>Описание</th><th>Действие</th></tr></thead><tbody id="admin-listings"></tbody></table></div>
+      </section>
+
+      <section class="dashboard-section admin-section" data-admin-section="categories" hidden>
+        <h1>Предложени категории и подкатегории</h1>
+        <div class="tools"><input type="search" aria-label="Търсене по име или родителска категория" placeholder="Име или родителска категория"><output></output></div>
+        <p class="no-results" hidden>Няма съвпадения.</p>
+        <div class="admin-table-wrap"><table><thead><tr><th>Тип</th><th>Предложение</th><th>Категория</th><th>Подал</th><th>Статус</th><th>Действие</th></tr></thead><tbody id="admin-category-proposals"></tbody></table></div>
+      </section>
+      <section class="dashboard-section admin-section" data-admin-section="projects" hidden>
+        <h1>Проекти и статуси</h1>
+        <div class="tools"><input type="search" aria-label="Търсене по клиент, услуга, град или статус" placeholder="Клиент, услуга, град или статус"><output></output></div>
+        <p class="no-results" hidden>Няма съвпадения. Пробвай с друга дума.</p>
+        <div class="admin-table-wrap"><table><thead><tr><th>Клиент</th><th>Услуга</th><th>Град</th><th>Статус</th><th>Специалист</th></tr></thead><tbody id="admin-projects"></tbody></table></div>
+      </section>
+      <p class="form-feedback" id="admin-feedback" role="status" aria-live="polite"></p>
+    </main>
+    <dialog aria-labelledby="admin-details-title" class="admin-dialog" id="admin-details-dialog">
+      <form method="dialog" id="admin-details-form">
+        <div class="admin-dialog-heading">
+          <h2 id="admin-details-title">Детайли</h2>
+          <button class="admin-dialog-close" type="submit" formnovalidate value="cancel" aria-label="Затвори">×</button>
+        </div>
+        <div id="admin-details-content"></div>
+        <div class="admin-dialog-actions">
+          <button class="admin-action admin-action-secondary" type="submit" formnovalidate value="cancel">Затвори</button>
+          <button class="admin-action admin-action-primary" id="admin-details-save" type="submit" value="save" hidden>Запази</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

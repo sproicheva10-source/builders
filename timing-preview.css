@@ -1,0 +1,59 @@
+.visit {margin:0 0 20px;padding:20px 24px;border:1px solid #d5e1ec;background:white;color:var(--navy);border-radius:18px;box-shadow:0 5px 16px #0e345409}
+.visit-head,.visit-options,.visit label {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.visit-head strong {font-size:20px}
+.visit button,.visit input {font:inherit;color:inherit;cursor:pointer}
+.visit button {background:none;border:none;padding:0;font-size:15px;font-weight:650}
+.visit-options {justify-content:flex-start;margin:16px 0 10px;gap:8px}
+.visit-options button,.visit input[type=date] {display:inline-flex;align-items:center;gap:5px;border:1px solid #cfdce8;border-radius:22px;min-height:42px;padding:8px 15px;font-size:15px;background:white}
+.visit-options button:hover {border-color:#00719e}
+.visit-options button[aria-pressed=true] {background:var(--navy);color:white;border-color:var(--navy)}
+.visit-options button[data-when=urgent][aria-pressed=true] {background:var(--gold);color:var(--navy);border-color:var(--gold)}
+.visit p {font-size:14px;line-height:1.55;color:#506680;margin:0}
+.visit-badge {display:table;margin-top:12px;padding:5px 10px;border-radius:8px;color:#075e53;background:#e1f6ef;font-size:14px}
+.visit label {margin:20px 0 8px;font-size:16px;font-weight:650}
+.visit label:first-of-type {flex-wrap:nowrap}
+@media(max-width:600px){
+ .visit {padding:15px}
+ .visit-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .visit-options button,.visit-options input[type=date] {font-size:14px;padding:7px 3px;justify-content:center;min-width:0;width:100%}
+ .visit-options svg {display:none}
+}
+
+#profile-settings .visit-profile {
+  container-type:inline-size;
+  background:none;color:#10294a;border:0;border-top:1px solid #dce5ef;
+  padding:22px 0 0;margin:20px 0 0;border-radius:0;box-shadow:none;
+}
+.demo-preview .visit-demo-note {display:none}
+.visit-profile a {display:inline-flex;align-items:center;margin-top:16px;min-height:44px;color:#006589;font-weight:700;font-size:15px}
+.visit-profile fieldset {min-width:0;margin:24px 0 0;padding:0;border:0}
+.visit-profile fieldset:disabled {opacity:.62}
+.visit-profile fieldset:disabled :is(label,input) {cursor:not-allowed}
+.visit-profile h4 {margin:0 0 10px;font-size:17px}
+.visit-profile label {margin:0;min-height:46px;flex-wrap:nowrap;cursor:pointer;font-size:15px;font-weight:550;color:#203b59}
+.visit-profile .visit-pause {margin-top:14px;padding:14px 18px;background:#eff5fb;border-radius:12px;font-weight:700;font-size:16px}
+.visit-pause small {display:block;margin-top:3px;color:#4b617b;font:400 14px/1.45 "DM Sans",sans-serif}
+.visit-profile .visit-pause:has(:checked) {background:#fff5da}
+.visit-grid {display:grid;grid-template-columns:1.1fr 1fr;gap:6%}
+.visit-periods {margin-bottom:12px}
+.visit-periods label {border-bottom:1px solid #e1e9f2}
+.visit-periods label:hover {background:#f6f9fc}
+.visit-plan {border-left:1px solid #dce5ef;padding-left:10%;min-width:0}
+.visit-plan>label,.visit-plan>span {display:grid;gap:6px;margin:18px 0 8px;font-size:14px;font-weight:650}
+#profile-settings .visit-plan input[type=date] {width:100%;min-width:0;height:44px;border:1px solid #aebed0;border-radius:9px;padding:8px 12px;background:white;font-size:16px}
+.visit-days {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-bottom:12px}
+.visit-days label {position:relative}
+#profile-settings .visit-days input {position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;min-height:0;cursor:inherit}
+.visit-days span {display:grid;place-items:center;width:100%;height:44px;border:1px solid #b9c9dc;border-radius:9px;background:white;font-size:14px}
+.visit-days input:checked+span {background:#12375d;color:white;border-color:#12375d}
+.visit-days input:focus-visible+span {outline:3px solid #00719e;outline-offset:2px}
+.visit-profile [role=status]:not(:empty) {margin-top:12px;color:#075e53}
+@container (max-width:760px) {
+  .visit-grid {grid-template-columns:100%;gap:24px}
+  .visit-plan {border:0;padding:0}
+}
+@container (max-width:350px) {
+  .visit-days {gap:3px}
+  .visit-days span {font-size:13px}
+  .visit-profile .visit-pause {padding:12px}
+}

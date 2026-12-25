@@ -1,0 +1,133 @@
+/* Signed-in workspace */
+html{scroll-padding-top:22px}
+body[data-dashboard] .dashboard-main [id]{scroll-margin-top:0}
+body[data-dashboard]{
+  --ink:#071935;--gold:#ffca42;--line:#dbe4ee;--secondary:#465b74;
+  --ui-ink:var(--ink);--ui-gold:var(--gold);
+  background:#f3f6fa;color:var(--ink);
+}
+body[data-dashboard] .dashboard-header{
+  background:var(--ink);color:white;border:0;box-shadow:none;
+}
+body[data-dashboard] .brand-mark{background:white;border-radius:11px;box-shadow:none}
+body[data-dashboard] .brand-name{color:white}
+body[data-dashboard] .brand-name span{color:var(--gold)}
+body[data-dashboard] .header-links a,
+body[data-dashboard] .header-user .text-button,
+body[data-dashboard] .header-user>a:not(.button){color:#e0e9f6;font-size:15px}
+body[data-dashboard] :is(.dashboard-nav-icon,.logout-icon){color:#a7bfdc}
+body[data-dashboard] .header-links a:hover,
+body[data-dashboard] .header-user .text-button:hover{background:#183354;color:white}
+body[data-dashboard] .header-links a.active{
+  background:var(--gold);color:var(--ink);box-shadow:none;
+}
+body[data-dashboard] .header-links a.active .dashboard-nav-icon{color:inherit}
+body[data-dashboard] .header-user{border-color:#314766}
+body[data-dashboard] .dashboard-header :focus-visible{outline:2px solid white;outline-offset:2px}
+body[data-dashboard] .dashboard-main{margin-inline:auto}
+body[data-dashboard] .welcome-panel{
+  position:relative;display:flex;align-items:center;justify-content:flex-start;gap:20px;
+  min-height:172px;padding:24px 34% 24px 30px;border-radius:16px;overflow:hidden;
+  background-color:var(--ink);
+  background-image:linear-gradient(90deg,#80caff0c 1px,transparent 1px),
+    linear-gradient(#80caff0c 1px,transparent 1px),
+    radial-gradient(ellipse at 82% 45%,#174b78,transparent 57%);
+  background-size:48px 48px,48px 48px,100% 100%;
+}
+body[data-dashboard] .welcome-panel::after{
+  content:"";display:block;position:absolute;inset:0 2% 0 auto;width:32%;height:100%;
+  background:url("images/villa.png?v=4") center/contain no-repeat;
+  filter:drop-shadow(0 10px 8px #0004);
+  pointer-events:none;transform:none;border:0;border-radius:0;box-shadow:none;
+}
+[data-first-name]:not(:empty)::before{content:", "}
+body[data-dashboard] .welcome-copy{min-width:0;z-index:1}
+body[data-dashboard] .welcome-panel h1{color:white;font-size:clamp(25px,2.4vw,36px);line-height:1.2;overflow-wrap:anywhere}
+body[data-dashboard] .welcome-panel p{color:#d0dfef;font-size:15px;margin-top:5px}
+.account-avatar,.profile-photo-editor .profile-photo-preview{
+  display:grid;place-items:center;flex:0 0 78px;width:78px;height:78px;
+  border-radius:50%;background:#102849;color:white;overflow:hidden;
+  font:800 24px Manrope,sans-serif;text-decoration:none;border:3px solid white;
+}
+.account-avatar:empty{display:none}
+.account-avatar:hover{border-color:var(--gold)}
+.account-avatar img{width:100%;height:100%;object-fit:cover}
+body[data-dashboard] .section-title .eyebrow{display:none}
+body[data-dashboard] .section-title h2{color:var(--ink);font-size:clamp(20px,1.7vw,25px);letter-spacing:-.02em}
+body[data-dashboard] .panel,body[data-dashboard] .search-panel{
+  border:1px solid var(--line);border-radius:15px;box-shadow:none;background:white;
+}
+body[data-dashboard] .dashboard-main .button-primary,
+body[data-dashboard="client"] .search-form .button{
+  background:var(--gold);color:var(--ink);box-shadow:none;border:0;
+  border-radius:9px;font-weight:700;min-height:44px;
+}
+body[data-dashboard] .dashboard-main .button-primary:hover{background:#ffda78;color:var(--ink)}
+body[data-dashboard] .dashboard-main :focus-visible{outline:3px solid #126494;outline-offset:2px}
+body[data-dashboard] .form-feedback:empty{display:none}
+body[data-dashboard] .profile-settings{padding:clamp(18px,2vw,30px)}
+.profile-settings .settings-form{gap:18px 22px}
+.profile-settings .settings-form .profile-photo-editor{
+  display:flex;align-items:center;gap:16px;padding:4px 0 20px;
+  background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;
+}
+.profile-settings .profile-photo-controls{position:relative;justify-items:start;gap:6px;min-width:0}
+.profile-settings .profile-photo-controls label{
+  display:inline-flex;align-items:center;gap:8px;cursor:pointer;min-height:40px;
+  color:var(--ink);border:1px solid #afbed1;border-radius:8px;padding:8px 14px;font-size:14px;
+}
+.profile-settings .profile-photo-controls label:hover{background:#edf4fc}
+.profile-settings .profile-photo-controls input[type=file]{
+  position:absolute;clip-path:inset(50%);width:1px;height:1px;min-height:0;padding:0;border:0;
+}
+.profile-photo-controls:focus-within label{outline:3px solid #126494;outline-offset:2px}
+.profile-settings .profile-photo-controls small{font-size:13px;color:var(--secondary)}
+.profile-settings .settings-form>label{color:var(--ink);font-size:14px;min-width:0}
+.profile-settings .settings-form>label input:not([type=checkbox]),
+body[data-dashboard="client"] .search-form select{
+  min-height:46px;color:var(--ink);font-size:15px;font-weight:500;
+  background-color:#f8fafc;border:1px solid #aebed0;border-radius:9px;min-width:0;
+}
+.profile-settings .settings-form .settings-toggle{min-height:36px;align-items:center}
+.profile-settings .settings-toggle input{accent-color:var(--ink)}
+.profile-settings .settings-form button[type=submit]{justify-self:start;width:auto;padding-inline:24px;font-size:15px}
+body[data-dashboard="client"] #search .search-form label{font-size:14px;gap:7px;color:var(--ink)}
+body[data-dashboard="client"] #search .search-form{align-items:end}
+body[data-dashboard="client"] #search .form-feedback{font-size:13px;margin:9px 0 2px;color:var(--secondary)}
+body[data-dashboard="client"] #categories .category-tile,
+body[data-dashboard="client"] #specialists .professional-card{
+  border-color:var(--line);box-shadow:none;border-radius:13px;padding:16px;
+}
+body[data-dashboard="client"] #categories .category-tile:hover,
+body[data-dashboard="client"] #specialists .professional-card:hover{border-color:#94abc4}
+body[data-dashboard="client"] #categories .category-tile>span:last-child{font-size:14px}
+body[data-dashboard="client"] #specialists .professional-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+body[data-dashboard="client"] #specialists .professional-card h3{font-size:16px}
+body[data-dashboard="client"] #specialists .professional-card p{font-size:13px;color:var(--secondary)}
+body[data-dashboard="client"] #specialists .service-tag{font-size:11px;color:#70510a}
+body[data-dashboard="client"] #specialists .card-actions{flex-wrap:wrap;margin-top:16px;align-self:end;justify-content:space-between}
+body[data-dashboard="client"] #specialists .card-actions .client-profile-link{font-size:13px;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+body[data-dashboard="client"] #specialists .card-actions .button{font-size:12px;min-height:40px}
+body[data-dashboard="client"] #specialists .favorite-button{min-height:40px;min-width:40px}
+body[data-dashboard] #portfolio .empty-state{grid-column:1/-1}
+@media(min-width:1001px){
+  body[data-dashboard] .dashboard-header{overflow-y:auto}
+}
+@media(max-width:1000px){
+  body[data-dashboard] .header-links a,body[data-dashboard] .header-user .text-button{font-size:13px}
+  body[data-dashboard] .dashboard-header{top:0;z-index:20}
+  html{scroll-padding-top:118px}
+}
+@media(max-width:700px){
+  body[data-dashboard] .welcome-panel{min-height:158px;padding:18px 40% 18px 16px;gap:10px;flex-direction:column;align-items:flex-start;justify-content:center}
+  body[data-dashboard] .welcome-panel::after{width:40%;right:1%}
+  body[data-dashboard] .welcome-copy{text-align:left}
+  .account-avatar{width:52px;height:52px;flex-basis:52px;font-size:17px}
+  body[data-dashboard] .welcome-panel h1{font-size:22px;letter-spacing:-.5px}
+  body[data-dashboard] .welcome-panel p{font-size:13px}
+  body[data-dashboard] .section-title{flex-wrap:wrap;gap:10px}
+  .profile-settings .settings-form{gap:14px}
+  .profile-settings .settings-form button[type=submit]{width:100%}
+  body[data-dashboard="client"] #categories .category-tile{padding:10px;gap:7px}
+  body[data-dashboard="client"] #categories .category-tile>span:last-child{font-size:13px;overflow-wrap:anywhere}
+}

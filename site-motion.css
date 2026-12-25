@@ -1,0 +1,82 @@
+/* Browser-managed transitions keep links, form submissions and history native. */
+@media (prefers-reduced-motion:no-preference) {
+  @view-transition { navigation:auto; }
+  ::view-transition-group(root) { animation-duration:200ms }
+  ::view-transition-old(root) { animation:site-out 180ms ease-in both }
+  ::view-transition-new(root) { animation:site-in 210ms ease-out both }
+  @keyframes site-out { to { opacity:0 } }
+  @keyframes site-in { from { opacity:0 } }
+
+  body :where(a,button,label[for],summary) {
+    transition:background-color .19s ease,color .19s ease,border-color .19s ease,
+               box-shadow .19s ease,scale .14s ease,transform .19s ease;
+  }
+  body :is(.header-links a,.admin-tab,.profile-tabs button,.main-nav a,
+           .queue-tabs button,.registration-step,#craft-filters button,.guide-list b,
+           .examples button,.account-nav-item,.auth-tab,.calendar-day) {
+    transition:background-color .21s ease,color .18s ease,border-color .21s ease,
+               box-shadow .21s ease,transform .21s ease,scale .14s ease;
+  }
+  body :is(button:enabled,a.button,.role-choice):active { scale:.975;transition-duration:80ms }
+  .sliding-nav { position:relative }
+  .sliding-nav::after {
+    content:"";position:absolute;pointer-events:none;left:0;bottom:0;
+    background:#ffca42;width:var(--line-width);height:3px;border-radius:4px;
+    transform:translateX(var(--line-left));
+    transition:transform .26s cubic-bezier(.22,.75,.22,1),width .24s ease;
+  }
+  .profile-tabs.sliding-nav button::after { display:none }
+  .home-page .main-nav.sliding-nav a.active { border-bottom-color:transparent }
+  .main-nav.sliding-nav::after {
+    bottom:var(--line-bottom);height:2px;
+    transition:transform .34s cubic-bezier(.22,.7,.25,1),width .28s ease;
+  }
+  .home-page .main-nav.sliding-nav a:hover { color:#006997 }
+
+  @keyframes panel-in { from { opacity:0;translate:0 6px } }
+  :is([data-step-panel],[data-admin-section],.account-view,.review-compose,
+      .request-offer-form,#service-form-wrap,#project-form-wrap):not([hidden]),
+  dialog[open] { animation:panel-in .2s ease-out }
+  dialog[open]::backdrop { animation:site-in .18s ease-out }
+  @supports not (view-transition-name:root) {
+    main { animation:site-in .18s ease-out }
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  html,body { scroll-behavior:auto!important }
+  body :is(a,button,label[for],summary) { transition:none!important }
+}
+
+/* Keep the edge, toggle and content aligned throughout the sidebar resize. */
+@media (min-width:901px) and (prefers-reduced-motion:no-preference) {
+  body[data-dashboard] { --fold-time: .32s cubic-bezier(.22,.75,.22,1) }
+  body[data-dashboard] .dashboard-header { transition:width var(--fold-time),padding-inline var(--fold-time) }
+  #workspace .dashboard-layout,body[data-dashboard=admin] main { transition:margin-left var(--fold-time) }
+  body[data-dashboard] #fold-nav { transition:left var(--fold-time),background-color .18s }
+  body[data-dashboard] #fold-nav svg { transition:transform var(--fold-time) }
+  #workspace .dashboard-header .brand,
+  #workspace :is(#client-nav,#pro-nav) a { overflow:hidden;white-space:nowrap;flex-shrink:0 }
+  #workspace .dashboard-nav-icon,#workspace .brand-mark { flex:none }
+  #workspace .dashboard-header .brand { transition:margin-left var(--fold-time),padding-left var(--fold-time) }
+  #workspace.folded .dashboard-header .brand { justify-content:flex-start;padding-left:6px }
+  #workspace.folded :is(#client-nav,#pro-nav) a { justify-content:flex-start }
+  #workspace :is(#client-nav,#pro-nav) a span:last-child,
+  #workspace .dashboard-header .brand-name {
+    transition:opacity .16s .09s;
+  }
+  #workspace.folded :is(#client-nav,#pro-nav) a span:last-child,
+  #workspace.folded .dashboard-header .brand-name {
+    display:block;opacity:0;transition-delay:0s;
+  }
+  body[data-dashboard] .header-user-copy { white-space:nowrap;overflow:hidden }
+  body[data-dashboard] .header-user-copy > * { overflow:hidden;text-overflow:ellipsis }
+  body[data-dashboard]:not(.folded) .header-user-copy { animation:show-nav-label .18s .09s ease-out backwards }
+  @keyframes show-nav-label { from {opacity:0} }
+}
+@media (min-width:1051px) and (prefers-reduced-motion:no-preference) {
+  #admin-nav .admin-tab-label,body[data-dashboard=admin] .brand strong { transition:opacity .16s .09s }
+  .folded #admin-nav .admin-tab-label,body[data-dashboard=admin].folded .brand strong {
+    display:block;opacity:0;transition-delay:0s;
+  }
+  .folded #admin-nav .admin-tab,.folded[data-dashboard=admin] .brand { gap:12px }
+}

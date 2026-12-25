@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="bg">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Вход</title>
+    <link rel="icon" type="image/svg+xml" href="images/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="dashboard.css?v=20261122-professional-portraits" />
+    <link rel="stylesheet" href="auth-pages.css?v=20261122-responsive-accessibility-2" />
+    <link rel="stylesheet" href="ui-refresh.css?v=20261216-buttons1" />
+    <script src="auth-session.js?v=4"></script>
+    <script src="auth-pages.js?v=connection1" defer></script>
+    <link rel="stylesheet" href="auth-layout.css?v=11" />
+    <script type="module" src="agreement.js?v=4"></script>
+    <link rel="stylesheet" href="site-motion.css?v=1" />
+  </head>
+  <body class="auth-page login-page">
+    <a class="skip-link" href="#main-content">Към формата за вход</a>
+    <header class="auth-mast">
+      <a href="index.html" aria-label="StroiHub – начало"><img src="images/logo.png" width="46" height="46" alt="" /><span>Stroi<span>Hub</span></span></a>
+    </header>
+    <main class="auth-page-main" id="main-content" tabindex="-1">
+      <section class="auth-page-card">
+        <div class="login-heading">
+          <h1>Вход в StroiHub</h1>
+        </div>
+        <p class="login-intro">Влез, за да управляваш профила и проектите си.</p>
+        <form class="auth-page-form" data-auth-form="login">
+          <label>Имейл адрес<input required type="email" name="email" placeholder="name@example.com" maxlength="254" autocomplete="email" /></label>
+          <label>Парола<div class="password-field"><input required type="password" name="password" minlength="6" autocomplete="current-password" /><button type="button" data-toggle-password aria-label="Покажи паролата" aria-pressed="false">Покажи</button></div></label>
+          <label class="checkbox-row"><input type="checkbox" name="remember" /> Запомни ме на това устройство</label>
+          <button class="button button-primary auth-page-submit" type="submit">Влез <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+          <p class="auth-page-status" role="status" aria-live="polite"></p>
+        </form>
+        <p class="auth-page-links">Нямаш профил? <a href="signup.html">Създай профил</a></p>
+      </section>
+    </main>
+    <aside class="agreement" aria-label="Майстор и клиент се договарят за ремонт">
+      <svg viewBox="0 0 800 720" role="img" aria-labelledby="deal-title" xmlns="http://www.w3.org/2000/svg">
+        <title id="deal-title">Майстор и клиент одобряват оферта и си стискат ръцете</title>
+        <defs>
+          <linearGradient id="sky" x2="0" y2="1">
+            <stop stop-color="#2373a4"/><stop offset="1" stop-color="#a8def1"/>
+          </linearGradient>
+          <linearGradient id="gold" x2=".8" y2="1">
+            <stop stop-color="#ffe277"/><stop offset=".6" stop-color="#ffbf27"/><stop offset="1" stop-color="#e88a17"/>
+          </linearGradient>
+          <linearGradient id="shirt" x2=".6" y2="1">
+            <stop stop-color="#5caad2"/><stop offset="1" stop-color="#216494"/>
+          </linearGradient>
+          <linearGradient id="coat" x2=".3" y2="1">
+            <stop stop-color="#f78a5c"/><stop offset="1" stop-color="#ca4835"/>
+          </linearGradient>
+          <linearGradient id="skin" x2="0" y2="1">
+            <stop stop-color="#ffbf85"/><stop offset="1" stop-color="#df794c"/>
+          </linearGradient>
+          <clipPath id="crop"><path d="M25 25H775V566Q775 647 400 647T25 566Z"/></clipPath>
+        </defs>
+        <circle cx="400" cy="374" r="301" fill="url(#sky)"/>
+        <g fill="none" stroke="#78b8db" opacity=".55">
+          <circle cx="400" cy="374" r="314" stroke-dasharray="2 8" stroke-width="2"/>
+          <path d="M63 374H737M400 46V81M390 60H410M80 365V384M720 365V384"/>
+        </g>
+        <g fill="#e1f6ff" opacity=".53">
+          <path d="M253 179q0-12 21-12a25 25 0 0 1 46-5q24 0 25 17zM478 140q4-11 20-10a17 17 0 0 1 32 2q12 0 14 8z"/>
+        </g>
+        <g stroke="#d3eeff" opacity=".42" stroke-width="3" fill="none" stroke-linejoin="round">
+          <path d="M292 430V227H516V214H292L354 151L486 214M354 151V214H277V227H307V430M308 227L292 248L308 267L292 286L308 305M471 228V263L476 270L470 277L465 271"/>
+          <path d="M280 476V381H322V462M486 485V351H533M495 373H533M495 392H533M495 411H533"/>
+        </g>
+        <g class="quote">
+          <rect x="337" y="243" width="130" height="152" rx="12" fill="#164a72" opacity=".35"/>
+          <path fill="#fffdf5" d="M348 231H436L462 257V371Q462 382 451 382H348Q337 382 337 371V242Q337 231 348 231Z"/>
+          <path d="M436 231V250Q436 257 443 257H462Z" fill="#c6dfed"/>
+          <text x="355" y="272" font-size="21" font-family="Arial,sans-serif" font-weight="700" fill="#173955">Оферта</text>
+          <g stroke-linecap="round" fill="none">
+            <path class="terms" stroke="#89aabe" stroke-width="6" d="M356 294H441M356 311H422M356 328H394"/>
+            <path stroke="#e5a323" stroke-width="4" d="M356 360Q378 329 370 354T387 351Q382 362 399 357"/>
+          </g>
+          <g class="approval">
+            <circle cx="448" cy="365" r="33" fill="#fffdf5"/>
+            <circle cx="448" cy="365" r="28" fill="#087e6b"/>
+            <path d="M435 365l9 9 17-19" fill="none" stroke="white" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+          </g>
+        </g>
+        <g clip-path="url(#crop)">
+          <!-- Work shirt, bib and shoulder straps -->
+          <path fill="#174871" d="M162 349Q240 322 268 368L308 544 268 654H89Z"/>
+          <path fill="url(#shirt)" d="M163 322C93 336 63 372 60 458L45 662H285L270 429Q259 360 219 339Z"/>
+          <path fill="#183657" d="M119 347L156 331Q209 362 210 449L253 445 243 364Q262 373 268 410L282 492 296 666H121L141 474Q162 383 119 347Z"/>
+          <path d="M196 455L263 451L267 511L231 525L198 509Z" fill="#275074" stroke="#5381a0" stroke-width="2"/>
+          <path d="M222 458l-6-44 5-10 6 9 6 44" fill="#ffc438"/>
+          <rect x="174" y="423" width="28" height="23" rx="4" fill="none" stroke="#e9b668" stroke-width="6"/>
+          <circle cx="188" cy="463" r="5" fill="#ffcc5e"/>
+          <path fill="#d67648" d="M162 247L156 331Q206 378 228 345L229 285Z"/>
+          <path fill="#75bbe4" d="M152 306L127 333 183 385 206 358Z"/>
+          <g class="builder-head">
+            <path fill="#372839" d="M139 281Q90 204 151 170Q230 120 274 210L230 288Z"/>
+            <path fill="url(#skin)" d="M167 204Q201 169 263 196Q280 200 276 240L294 267Q298 274 277 275L273 303Q267 335 226 322Q195 313 171 284Z"/>
+            <path fill="#36283a" d="M126 214L274 206 270 223Q200 218 198 246L199 270Q218 301 247 278L277 279Q278 332 248 335Q178 332 178 269L158 271Q126 256 126 214Z"/>
+            <path d="M181 251C150 226 142 285 181 284L191 269Z" fill="#f3a06d"/>
+            <path d="M163 262q8-11 15 4" stroke="#c06a4b" stroke-width="5" stroke-linecap="round" fill="none"/>
+            <path d="M235 238q12-8 24-2" stroke="#372839" stroke-width="7" stroke-linecap="round" fill="none"/>
+            <ellipse cx="251" cy="253" rx="5" ry="7" fill="#18253a"/>
+            <path fill="#fff6dc" d="M243 291Q254 294 271 289Q259 310 243 291Z"/>
+            <path d="M213 312q17 13 40 11" stroke="#63404a" fill="none" stroke-width="4" stroke-linecap="round"/>
+            <!-- Hard hat -->
+            <path fill="url(#gold)" d="M111 212Q104 135 183 124Q271 111 282 200L210 216Z"/>
+            <path fill="#ffe790" d="M177 131Q178 115 205 119Q233 134 234 201L218 203Q216 143 177 131Z"/>
+            <path d="M131 183Q133 158 157 148" fill="none" stroke="#ffe492" stroke-width="9" stroke-linecap="round"/>
+            <path fill="#f6a31c" d="M105 201L211 202 301 191Q314 192 306 205L215 222 103 218Q97 210 105 201Z"/>
+            <path fill="#ffda59" d="M105 198H206L299 189Q306 189 308 195L207 210 102 208Z"/>
+            <path stroke="#986322" stroke-width="5" stroke-linecap="round" d="M133 213h31"/>
+          </g>
+          <!-- Client -->
+          <path fill="#25233a" d="M598 183C638 117 711 161 695 222C679 284 774 301 711 398L626 394Z"/>
+          <path fill="#493049" d="M643 183Q694 163 681 237Q677 264 707 287C675 280 654 244 666 210Q672 181 643 183Z"/>
+          <path fill="#fff3db" d="M563 347L632 334 685 659H507L511 437Z"/>
+          <path fill="url(#coat)" d="M621 322Q713 341 724 414L757 665H575L593 461Z"/>
+          <path fill="#bf493a" d="M568 341Q520 356 508 430L481 655H532L557 442Z"/>
+          <path fill="#ff9766" d="M629 318L674 377 644 396 656 414 580 551Z"/>
+          <path fill="#ff936a" d="M565 340L527 382 536 397 515 415 539 481Z"/>
+          <path fill="#dc8256" d="M570 290L562 351Q565 385 619 343L623 246Z"/>
+          <path d="M557 366Q575 414 611 367" stroke="#da9c27" stroke-width="3" fill="none"/>
+          <circle cx="579" cy="392" r="6" fill="#efb937"/>
+          <g class="client-head">
+            <path fill="#29243a" d="M520 252Q488 166 573 150Q663 140 662 223Q661 272 617 300Z"/>
+            <path fill="#ffb881" d="M526 212Q560 185 605 209L620 263Q608 298 573 315Q538 334 526 302L523 275Q502 273 510 262L523 242Z"/>
+            <path fill="#29243a" d="M506 225Q509 158 585 164Q648 167 652 223L616 259Q584 239 573 194Q560 220 506 225Z"/>
+            <path fill="#59405c" d="M518 204Q539 164 591 168Q551 173 541 194Z"/>
+            <path fill="#ffb580" d="M601 254C624 219 641 270 610 278Z"/>
+            <circle cx="612" cy="279" r="9" fill="none" stroke="#ffd14e" stroke-width="5"/>
+            <path d="M537 237q12-8 25 0" fill="none" stroke="#45293a" stroke-width="6" stroke-linecap="round"/>
+            <path fill="#202238" d="M540 248l16-1q-2 15-10 12q-6-1-6-11"/>
+            <path d="M526 286q14 6 27-4q-12 22-27 4" fill="#b63639"/>
+            <path d="M529 286q12 4 22-3" stroke="#fff4e3" stroke-width="3" fill="none"/>
+            <ellipse cx="562" cy="267" rx="12" ry="6" fill="#ed8868" opacity=".7"/>
+          </g>
+          <!-- Bent sleeves overlap the forearms at the elbows. -->
+          <g class="left-arm">
+            <path fill="#d8794a" d="M125 498Q133 602 202 578L375 492 349 443 188 492Z"/>
+            <path fill="url(#skin)" d="M136 480L174 556Q191 573 215 554L369 486 353 440 201 492Z"/>
+            <path d="M287 462L311 517 330 509 308 455Z" fill="#192c40"/>
+            <rect x="293" y="458" width="32" height="33" rx="8" fill="#15293e" stroke="#69849a" stroke-width="4" transform="rotate(-20 309 475)"/>
+          </g>
+          <path fill="url(#shirt)" d="M66 459C48 349 137 323 166 410L205 489 116 534Z"/>
+          <path fill="#9ad3e6" d="M96 512L201 466 216 498 111 547Z"/>
+          <path fill="#3a82ab" d="M101 519L204 473 212 490 108 536Z"/>
+          <g class="right-arm">
+            <path fill="#ffb881" d="M640 495L448 440 425 489 603 565Z"/>
+            <path fill="#fff5df" d="M494 439L459 511 515 533 542 458Z"/>
+            <path fill="url(#coat)" d="M731 490Q736 602 645 596L482 526 516 437 632 474 647 422Z"/>
+            <path fill="#af4038" d="M489 508L634 563Q671 581 716 543Q695 613 629 592L482 526Z"/>
+            <g fill="#ffd075"><circle cx="522" cy="517" r="6"/><circle cx="543" cy="526" r="6"/></g>
+          </g>
+          <path fill="url(#coat)" d="M644 404Q661 334 709 377Q729 396 731 500L711 544 634 511Z"/>
+          <path fill="none" stroke="#bb473a" stroke-linecap="round" stroke-width="6" d="M641 447L632 481 654 493"/>
+          <g class="grip">
+            <path fill="#ce6c44" d="M323 455L366 429Q391 414 411 435L458 474Q474 491 456 497Q456 511 441 512Q435 526 422 521Q411 533 390 521L347 492Z"/>
+            <path fill="#f3a06c" d="M324 452L362 428Q378 416 397 427L457 475Q469 487 454 492L421 467 449 495Q454 506 439 505L406 479 434 506Q437 517 422 515L394 491 414 515Q414 529 396 519L347 487Z"/>
+            <path fill="#ffbd89" d="M482 454L426 427Q413 419 397 427L367 450Q357 464 373 467Q387 469 402 451L420 453 457 485 472 480Z"/>
+            <path d="M367 455Q366 471 385 463L402 451 420 453 457 485" fill="none" stroke="#c26b48" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+            <g fill="#ffbd89" stroke="#cb724c" stroke-width="2.4" transform="rotate(36 367 500)">
+              <rect x="337" y="487" width="15" height="28" rx="7.5"/>
+              <rect x="352" y="484" width="16" height="33" rx="8"/>
+              <rect x="368" y="486" width="15" height="31" rx="7.5"/>
+              <rect x="383" y="490" width="14" height="24" rx="7"/>
+            </g>
+          </g>
+        </g>
+      </svg>
+    </aside>
+  </body>
+</html>

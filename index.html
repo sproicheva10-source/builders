@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="bg">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Открий майстор в твоя район за ВиК, електроуслуги, боядисване, монтажи, ремонти и почистване. Сравни профили и отзиви в StroiHub." />
+    <title>Намери правилния майстор</title>
+    <link rel="icon" type="image/svg+xml" href="images/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css?v=20261216-search-button" />
+    <link rel="stylesheet" href="ui-refresh.css?v=confirm1" />
+    <script type="module" src="villa.js?v=12"></script>
+    <link rel="stylesheet" href="availability-calendar.css?v=20261125-availability-period" />
+    <link rel="stylesheet" href="home.css?v=search30" />
+    <link rel="stylesheet" href="site-motion.css?v=2" />
+    <link rel="stylesheet" href="confirm-exit.css?v=account-delete2" />
+    <script defer src="site-motion.js?v=6"></script>
+    <link rel="stylesheet" href="legal-nav.css?v=1" />
+  </head>
+  <body id="top" class="home-page">
+    <a class="skip-link" href="#main-content">Към основното съдържание</a>
+    <header class="site-header">
+      <a class="brand" href="index.html" aria-label="Начало">
+        <span class="brand-mark" aria-hidden="true"><img src="images/logo.png" alt="" /></span>
+        <span>Stroi<span>Hub</span></span>
+      </a>
+      <nav class="main-nav" id="main-nav" aria-label="Основна навигация">
+        <a class="active" href="#home" aria-current="location">Начало</a>
+        <a href="#services">Услуги</a>
+        <a href="#how-it-works">Как работи?</a>
+        <a href="#professionals">Майстори</a>
+        <a href="#about">За нас</a>
+        <a href="#faq">ЧЗВ</a>
+        <a href="#contact">Контакти</a>
+        <a class="info-menu-link" href="info.html" aria-label="Ръководство за услугите и приложението"><img src="images/icons/info.png" alt="" /> <span>Ръководство</span></a>
+      </nav>
+      <a class="pricing-link" href="plans.html">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 6 5.5 5L12 3l4.5 8L22 6l-2.5 11h-15Z" fill="currentColor" fill-opacity=".16"/><path d="M6 21h12"/></svg>
+        <span>Абонамент</span>
+      </a>
+      <div class="header-actions">
+        <a class="auth-button login-button" href="login.html">Вход</a>
+        <a class="auth-button register-button" href="signup.html">Регистрирай се</a>
+      </div>
+      <button class="menu-button" type="button" aria-label="Отвори меню" aria-controls="main-nav" aria-expanded="false">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M3 5h18M3 12h18M3 19h18"/>
+          <path d="M5 5l14 14M19 5L5 19"/>
+        </svg>
+      </button>
+    </header>
+
+    <main id="main-content" tabindex="-1">
+      <section class="hero" id="home">
+        <div class="hero-copy">
+          <h1>Всичко за ремонта <em>на едно място</em></h1>
+          <p class="hero-subtitle">От смяна на кран и монтаж на осветление до цялостен ремонт. Сравни майстори по услуга и населено място.</p>
+          <form role="search" aria-label="Търсене на майстор" class="search-panel hero-search-panel" id="search-form">
+            <div class="service-picker-field" id="service-picker">
+              <button class="service-picker-trigger" id="service-picker-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="service-picker-options" aria-labelledby="service-picker-label service-picker-value">
+                <img class="search-field-icon" src="images/icons/wrench-alt.png" alt="" />
+                <span class="service-picker-copy">
+                  <span class="service-picker-label" id="service-picker-label">Услуга</span>
+                  <strong id="service-picker-value">Всички услуги</strong>
+                </span>
+                <span class="service-picker-chevron" aria-hidden="true"></span>
+              </button>
+              <select id="service-filter" hidden>
+                <option value="all">Всички услуги</option>
+                <option value="Строителство">Строителство</option>
+                <option value="Къртене и извозване">Къртене и извозване</option>
+                <option value="Покриви">Покриви</option>
+                <option value="ВиК услуги">ВиК услуги</option>
+                <option value="Електроуслуги">Електроуслуги</option>
+                <option value="Отопление и климатизация">Отопление и климатизация</option>
+                <option value="Гипсокартон">Гипсокартон</option>
+                <option value="Шпакловка и боядисване">Шпакловка и боядисване</option>
+                <option value="Плочки и настилки">Плочки и настилки</option>
+                <option value="Изолации">Изолации</option>
+                <option value="Дограма и врати">Дограма и врати</option>
+                <option value="Мебели и монтаж">Мебели и монтаж</option>
+                <option value="Почистване">Почистване</option>
+                <option value="Двор и градина">Двор и градина</option>
+                <option value="Сигурност и видеонаблюдение">Сигурност и видеонаблюдение</option>
+                <option value="Металообработване и заваряване">Металообработване и заваряване</option>
+                <option value="Ремонт на уреди">Ремонт на уреди</option>
+                <option value="Външни конструкции">Външни конструкции</option>
+                <option value="Изкопни работи">Изкопни работи</option>
+                <option value="Дезинфекция">Дезинфекция</option>
+              </select>
+              <div class="service-picker-options" id="service-picker-options" role="listbox" aria-labelledby="service-picker-label" hidden></div>
+            </div>
+            <div class="location-picker-field" id="location-picker">
+              <button class="location-picker-trigger" id="location-picker-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="location-picker-results" aria-labelledby="location-picker-label location-picker-value">
+                <img class="search-field-icon" src="images/icons/marker.png" alt="" />
+                <span class="location-picker-copy">
+                  <span class="location-picker-label" id="location-picker-label">Населено място</span>
+                  <strong id="location-picker-value">Навсякъде</strong>
+                </span>
+                <span class="location-picker-chevron" aria-hidden="true"></span>
+              </button>
+              <select id="location-filter" hidden>
+                <option value="">Всички населени места</option>
+                <option value="Айтос">Айтос</option>
+                <option value="Аксаково">Аксаково</option>
+                <option value="Алфатар">Алфатар</option>
+                <option value="Антоново">Антоново</option>
+                <option value="Априлци">Априлци</option>
+                <option value="Ардино">Ардино</option>
+                <option value="Асеновград">Асеновград</option>
+                <option value="Ахелой">Ахелой</option>
+                <option value="Ахтопол">Ахтопол</option>
+                <option value="Балчик">Балчик</option>
+                <option value="Банкя">Банкя</option>
+                <option value="Банско">Банско</option>
+                <option value="Баня">Баня</option>
+                <option value="Батак">Батак</option>
+                <option value="Батановци">Батановци</option>
+                <option value="Белене">Белене</option>
+                <option value="Белица">Белица</option>
+                <option value="Белово">Белово</option>
+                <option value="Белоградчик">Белоградчик</option>
+                <option value="Белослав">Белослав</option>
+                <option value="Берковица">Берковица</option>
+                <option value="Благоевград">Благоевград</option>
+                <option value="Бобов дол">Бобов дол</option>
+                <option value="Бобошево">Бобошево</option>
+                <option value="Божурище">Божурище</option>
+                <option value="Бойчиновци">Бойчиновци</option>
+                <option value="Болярово">Болярово</option>
+                <option value="Борово">Борово</option>
+                <option value="Ботевград">Ботевград</option>
+                <option value="Брацигово">Брацигово</option>
+                <option value="Брегово">Брегово</option>
+                <option value="Брезник">Брезник</option>
+                <option value="Брезово">Брезово</option>
+                <option value="Брусарци">Брусарци</option>
+                <option value="Бургас">Бургас</option>
+                <option value="Бухово">Бухово</option>
+                <option value="Българово">Българово</option>
+                <option value="Бяла|Варна" data-city-name="Бяла">Бяла (обл. Варна)</option>
+                <option value="Бяла|Русе" data-city-name="Бяла">Бяла (обл. Русе)</option>
+                <option value="Бяла Слатина">Бяла Слатина</option>
+                <option value="Бяла черква">Бяла черква</option>
+                <option value="Варна">Варна</option>
+                <option value="Велики Преслав">Велики Преслав</option>
+                <option value="Велико Търново">Велико Търново</option>
+                <option value="Велинград">Велинград</option>
+                <option value="Ветово">Ветово</option>
+                <option value="Ветрен">Ветрен</option>
+                <option value="Видин">Видин</option>
+                <option value="Враца">Враца</option>
+                <option value="Вълчедръм">Вълчедръм</option>
+                <option value="Вълчи дол">Вълчи дол</option>
+                <option value="Върбица">Върбица</option>
+                <option value="Вършец">Вършец</option>
+                <option value="Габрово">Габрово</option>
+                <option value="Генерал Тошево">Генерал Тошево</option>
+                <option value="Главиница">Главиница</option>
+                <option value="Глоджево">Глоджево</option>
+                <option value="Годеч">Годеч</option>
+                <option value="Горна Оряховица">Горна Оряховица</option>
+                <option value="Гоце Делчев">Гоце Делчев</option>
+                <option value="Грамада">Грамада</option>
+                <option value="Гулянци">Гулянци</option>
+                <option value="Гурково">Гурково</option>
+                <option value="Гълъбово">Гълъбово</option>
+                <option value="Две могили">Две могили</option>
+                <option value="Дебелец">Дебелец</option>
+                <option value="Девин">Девин</option>
+                <option value="Девня">Девня</option>
+                <option value="Джебел">Джебел</option>
+                <option value="Димитровград">Димитровград</option>
+                <option value="Димово">Димово</option>
+                <option value="Добринище">Добринище</option>
+                <option value="Добрич">Добрич</option>
+                <option value="Долна баня">Долна баня</option>
+                <option value="Долна Митрополия">Долна Митрополия</option>
+                <option value="Долна Оряховица">Долна Оряховица</option>
+                <option value="Долни Дъбник">Долни Дъбник</option>
+                <option value="Долни чифлик">Долни чифлик</option>
+                <option value="Доспат">Доспат</option>
+                <option value="Драгоман">Драгоман</option>
+                <option value="Дряново">Дряново</option>
+                <option value="Дулово">Дулово</option>
+                <option value="Дунавци">Дунавци</option>
+                <option value="Дупница">Дупница</option>
+                <option value="Дългопол">Дългопол</option>
+                <option value="Елена">Елена</option>
+                <option value="Елин Пелин">Елин Пелин</option>
+                <option value="Елхово">Елхово</option>
+                <option value="Етрополе">Етрополе</option>
+                <option value="Завет">Завет</option>
+                <option value="Земен">Земен</option>
+                <option value="Златарица">Златарица</option>
+                <option value="Златица">Златица</option>
+                <option value="Златоград">Златоград</option>
+                <option value="Ивайловград">Ивайловград</option>
+                <option value="Игнатиево">Игнатиево</option>
+                <option value="Искър">Искър</option>
+                <option value="Исперих">Исперих</option>
+                <option value="Ихтиман">Ихтиман</option>
+                <option value="Каблешково">Каблешково</option>
+                <option value="Каварна">Каварна</option>
+                <option value="Казанлък">Казанлък</option>
+                <option value="Калофер">Калофер</option>
+                <option value="Камено">Камено</option>
+                <option value="Каолиново">Каолиново</option>
+                <option value="Карлово">Карлово</option>
+                <option value="Карнобат">Карнобат</option>
+                <option value="Каспичан">Каспичан</option>
+                <option value="Кермен">Кермен</option>
+                <option value="Килифарево">Килифарево</option>
+                <option value="Китен">Китен</option>
+                <option value="Клисура">Клисура</option>
+                <option value="Кнежа">Кнежа</option>
+                <option value="Козлодуй">Козлодуй</option>
+                <option value="Койнаре">Койнаре</option>
+                <option value="Копривщица">Копривщица</option>
+                <option value="Костандово">Костандово</option>
+                <option value="Костенец">Костенец</option>
+                <option value="Костинброд">Костинброд</option>
+                <option value="Котел">Котел</option>
+                <option value="Кочериново">Кочериново</option>
+                <option value="Кресна">Кресна</option>
+                <option value="Криводол">Криводол</option>
+                <option value="Кричим">Кричим</option>
+                <option value="Крумовград">Крумовград</option>
+                <option value="Крън">Крън</option>
+                <option value="Кубрат">Кубрат</option>
+                <option value="Куклен">Куклен</option>
+                <option value="Кула">Кула</option>
+                <option value="Кърджали">Кърджали</option>
+                <option value="Кюстендил">Кюстендил</option>
+                <option value="Левски">Левски</option>
+                <option value="Летница">Летница</option>
+                <option value="Ловеч">Ловеч</option>
+                <option value="Лозница">Лозница</option>
+                <option value="Лом">Лом</option>
+                <option value="Луковит">Луковит</option>
+                <option value="Лъки">Лъки</option>
+                <option value="Любимец">Любимец</option>
+                <option value="Лясковец">Лясковец</option>
+                <option value="Мадан">Мадан</option>
+                <option value="Маджарово">Маджарово</option>
+                <option value="Малко Търново">Малко Търново</option>
+                <option value="Мартен">Мартен</option>
+                <option value="Мездра">Мездра</option>
+                <option value="Мелник">Мелник</option>
+                <option value="Меричлери">Меричлери</option>
+                <option value="Мизия">Мизия</option>
+                <option value="Момин проход">Момин проход</option>
+                <option value="Момчилград">Момчилград</option>
+                <option value="Монтана">Монтана</option>
+                <option value="Мъглиж">Мъглиж</option>
+                <option value="Неделино">Неделино</option>
+                <option value="Несебър">Несебър</option>
+                <option value="Николаево">Николаево</option>
+                <option value="Никопол">Никопол</option>
+                <option value="Нова Загора">Нова Загора</option>
+                <option value="Нови Искър">Нови Искър</option>
+                <option value="Нови пазар">Нови пазар</option>
+                <option value="Обзор">Обзор</option>
+                <option value="Омуртаг">Омуртаг</option>
+                <option value="Опака">Опака</option>
+                <option value="Оряхово">Оряхово</option>
+                <option value="Павел баня">Павел баня</option>
+                <option value="Павликени">Павликени</option>
+                <option value="Пазарджик">Пазарджик</option>
+                <option value="Панагюрище">Панагюрище</option>
+                <option value="Перник">Перник</option>
+                <option value="Перущица">Перущица</option>
+                <option value="Петрич">Петрич</option>
+                <option value="Пещера">Пещера</option>
+                <option value="Пирдоп">Пирдоп</option>
+                <option value="Плачковци">Плачковци</option>
+                <option value="Плевен">Плевен</option>
+                <option value="Плиска">Плиска</option>
+                <option value="Пловдив">Пловдив</option>
+                <option value="Полски Тръмбеш">Полски Тръмбеш</option>
+                <option value="Поморие">Поморие</option>
+                <option value="Попово">Попово</option>
+                <option value="Пордим">Пордим</option>
+                <option value="Правец">Правец</option>
+                <option value="Приморско">Приморско</option>
+                <option value="Провадия">Провадия</option>
+                <option value="Първомай">Първомай</option>
+                <option value="Раднево">Раднево</option>
+                <option value="Радомир">Радомир</option>
+                <option value="Разград">Разград</option>
+                <option value="Разлог">Разлог</option>
+                <option value="Ракитово">Ракитово</option>
+                <option value="Раковски">Раковски</option>
+                <option value="Рила">Рила</option>
+                <option value="Роман">Роман</option>
+                <option value="Рудозем">Рудозем</option>
+                <option value="Русе">Русе</option>
+                <option value="Садово">Садово</option>
+                <option value="Самоков">Самоков</option>
+                <option value="Сандански">Сандански</option>
+                <option value="Сапарева баня">Сапарева баня</option>
+                <option value="Свети Влас">Свети Влас</option>
+                <option value="Свиленград">Свиленград</option>
+                <option value="Свищов">Свищов</option>
+                <option value="Своге">Своге</option>
+                <option value="Севлиево">Севлиево</option>
+                <option value="Сеново">Сеново</option>
+                <option value="Септември">Септември</option>
+                <option value="Силистра">Силистра</option>
+                <option value="Симеоновград">Симеоновград</option>
+                <option value="Симитли">Симитли</option>
+                <option value="Славяново">Славяново</option>
+                <option value="Сливен">Сливен</option>
+                <option value="Сливница">Сливница</option>
+                <option value="Сливо поле">Сливо поле</option>
+                <option value="Смолян">Смолян</option>
+                <option value="Смядово">Смядово</option>
+                <option value="Созопол">Созопол</option>
+                <option value="Сопот">Сопот</option>
+                <option value="София">София</option>
+                <option value="Средец">Средец</option>
+                <option value="Стамболийски">Стамболийски</option>
+                <option value="Стара Загора">Стара Загора</option>
+                <option value="Стражица">Стражица</option>
+                <option value="Стралджа">Стралджа</option>
+                <option value="Стрелча">Стрелча</option>
+                <option value="Суворово">Суворово</option>
+                <option value="Сунгурларе">Сунгурларе</option>
+                <option value="Сухиндол">Сухиндол</option>
+                <option value="Съединение">Съединение</option>
+                <option value="Сърница">Сърница</option>
+                <option value="Твърдица">Твърдица</option>
+                <option value="Тервел">Тервел</option>
+                <option value="Тетевен">Тетевен</option>
+                <option value="Тополовград">Тополовград</option>
+                <option value="Троян">Троян</option>
+                <option value="Трън">Трън</option>
+                <option value="Тръстеник">Тръстеник</option>
+                <option value="Трявна">Трявна</option>
+                <option value="Тутракан">Тутракан</option>
+                <option value="Търговище">Търговище</option>
+                <option value="Угърчин">Угърчин</option>
+                <option value="Хаджидимово">Хаджидимово</option>
+                <option value="Харманли">Харманли</option>
+                <option value="Хасково">Хасково</option>
+                <option value="Хисаря">Хисаря</option>
+                <option value="Цар Калоян">Цар Калоян</option>
+                <option value="Царево">Царево</option>
+                <option value="Чепеларе">Чепеларе</option>
+                <option value="Червен бряг">Червен бряг</option>
+                <option value="Черноморец">Черноморец</option>
+                <option value="Чипровци">Чипровци</option>
+                <option value="Чирпан">Чирпан</option>
+                <option value="Шабла">Шабла</option>
+                <option value="Шивачево">Шивачево</option>
+                <option value="Шипка">Шипка</option>
+                <option value="Шумен">Шумен</option>
+                <option value="Ябланица">Ябланица</option>
+                <option value="Якоруда">Якоруда</option>
+                <option value="Ямбол">Ямбол</option>
+              </select>
+              <div class="location-picker-options" id="location-picker-options" hidden>
+                <div class="location-picker-search">
+                  <svg class="location-search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m16 16 4 4" />
+                  </svg>
+                  <input id="location-picker-search" type="search" autocomplete="off" placeholder="Търси град..." aria-label="Търси град" aria-controls="location-picker-results" />
+                </div>
+                <div class="location-picker-results" id="location-picker-results" role="listbox" aria-labelledby="location-picker-label"></div>
+                <p class="location-picker-empty" id="location-picker-empty" role="status" hidden>Няма намерени градове. Опитай с друго име.</p>
+              </div>
+            </div>
+            <button class="button button-primary" type="submit"><img src="images/icons/search.png" alt="" width="20" height="20" />Търси</button>
+          </form>
+        </div>
+        <div class="hero-art villa">
+          <img src="images/villa.webp" alt="Модерна двуетажна къща с панорамни прозорци, тераса и басейн" />
+          <button type="button" class="lighting" hidden>Ден</button>
+        </div>
+      </section>
+
+      <section class="category-section" id="services">
+        <div class="section-heading">
+          <div><h2>Услуги за дома</h2><p class="section-lead">Избери услуга, за да видиш майсторите и фирмите, които я предлагат.</p></div>
+        </div>
+        <div class="category-grid">
+          <button class="category-card" data-category="Строителство" data-filter="Строителство"><span class="category-icon" aria-hidden="true"></span><b>Строителство</b></button>
+          <button class="category-card" data-category="Къртене и извозване" data-filter="Къртене и извозване"><span class="category-icon" aria-hidden="true"></span><b>Къртене и извозване</b></button>
+          <button class="category-card" data-category="Покриви" data-filter="Покриви"><span class="category-icon" aria-hidden="true"></span><b>Покриви</b></button>
+          <button class="category-card" data-category="ВиК услуги" data-filter="ВиК услуги"><span class="category-icon" aria-hidden="true"></span><b>ВиК услуги</b></button>
+          <button class="category-card" data-category="Електроуслуги" data-filter="Електроуслуги"><span class="category-icon" aria-hidden="true"></span><b>Електроуслуги</b></button>
+          <button class="category-card" data-category="Отопление и климатизация" data-filter="Отопление и климатизация"><span class="category-icon" aria-hidden="true"></span><b>Отопление и климатизация</b></button>
+          <button class="category-card" data-category="Гипсокартон" data-filter="Гипсокартон"><span class="category-icon" aria-hidden="true"></span><b>Гипсокартон</b></button>
+          <button class="category-card" data-category="Шпакловка и боядисване" data-filter="Шпакловка и боядисване"><span class="category-icon" aria-hidden="true"></span><b>Шпакловка и боядисване</b></button>
+          <button class="category-card" data-category="Плочки и настилки" data-filter="Плочки и настилки"><span class="category-icon" aria-hidden="true"></span><b>Плочки и настилки</b></button>
+          <button class="category-card" data-category="Изолации" data-filter="Изолации"><span class="category-icon" aria-hidden="true"></span><b>Изолации</b></button>
+          <button class="category-card" data-category="Дограма и врати" data-filter="Дограма и врати"><span class="category-icon" aria-hidden="true"></span><b>Дограма и врати</b></button>
+          <button class="category-card" data-category="Мебели и монтаж" data-filter="Мебели и монтаж"><span class="category-icon" aria-hidden="true"></span><b>Мебели и монтаж</b></button>
+          <button class="category-card" data-category="Почистване" data-filter="Почистване"><span class="category-icon" aria-hidden="true"></span><b>Почистване</b></button>
+          <button class="category-card" data-category="Двор и градина" data-filter="Двор и градина"><span class="category-icon" aria-hidden="true"></span><b>Двор и градина</b></button>
+          <button class="category-card" data-category="Сигурност и видеонаблюдение" data-filter="Сигурност и видеонаблюдение"><span class="category-icon" aria-hidden="true"></span><b>Сигурност и видеонаблюдение</b></button>
+          <button class="category-card" data-category="Металообработване и заваряване" data-filter="Металообработване и заваряване"><span class="category-icon" aria-hidden="true"></span><b>Металообработване и заваряване</b></button>
+          <button class="category-card" data-category="Ремонт на уреди" data-filter="Ремонт на уреди"><span class="category-icon" aria-hidden="true"></span><b>Ремонт на уреди</b></button>
+          <button class="category-card" data-category="Външни конструкции" data-filter="Външни конструкции"><span class="category-icon" aria-hidden="true"></span><b>Външни конструкции</b></button>
+          <button class="category-card" data-category="Изкопни работи" data-filter="Изкопни работи"><span class="category-icon" aria-hidden="true"></span><b>Изкопни работи</b></button>
+          <button class="category-card" data-category="Дезинфекция" data-filter="Дезинфекция"><span class="category-icon" aria-hidden="true"></span><b>Дезинфекция</b></button>
+        </div>
+      </section>
+
+      <section id="how-it-works" aria-labelledby="guide-title">
+        <div class="steps-intro"><h2 id="guide-title">Как работи StroiHub?</h2></div>
+        <div class="guide-list">
+          <button type="button" aria-pressed="true"><b>01</b><span><strong>Избери услуга</strong>Посочи какъв ремонт планираш и в кой град.</span></button>
+          <button type="button" aria-pressed="false"><b>02</b><span><strong>Сравни майстори</strong>Разгледай проектите и отзивите на клиенти.</span></button>
+          <button type="button" aria-pressed="false"><b>03</b><span><strong>Свържи се</strong>Влез като клиент и уточни цената и срока с майстора.</span></button>
+        </div>
+        <div class="guide-stage">
+          <svg viewBox="0 0 640 400" aria-hidden="true" fill="none" stroke="currentColor">
+            <path d="M-20 174 214 27l122 77 94-59 230 138M-20 187 214 40l122 77 94-59 230 138M35 154v202h550V147M45 150v194h530V143M0 356h640M0 366h640M73 332V195h92v137zM119 195v137M73 237h92M478 332V195h72v137zM514 195v137M478 237h72M198 77h32v35h-32zM214 77v35M0 119h640M35 12v376M585 12v376"/>
+            <path stroke-dasharray="6 6" d="M214 0v400M430 0v400M0 332h640M0 45h640"/>
+            <path d="M30 381h560M30 386l10-10m540 10 10-10M15 158v202m-5-10 10 10m-10-207 10 10"/>
+          </svg>
+          <div class="guide-demo" aria-hidden="true">
+            <div class="guide-search"><strong>Какво търсиш?</strong>
+              <div><span>Боядисване</span><span>София</span><b><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></b></div>
+              <svg class="guide-pointer" width="38" height="42" viewBox="0 0 38 42"><path d="M3 3 33 21 21 24 29 36 22 40 14 27 5 36Z" fill="#071935" stroke="white" stroke-width="2"/></svg>
+            </div>
+          </div>
+          <div class="guide-demo" aria-hidden="true" hidden>
+            <div class="guide-match"><img loading="lazy" src="images/projects/project_09.jpg" alt=""><strong>Иван Иванов</strong><span>★ 4,8</span></div>
+            <div class="guide-match"><img loading="lazy" src="images/projects/project_10.jpg" alt=""><strong>Петър Петров</strong><span>★ 4,9</span></div>
+          </div>
+          <div class="guide-demo guide-chat" aria-hidden="true" hidden>
+            <span>Кога можем да направим оглед?</span><span>В събота в 10 ч. удобно ли е?</span><span>Да, благодаря!  ✓</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="professionals-section" id="professionals">
+        <div class="section-heading">
+          <div><h2 id="profiles-title">Майстори и фирми</h2></div>
+          <div class="result-count" id="result-count" role="status">Зареждане…</div>
+        </div>
+        <div class="professionals-filter-bar">
+          <fieldset class="role-filter">
+            <legend>Тип изпълнител</legend>
+            <label><input type="radio" name="professional-role" value="all" checked /> Всички</label>
+            <label><input type="radio" name="professional-role" value="professional" /> Само майстори</label>
+            <label><input type="radio" name="professional-role" value="company" /> Само фирми</label>
+          </fieldset>
+          <div id="craft-filters" role="group" aria-label="Филтрирай изпълнителите по услуга"></div>
+        </div>
+        <div class="professional-grid" id="professional-grid"></div>
+        <button type="button" class="button" id="more-profiles" aria-controls="professional-grid" hidden>Виж всички изпълнители</button>
+      </section>
+
+      <section id="client-quotes" hidden aria-labelledby="quotes-title">
+        <h2 id="quotes-title">Отзиви за <span>майсторите</span></h2>
+        <div class="quote-strip" id="quote-strip"><div class="quote-track"></div></div>
+      </section>
+
+      <section class="comparison" aria-labelledby="compare-title">
+        <div>
+          <h2 id="compare-title">Преди и след</h2>
+          <p id="example-summary" aria-live="polite">Сравни помещението преди монтажа с готовата Г-образна кухня с вградени уреди и осветена витрина.</p>
+          <div class="examples" role="group" aria-label="Примери за услуги">
+            <button type="button" aria-pressed="true" data-example="kitchen">Монтаж на кухня</button>
+            <button type="button" aria-pressed="false" data-example="bath">Ремонт на баня</button>
+            <button type="button" aria-pressed="false" data-example="lighting">Ремонт на дневна</button>
+            <button type="button" aria-pressed="false" data-example="villa">Строителство в 3D</button>
+          </div>
+          <a href="#services">Избери услуга</a>
+        </div>
+        <div class="comparison-stage">
+          <div class="compare-view">
+            <img loading="lazy" src="images/kitchen-after-2.webp" alt="Г-образна кухня със сиви шкафове, графитен плот и осветена витрина">
+            <img loading="lazy" src="images/kitchen-before-2.webp" alt="Кухня преди монтажа">
+            <span>Преди</span><span>След</span>
+            <input type="range" min="0" max="100" value="6" aria-label="Процент от изображението преди промяната" aria-describedby="compare-help">
+          </div>
+          <div class="compare-tools">
+            <small id="compare-help">Плъзни за сравнение</small>
+            <div class="scene-controls" role="group" aria-label="Ъгъл на 3D модела" hidden>
+              <button type="button" data-turn="-1" aria-label="Завърти наляво">↶</button>
+              <button type="button" data-turn="0" aria-label="Върни началния изглед">3D</button>
+              <button type="button" data-turn="1" aria-label="Завърти надясно">↷</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="about-section" id="about" aria-labelledby="about-title">
+        <div class="about-panel" id="about-panel-story">
+          <div class="about-story-copy" id="platform">
+            <h2 id="about-title">За Stroi<span>Hub</span></h2>
+            <p class="about-lead">Всяко преобразяване на дома започва с правилния човек.</p>
+            <p>В StroiHub можеш да намериш майстори и фирми в твоя район, да разгледаш работата им и да избереш с кого да осъществиш проекта си.</p>
+            <p>Ако си майстор или представляваш фирма, покажи завършените си обекти, посочи къде работиш и получавай запитвания от клиенти.</p>
+            <a href="signup.html">Регистрирай се като майстор или фирма <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+          </div>
+          <div class="about-photo">
+            <img src="images/authors-at-work.jpg" loading="lazy" width="1408" height="768" alt="Майстор и клиент обсъждат чертежите за ремонт на жилище" />
+          </div>
+        </div>
+        <div class="about-credits">
+          <h3>Автори на проекта</h3>
+          <p><strong>Николай Гьошев</strong> · 10. клас</p>
+          <p><strong>София Пройчева</strong> · 8. клас</p>
+          <p>ПМГ „Константин Величков“</p>
+        </div>
+      </section>
+
+      <section class="faq-section" id="faq">
+        <div class="faq-plan" id="house-plan">
+        <svg viewBox="0 0 1080 840" aria-hidden="true" focusable="false">
+          <defs>
+            <clipPath id="house-outline">
+              <path d="M0 0H1080V530L965 517 965 556 912 526 779 603 217 542 217 496 0 496Z"/>
+            </clipPath>
+            <linearGradient id="slab-light" x1="30%" y1="0%" x2="42%" y2="100%">
+              <stop stop-color="#4686b4" stop-opacity=".54"/>
+              <stop offset="1" stop-color="#aed6f2" stop-opacity="0"/>
+            </linearGradient>
+            <filter id="plan-ink" color-interpolation-filters="sRGB">
+              <!-- Keep the bright blueprint lines and drop the solid base. -->
+              <feColorMatrix values="0 0 0 0 .11  0 0 0 0 .49  0 0 0 0 .78  0 0 1.7 0 -.72"/>
+              <feComposite in2="SourceAlpha" operator="in"/>
+            </filter>
+          </defs>
+          <g class="plan-base" stroke="#77abd2" stroke-width="1.5" stroke-linejoin="round">
+            <path fill="none" d="M32 602V639L779 728V692M779 728 1048 575V537"/>
+            <path fill="url(#slab-light)" d="M32 602 301 449 1048 537 779 692Z"/>
+            <path fill="none" stroke="#ddf4ff" d="M106 596 168 560 565 608 503 644Z M106 596v9l397 48 62-37v-8 M503 644v9 M607 667 678 625 807 641 736 683Z M637 650v-17l71-41 82 10v17l-71 41-82-10 82 10v-17l71-41 M637 633l82 10 M165 550 217 520 M165 550l620 74 168-97"/>
+          </g>
+          <g class="plan-details">
+            <image href="images/plan.png?v=2" width="1080" height="840" clip-path="url(#house-outline)" filter="url(#plan-ink)"/>
+          </g>
+          <g class="plan-lines" fill="none" stroke="#398bc4" stroke-width="2" stroke-linejoin="round">
+            <path pathLength="1" d="M217 542 779 603 912 526 M217 542V395 M779 603V475 M912 526V407"/>
+            <path pathLength="1" d="M166 392 341 289 967 353 807 461Z M166 392V370L807 439 953 344"/>
+            <path pathLength="1" d="M216 361V221 M714 416V264 M856 339V224"/>
+            <path pathLength="1" d="M169 214 344 115 895 182 716 282Z M169 214V192L344 93 895 160 716 260 169 192"/>
+          </g>
+        </svg>
+        </div>
+        <div class="faq-heading"><h2>Често задавани въпроси</h2><a href="#contact">Задай въпрос <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></div>
+        <div class="faq-layout">
+          <div class="faq-list">
+            <details><summary>Колко струва StroiHub?</summary><p>Клиентите ползват платформата безплатно. За майстори и фирми има безплатен план, допълнителни функции и промотиране. В учебната версия всички плащания са симулирани. <a href="plans.html">Виж плановете и цените</a>.</p></details>
+          <details><summary><span class="faq-question"><span>Как да създам профил като майстор/клиент?</span></span></summary><p>Избери „Регистрирай се“ и посочи дали си клиент или майстор. Попълни име, имейл, телефон и населено място. Майсторите добавят категория, услуги, описание на опита и райони за работа; клиентите посочват основните си данни и предпочитано населено място. Приемете общите условия и политиката за поверителност, потвърдете регистрацията и влезте в профила си.</p></details>
+          <details><summary><span class="faq-question"><span>Как да открия майстор за моя проект?</span></span></summary><p>Избери категория услуга и населено място в търсачката. Разгледай профилите и прецизирай търсенето според конкретната работа. Преди да се свържеш, подготви кратко описание на проекта, желания срок и приблизителния бюджет.</p></details>
+          <details><summary><span class="faq-question"><span>Как да сравня различните майстори?</span></span></summary><p>Сравни предлаганите услуги, опита, района на работа и снимките от предишни проекти. Задай въпрос за срокове, материали, гаранции и допълнителни разходи и поискайте писмена оферта с ясен обхват.</p></details>
+          <details><summary><span class="faq-question"><span>Как да се свържа с избрания майстор?</span></span></summary><p>Отвори профила на майстора и използвай наличната възможност за връзка или запитване. Опиши работата, населеното място, желания срок и приложи снимки или приблизителни размери, ако има такива. Уточни цената, включените услуги и сроковете за изпълнение.</p></details>
+          <details><summary><span class="faq-question"><span>Къде мога да задам въпрос или да изпратя предложение?</span></span></summary><p>Посети раздела <a href="#contact">„Свържи се с нас“</a> и попълни контактната форма. Избери подходяща тема и опиши въпроса, идеята или предложението си, за да се свържем с теб.</p></details>
+          </div>
+        </div>
+      </section>
+
+      <section class="contact-section" id="contact">
+        <div class="contact-info">
+          <div class="contact-copy"><h2>Свържи се с нас</h2><p>Имаш въпрос или предложение?</p></div>
+          </div>
+        <form class="contact-form" id="contact-form">
+          <label class="contact-field"><span>Име</span><input required type="text" name="name" autocomplete="name" placeholder="Име и фамилия" /></label>
+          <label class="contact-field"><span>Имейл</span><input required type="email" name="email" autocomplete="email" placeholder="name@example.com" /></label>
+          <label class="contact-field contact-field-full"><span>Тема</span><select name="topic" id="contact-topic"><option value="Общ въпрос">Общ въпрос</option><option value="Регистрация">Регистрация</option><option value="Профили">Профили</option><option value="Предложение">Предложение</option><option value="Технически проблем">Технически проблем</option><option value="Друго">Друго</option></select></label>
+          <label class="contact-field contact-field-full" id="contact-custom-topic-field" hidden><span>Напиши своя тема</span><input type="text" name="topicOther" id="contact-custom-topic" placeholder="Въведи тема" disabled /></label>
+          <label class="contact-field contact-field-full"><span>Съобщение</span><textarea required name="message" placeholder="С какво можем да помогнем?"></textarea></label>
+          <button class="button button-primary" type="submit">Изпрати съобщението <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+          <p class="form-status" id="contact-status" role="status"></p>
+        </form>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <div class="footer-brand"><a class="brand footer-brand-link" href="#"><span class="brand-mark" aria-hidden="true"><img src="images/logo.png" alt="" /></span><span class="footer-wordmark">Stroi<span>Hub</span></span></a></div>
+      <div class="footer-column"><a href="terms.html">Общи условия</a><a href="privacy.html">Политика за поверителност</a><a href="cookies.html">Бисквитки и настройки</a><a href="rules.html">Отзиви и безопасност</a><a href="report.html">Подай сигнал</a></div>
+    </footer>
+    <div class="footer-bottom"><p><span>Сайтът е създаден за НОИТ 2026/2027.</span><span>Автори: Николай Гьошев и София Пройчева</span></p></div>
+    <div class="auth-overlay" id="auth-overlay" hidden>
+      <section class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+        <button class="auth-close" type="button" aria-label="Затвори" data-auth-close>×</button>
+        <div class="auth-brand"><span class="brand-mark" aria-hidden="true"><img src="images/logo.png" alt="" /></span><span>Stroi<span>Hub</span></span></div>
+        <h2 id="auth-title">Влезте във вашия профил</h2>
+        <p class="auth-subtitle" id="auth-subtitle">Влезте, за да разглеждате профилите на специалистите.</p>
+        <div class="auth-tabs" role="tablist">
+          <button class="auth-tab active" type="button" data-auth-mode="login" role="tab">Вход</button>
+          <button class="auth-tab" type="button" data-auth-mode="register" role="tab">Регистрация</button>
+        </div>
+        <form class="auth-form" id="auth-form">
+          <label class="register-only" hidden>Име и фамилия<input required type="text" name="name" minlength="2" maxlength="100" autocomplete="name" placeholder="Напр. Иван Петров" /></label>
+          <label class="register-only" hidden>Телефон<input required type="tel" name="phone" maxlength="40" autocomplete="tel" placeholder="0888 123 456" /></label>
+          <label class="register-only" hidden>Населено място<input required type="text" name="city" maxlength="80" autocomplete="address-level2" placeholder="Напр. София" /></label>
+          <fieldset class="register-only role-choice" hidden><legend>Как ще използвате StroiHub?</legend><label><input type="radio" name="role" value="client" checked /> Търся майстор</label><label><input type="radio" name="role" value="professional" /> Предлагам услуги</label></fieldset>
+          <label>Имейл адрес<input required type="email" name="email" autocomplete="email" placeholder="you@example.com" /></label>
+          <label>Парола<div class="password-field"><input required type="password" name="password" minlength="6" autocomplete="current-password" placeholder="Въведи паролата си" /><button type="button" data-toggle-password aria-label="Покажи паролата" aria-pressed="false">Покажи</button></div></label>
+          <label class="register-only" hidden>Повторете паролата<div class="password-field"><input required type="password" name="confirmPassword" minlength="15" autocomplete="new-password" placeholder="Въведете паролата отново" /><button type="button" data-toggle-password aria-label="Покажи паролата" aria-pressed="false">Покажи</button></div></label>
+          <label class="remember-row login-only"><input type="checkbox" name="remember" /> Запомни ме</label>
+          <button class="button button-primary auth-submit" type="submit">Вход</button>
+          <p class="auth-message" id="auth-message" role="status"></p>
+        </form>
+        <p class="auth-switch" id="auth-switch">Нямате профил? <button type="button" data-auth-mode="register">Създайте го безплатно</button></p>
+      </section>
+    </div>
+    <div class="account-overlay" id="account-overlay" hidden>
+      <section class="account-modal" role="dialog" aria-modal="true" aria-labelledby="account-title">
+        <button class="auth-close account-close" type="button" aria-label="Затвори профила" data-account-close>×</button>
+        <div class="account-heading">
+          <span class="account-kicker"><span aria-hidden="true">✦</span> ТВОЯТ ПРОФИЛ В STROIHUB</span>
+          <h2 id="account-title">Добре дошъл!</h2>
+          <p>Всичко важно за твоя акаунт и следващата стъпка по проекта ти.</p>
+        </div>
+        <section class="account-identity" aria-label="Информация за профила">
+          <div class="account-avatar" id="account-avatar" aria-hidden="true"></div>
+          <div class="account-identity-copy">
+            <strong id="account-name"></strong>
+            <span id="account-email"></span>
+          </div>
+          <span class="account-role-badge" id="account-role"></span>
+        </section>
+        <div class="account-layout">
+          <nav class="account-nav" aria-label="Настройки на профила">
+            <button class="account-nav-item active" type="button" data-account-view="profile" aria-current="page"><span aria-hidden="true">◉</span> Профил</button>
+            <button class="account-nav-item" type="button" data-account-view="settings"><span aria-hidden="true">⚙</span> Настройки</button>
+            <button class="account-nav-item" type="button" data-account-view="privacy"><span aria-hidden="true">◇</span> Поверителност</button>
+            <button class="account-nav-item" type="button" data-account-view="requests" id="account-work-nav"><span aria-hidden="true">▤</span><span id="account-work-label">Заявки</span></button>
+            <button class="account-nav-item account-switch-button" type="button" data-account-switch><span aria-hidden="true">⇄</span> Смени профила</button>
+            <button class="account-nav-item account-logout-nav" type="button" data-account-logout><span aria-hidden="true">↪</span> Изход от профила</button>
+            <button class="account-nav-item account-delete-nav" type="button" data-account-view="privacy" data-account-open-view="privacy"><span aria-hidden="true">⌫</span> Изтрий профила</button>
+          </nav>
+          <div class="account-content">
+            <section class="account-view" data-account-panel="profile">
+              <div class="account-section-heading"><div><h3>Профил</h3><p>Основна информация за твоя акаунт.</p></div></div>
+              <dl class="account-profile-details">
+                <div><dt>Име</dt><dd id="account-profile-name"></dd></div>
+                <div><dt>Имейл адрес</dt><dd id="account-profile-email"></dd></div>
+                <div><dt>Телефон</dt><dd id="account-profile-phone"></dd></div>
+                <div><dt>Населено място</dt><dd id="account-profile-city"></dd></div>
+                <div><dt>Тип профил</dt><dd id="account-profile-role"></dd></div>
+              </dl>
+              <button class="account-primary-action" type="button" data-account-open-view="settings">Редактирай профила</button>
+            </section>
+            <section class="account-view" data-account-panel="settings" hidden>
+              <div class="account-section-heading"><div><h3>Настройки</h3><p>Промени името и имейла, свързани с профила.</p></div></div>
+              <form class="account-settings-form" id="account-settings-form">
+                <label>Име и фамилия<input required type="text" name="name" autocomplete="name" minlength="2" maxlength="100" /></label>
+                <label>Имейл адрес<input required type="email" name="email" autocomplete="email" maxlength="254" /></label>
+                <label>Телефон<input type="tel" name="phone" autocomplete="tel" maxlength="40" /></label>
+                <label>Населено място<input type="text" name="city" autocomplete="address-level2" maxlength="80" /></label>
+                <button class="account-primary-action" type="submit">Запази промените</button>
+                <p class="account-form-status" id="account-settings-status" role="status"></p>
+              </form>
+            </section>
+            <section class="account-view" data-account-panel="privacy" hidden>
+              <div class="account-section-heading"><div><h3>Поверителност</h3><p>Информация за данните и достъпа до профила.</p></div></div>
+              <div class="account-privacy-note"><span aria-hidden="true">◇</span><p>Данните в профила се използват за вход и за показване на твоите заявки или обяви. Не споделяй паролата си с други хора.</p></div>
+              <div class="account-danger-zone">
+                <div><strong>Изтриване на профила</strong><p>Профилът и свързаните с него заявки и обяви ще бъдат изтрити окончателно.</p></div>
+                <button class="account-delete-button" type="button" data-account-delete aria-haspopup="dialog">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/></svg>
+              Изтрий профила
+            </button>
+              </div>
+              <a class="button button-outline" href="/api/account/export" download>Изтегли моите данни</a>
+              <p class="account-form-status" id="account-privacy-status" role="status"></p>
+            </section>
+            <section class="account-view" data-account-panel="requests" hidden>
+              <div class="account-section-heading"><div><h3 id="account-work-title">Моите заявки</h3><p id="account-work-description">Заявки, изпратени от твоя профил.</p></div></div>
+              <div id="account-work-list" class="account-work-list" aria-live="polite"></div>
+              <form class="account-settings-form account-work-form" id="account-project-form" hidden>
+                <h4>Нова заявка за проект</h4>
+                <label>Име за контакт<input required type="text" name="name" autocomplete="name" maxlength="100" /></label>
+                <label>Телефон<input readonly type="tel" name="phone" autocomplete="off" placeholder="Добави телефон в профила си" title="Телефонът се променя от профила ти." /></label>
+                <label>Избери майстор<select name="professionalId" required><option value="">Зареждане на майсторите…</option></select></label>
+                <label>Описание на проекта<textarea required name="description" rows="4" maxlength="2000" placeholder="Опиши накратко от каква услуга имаш нужда"></textarea></label>
+                <label>Избран период<input class="availability-calendar-date" name="preferredPeriodDisplay" readonly placeholder="Избери начало и край на периода" /></label>
+                <input name="preferredPeriod" type="hidden" />
+                <div class="availability-calendar" data-availability-calendar>
+                  <div class="availability-calendar-heading">
+                    <strong data-calendar-month></strong>
+                    <div class="availability-calendar-navigation">
+                      <button type="button" data-calendar-previous aria-label="Предишен месец">‹</button>
+                      <button type="button" data-calendar-next aria-label="Следващ месец">›</button>
+                    </div>
+                  </div>
+                  <div class="availability-calendar-weekdays" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Нд</span></div>
+                  <div class="availability-calendar-days" data-calendar-days role="group" aria-label="Избери начална и крайна дата за периода"></div>
+                  <div class="availability-calendar-legend"><span><i></i> Свободен ден</span><span class="busy"><i></i> Зает период</span></div>
+                  <p class="availability-calendar-status" data-calendar-status role="status"></p>
+                </div>
+                <button class="account-primary-action" type="submit">Изпрати заявка</button>
+                <p class="account-form-status" id="account-project-status" role="status"></p>
+              </form>
+              <form class="account-settings-form account-work-form" id="account-listing-form" hidden>
+                <h4>Нова обява за услуга</h4>
+                <label>Услуга<select name="service" required></select></label>
+                <label>Населено място<select name="city" required></select></label>
+                <label>Описание<textarea required name="description" rows="4" maxlength="2000" placeholder="Опиши услугите и опита си"></textarea></label>
+                <button class="account-primary-action" type="submit">Публикувай обява</button>
+                <p class="account-form-status" id="account-listing-status" role="status"></p>
+              </form>
+            </section>
+          </div>
+        </div>
+        <div class="account-footer">
+          <span><span class="account-status-dot" aria-hidden="true"></span> Профилът ти е активен</span>
+          <button class="account-delete-shortcut" type="button" data-account-open-view="privacy">Поверителност и данни</button>
+        </div>
+      </section>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+    <script src="service-icons.js?v=20261129-service-icon-design"></script>
+    <script src="generated-avatars.js?v=reviewers1"></script>
+    <script src="availability-calendar.js?v=20261125-availability-period"></script>
+    <script src="confirm-exit.js?v=account-delete2"></script>
+    <script src="auth-session.js?v=labels3"></script>
+    <script src="work-confirmation.js?v=labels3"></script>
+    <script src="app.js?v=labels22"></script>
+  </body>
+</html>

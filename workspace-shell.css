@@ -1,0 +1,50 @@
+html{scroll-behavior:auto;scroll-padding-top:12px}
+#workspace{--rail:246px;--gap:clamp(20px,3vw,54px);background:#f5f7fb;font:15px/1.5 "DM Sans",Arial,sans-serif}
+#workspace .dashboard-header{position:fixed;inset:0 auto 0 0;width:var(--rail);height:100dvh;display:flex;flex-flow:column nowrap;align-items:stretch;padding:30px 18px 22px;gap:40px;overflow:visible;background:#091d39;backdrop-filter:none;z-index:15}
+#workspace .brand{margin-left:8px;font-size:23px}
+#workspace .brand-mark{width:42px;height:42px}
+#fold-nav{position:absolute;right:-14px;top:38px;border:1px solid #d5e0ed;background:white;color:#1c3c60;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;cursor:pointer}
+#fold-nav svg{width:19px}
+#workspace :is(#client-nav,#pro-nav){display:flex;flex-direction:column;align-items:stretch;width:100%;margin:0;gap:7px;overflow:auto;padding:0;border:0}
+#workspace :is(#client-nav,#pro-nav) a{display:flex;align-items:center;justify-content:flex-start;gap:13px;border:0;padding:14px 15px;border-radius:11px;font-size:15px;line-height:1.35;color:#dce7f7;margin:0}
+#workspace :is(#client-nav,#pro-nav) a.active{background:var(--gold);color:var(--ink)}
+#workspace :is(#client-nav,#pro-nav) .dashboard-nav-icon{display:grid;place-items:center;width:22px;height:22px;color:inherit}
+:is(#client-nav,#pro-nav) svg{width:21px;height:21px}
+#workspace .header-user{display:flex;flex-wrap:wrap;margin:auto 0 0;border:0;border-top:1px solid #29405c;padding:20px 0 0;gap:12px}
+#workspace .header-user-copy{display:grid;min-width:0;flex:1;overflow-wrap:anywhere}
+#workspace .header-user-copy small{color:#b4c6de}
+#workspace .profile-shortcut{display:grid}
+#workspace .header-user .text-button{display:flex;align-items:center;justify-content:center;gap:6px;color:white;font-size:14px;padding:8px 0;width:auto}
+#workspace .header-user .text-button:hover{background:#193c66}
+#workspace .header-user-copy{flex-basis:60%}
+#workspace .header-user .button{background:var(--gold);color:var(--ink)}
+#workspace .dashboard-layout{display:block;margin:0 0 0 var(--rail);padding:0 var(--gap);width:auto;max-width:none}
+#workspace .dashboard-main{display:flex;flex-direction:column;min-width:0;width:100%;max-width:1400px;padding:32px 0;gap:32px;margin:auto}
+#workspace .dashboard-main>*,#workspace .subsection-card{margin:0;min-width:0;width:100%}
+#workspace :is(h1,h2,h3){font-family:Manrope,sans-serif;color:var(--ink);letter-spacing:-.03em;line-height:1.25;margin:0}
+#workspace h1{font-size:clamp(24px,2vw,34px);overflow-wrap:anywhere}
+#workspace [data-first-name]:not(:empty):before{content:", "}
+#workspace h2{font-size:clamp(21px,1.65vw,27px)}
+#workspace .eyebrow{display:none}
+#workspace .section-title{display:flex;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:0 0 17px}
+@media(min-width:901px){
+ #workspace.folded{--rail:90px}
+ #workspace.folded :is(.brand-name,.header-user-copy),#workspace.folded :is(#client-nav,#pro-nav) a span:last-child{display:none}
+ #workspace.folded :is(#client-nav,#pro-nav) a,#workspace.folded .header-user{justify-content:center}
+ #workspace.folded .brand{margin:0;justify-content:center}
+ #workspace.folded #fold-nav svg{transform:rotate(180deg)}
+ #workspace.folded .header-user .button{display:none}
+}
+@media(max-width:900px){
+ #workspace .toast{bottom:calc(86px + env(safe-area-inset-bottom))}
+ #workspace{--rail:0px}
+ #workspace .dashboard-header{position:relative;inset:auto;width:100%;height:auto;min-height:68px;flex-flow:row nowrap;justify-content:space-between;align-items:center;gap:10px;padding:12px var(--gap)}
+ #workspace .brand{font-size:19px;margin:0;gap:6px}
+ #workspace .brand-mark{width:36px;height:36px}
+ #workspace #fold-nav,#workspace .header-user-copy{display:none}
+ #workspace .header-user{flex-wrap:nowrap;gap:10px;padding:0;border:0;margin:0}
+ #workspace :is(#client-nav,#pro-nav){position:fixed;inset:auto 0 0;flex-direction:row;align-items:center;gap:0;justify-content:space-around;background:#091d39;padding:7px 3px calc(7px + env(safe-area-inset-bottom))}
+ #workspace :is(#client-nav,#pro-nav) a{flex:1 1 0;min-width:0;flex-direction:column;gap:4px;padding:8px 0;font-size:11px;white-space:nowrap;justify-content:center}
+ #workspace .dashboard-main{padding:24px 0 calc(100px + env(safe-area-inset-bottom));gap:26px}
+ html{scroll-padding-bottom:90px}
+}

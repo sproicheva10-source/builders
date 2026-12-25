@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 200" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#0b3256"/><stop offset=".58" stop-color="#17798a"/><stop offset="1" stop-color="#97d3bf"/>
+    </linearGradient>
+    <radialGradient id="glow"><stop stop-color="#ffce69" stop-opacity=".8"/><stop offset="1" stop-color="#ffdb8d" stop-opacity="0"/></radialGradient>
+    <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff5c3"/><stop offset="1" stop-color="#ffae49"/></linearGradient>
+    <linearGradient id="glass" x2=".8" y2="1"><stop stop-color="#4dc1bf"/><stop offset="1" stop-color="#135374"/></linearGradient>
+    <pattern id="office" width="17" height="13" patternUnits="userSpaceOnUse">
+      <path fill="#79c5ce" opacity=".42" d="M2 2h12v8H2z"/>
+    </pattern>
+    <pattern id="windows" width="64" height="36" patternUnits="userSpaceOnUse">
+      <path stroke="#74baca" stroke-width="5" stroke-dasharray="5 3" opacity=".38" d="M0 5h64M0 17h64M0 29h64"/>
+      <path stroke="#ffd277" stroke-width="5" stroke-dasharray="5 3" d="M8 5h14m18 12h5M24 29h14"/>
+    </pattern>
+    <g id="tower">
+      <path fill="#0c3655" d="M0 12 62 0l38 14v204H0z"/>
+      <path fill="url(#glass)" d="M0 12 62 0v218H0z"/>
+      <path fill="url(#office)" d="M0 12 62 0l38 14v204H0z"/>
+      <path fill="#c6f7ec" opacity=".21" d="m0 12 62-12v32L0 95Z"/>
+      <path stroke="#ffda87" stroke-width="2" fill="none" d="M0 12 62 0l38 14M62 0v68"/>
+    </g>
+    <g id="block">
+      <path fill="#0b304d" d="M0 8h14V0h19v8h33v138H0z"/>
+      <path fill="url(#windows)" d="M5 13h56v133H5z"/>
+    </g>
+    <g id="crane" fill="none" stroke="#ffc65a" stroke-linejoin="round">
+      <path stroke-width="2.6" d="M-5 182V22h10v160M-50 22h226v9H-50zM-5 22 0 0l5 22"/>
+      <path d="M-47 22 0 1l140 21M0 1l66 21M-49 31l9-9 9 9 9-9 9 9 9-9 9 9 9-9 9 9 9-9 9 9 9-9 9 9 9-9 9 9 9-9 9 9 9-9 9 9 9-9 9 9 9-9 9 9 9-9 9 9 9-9 9 9M-5 32l10 12-10 12 10 12-10 12 10 12-10 12 10 12-10 12 10 12-10 12 10 12-10 12"/>
+      <path fill="#103854" d="M-49 31h24v13h-24zM5 31h12l4 14H5z"/>
+      <path d="M119 31v35l-14 12m14-12 14 12"/>
+      <path stroke-width="5" d="M97 79h44"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1160v200H0z"/>
+  <ellipse cx="687" cy="145" rx="270" ry="172" fill="url(#glow)"/>
+  <circle cx="687" cy="128" r="52" fill="url(#sun)"/>
+  <path fill="#bce3d6" opacity=".23" d="m57 69 204-5 23 5zm445 13 95-5 12 5zm172 28 93-6 28 6zm270-67 82-6 72 6z"/>
+  <path stroke="#133f56" fill="none" stroke-width="1.7" d="M570 47q6 0 9 5 2-6 9-7m8 16q5-1 7 3 2-4 7-5m-8-24q5 0 7 3 2-4 8-5"/>
+  <path fill="#347985" d="M0 131 128 89l122 40 158-28 69 24 65-10 104 33 90-20 116 11 151-51 157 27v85H0z"/>
+  <path fill="#205970" d="M0 155h89v-47h52v29h61v-31h27v34h58V92h31v61h107v-25h42v22h19v-39h32v31h28v-17h28v29h29v-38h26v27h23v18h44v-38h16v-10h20v42h42V96h35v34h59v-17h75v37h99v-36h60v34h68v52H0z"/>
+  <use href="#crane" transform="translate(200 25) scale(.83)"/>
+  <use href="#crane" transform="translate(923 13) scale(-1 1)"/>
+  <use href="#tower" transform="translate(14 91) scale(.85)"/>
+  <use href="#tower" transform="translate(352 38)"/>
+  <use href="#tower" transform="translate(302 84) scale(.78)"/>
+  <use href="#tower" transform="translate(959 54) scale(1.13)"/>
+  <use href="#tower" transform="translate(1067 90) scale(.74)"/>
+  <path fill="#0e3c54" d="M817 200v-89h69v89zm-28 0v-58h28v58z"/>
+  <path stroke="#5696a4" stroke-width="3" d="M817 112h69m-69 12h69m-69 12h69m-97 12h97m-97 12h97m-97 12h97M820 101v77m15-77v77m15-77v77m15-77v77m15-77v77"/>
+  <use href="#block" x="-14" y="144"/><use href="#block" x="90" y="122"/><use href="#block" x="146" y="151"/>
+  <use href="#block" x="235" y="125"/><use href="#block" x="285" y="164"/><use href="#block" x="428" y="120"/>
+  <use href="#block" x="490" y="155"/><use href="#block" x="555" y="145"/><use href="#block" x="616" y="164"/>
+  <use href="#block" x="706" y="143"/><use href="#block" x="755" y="171"/><use href="#block" x="876" y="137"/>
+  <use href="#block" x="935" y="158"/><use href="#block" x="1045" y="139"/><use href="#block" x="1108" y="110"/>
+  <path fill="#082640" d="M0 169h74v-9h110v17h48v-9h68v14h78v-29h29v29h122v-10h60v17h65v-11h70v11h90v-18h48v12h104v-13h112v12h82v18H0z"/>
+</svg>

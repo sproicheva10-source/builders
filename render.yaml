@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: StroiHub
+    runtime: docker
+    plan: 0.5c-512mb
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    disk:
+      name: stroihub-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: DatabaseProvider
+        value: Sqlite
+      - key: ConnectionStrings__StroiHub
+        value: Data Source=/var/data/stroihub.db
